@@ -22,7 +22,9 @@ Autonomous coding agents (Claude Code, Cursor, Windsurf, Devin, Antigravity) exe
 
 ## 2. Developer Catalog, Frameworks & APIs
 
-- [DevShelf Directory](https://devshelf.ritualdev.in/): 575+ verified developer tools, free APIs, and Model Context Protocol (MCP) servers with zero paywalls.
+- [DevShelf Directory](https://devshelf.ritualdev.in/): 634+ verified developer tools, free APIs, and Model Context Protocol (MCP) servers with zero paywalls.
+- [MCPShelf Registry](https://mcp.ritualdev.in/): Verified MCP server directory, security grading, and stack builder (`npx @ritualdev-lab/mcpshelf` / `pip install mcpshelf`).
+- [Poly Package Orchestrator](https://poly.ritualdev.in/): Universal polyglot CLI & MCP dependency orchestrator (`npx @ritualdev-lab/poly` / `pip install poly-build`).
 - [MCP-Monetize](https://github.com/RitualDev-Lab/mcp-monetize): Drop-in Stripe & Dodo Payments billing middleware for MCP servers.
 - [Claude Code Starter Kit](https://github.com/RitualDev-Lab/claude-code-agentshield-starter): Turnkey Claude Code CLI repo with PreToolUse defense hooks.
 - [LangGraph AgentShield Template](https://github.com/RitualDev-Lab/langgraph-agentshield-template): Production Python LangGraph boilerplate with `@shield.protect` sandboxing.

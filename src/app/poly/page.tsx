@@ -8,12 +8,6 @@ export default function PolyRedirectPage() {
   }, []);
 
   return (
-    <>
-      <head>
-        <meta httpEquiv="refresh" content="0; url=https://poly.ritualdev.in" />
-        <link rel="canonical" href="https://poly.ritualdev.in" />
-        <title>Redirecting to Poly...</title>
-      </head>
       <div className="min-h-screen bg-[#0B0F17] text-slate-100 flex flex-col items-center justify-center p-6 text-center">
         <div className="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-3xl mb-4 animate-pulse">
           ⚡
@@ -29,6 +23,5 @@ export default function PolyRedirectPage() {
           Open poly.ritualdev.in &rarr;
         </a>
       </div>
-    </>
   );
 }

@@ -6,7 +6,7 @@ import BackToTop from "@/components/BackToTop";
 
 export const metadata: Metadata = {
   title: "RitualDev — Autonomous AI Agent Defense, Sandboxing & Zero-Leak Studio",
-  description: "Enterprise runtime secret defense, kernel sandboxing (Bubblewrap, Landlock, Seatbelt, AppContainer), database wire proxy, 96.7% token compaction, and 570+ verified developer tools.",
+  description: "Enterprise runtime secret defense, kernel sandboxing (Bubblewrap, Landlock, Seatbelt, AppContainer), database wire proxy, JIT token compaction, and 634+ verified developer tools.",
   metadataBase: new URL("https://ritualdev.in"),
   keywords: [
     "AI agent security",
@@ -203,10 +203,10 @@ export default function RootLayout({
       {
         "@type": "SoftwareApplication",
         "name": "DevShelf",
-        "operatingSystem": "Web, CLI (npx devshelf-mcp)",
+        "operatingSystem": "Web, CLI (npx @ritualdev-lab/devshelf)",
         "applicationCategory": "DeveloperApplication",
-        "description": "Curated catalog of 570+ verified developer tools, free APIs, and Model Context Protocol (MCP) servers with zero paywalls.",
-        "url": "https://ritualdev.in/devshelf/",
+        "description": "Curated catalog of 634+ verified developer tools, free APIs, and Model Context Protocol (MCP) servers with zero paywalls.",
+        "url": "https://devshelf.ritualdev.in/",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -214,34 +214,69 @@ export default function RootLayout({
         }
       },
       {
-        "@type": "FAQPage",
-        "@id": "https://ritualdev.in/#faq",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "What is AgentShield and how does it secure AI coding agents?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "AgentShield is a runtime defense and OS-level kernel sandbox (Bubblewrap on Linux, Landlock, Seatbelt on macOS, AppContainer on Windows) designed for autonomous AI agents like Claude Code, Cursor, and Windsurf. It intercepts process execution, redacts environment credentials (.env, AWS keys, GitHub tokens) before they reach the model, and replaces sensitive tokens with synthetic decoy honeytokens."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How does DevShelf help developers find tools and MCP servers?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "DevShelf is an open-access catalog indexing 570+ verified developer tools, free APIs, and Model Context Protocol (MCP) servers with no login or paywalls. It offers 1-click Docker Compose configs, package install snippets, a terminal CLI, and an official MCP server for AI coding assistants."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How does DBShield protect production databases from AI agent queries?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "DBShield acts as an air-gapped PostgreSQL wire proxy (protocol 3.0) and SQLite guardrail that intercepts destructive operations (DROP, TRUNCATE, UPDATE without WHERE), quarantines unindexed table scans, and triggers interactive two-man rule Slack/Teams approvals."
-            }
-          }
-        ]
+        "@type": "SoftwareApplication",
+        "name": "MCPShelf",
+        "operatingSystem": "Web, Node.js, Python",
+        "applicationCategory": "DeveloperApplication",
+        "description": "Verified Model Context Protocol (MCP) server registry, AI agent stack builder, and trust scoring catalog.",
+        "url": "https://mcp.ritualdev.in/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Poly",
+        "operatingSystem": "Linux, macOS, Windows",
+        "applicationCategory": "DeveloperApplication",
+        "description": "Universal polyglot CLI package and dependency orchestrator across npm, PyPI/uv, Cargo, and Go Modules.",
+        "url": "https://poly.ritualdev.in/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "PromptShield",
+        "operatingSystem": "Chrome, Edge, Brave (Manifest V3), CLI",
+        "applicationCategory": "SecurityApplication",
+        "description": "In-browser AI Data Loss Prevention (DLP) extension stopping secrets and PII before they enter LLM web chats.",
+        "url": "https://ritualdev.in/promptshield/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "FinePrintAI",
+        "operatingSystem": "Web, Node.js, Python, Chrome MV3",
+        "applicationCategory": "BusinessApplication",
+        "description": "Local-first contract, lease, and NDA risk scanner evaluating 60+ legal risk rules with interactive redlines.",
+        "url": "https://ritualdev.in/fineprint/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "MCPBuilderKit",
+        "operatingSystem": "Cross-platform (Node.js)",
+        "applicationCategory": "DeveloperApplication",
+        "description": "OpenAPI-to-MCP compiler generating typed Model Context Protocol servers, CLI wrappers, and test suites.",
+        "url": "https://ritualdev.in/mcp-builder/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
       }
     ]
   };
@@ -256,6 +291,9 @@ export default function RootLayout({
         <link rel="apple-touch-icon" sizes="180x180" href="https://ritualdev.in/apple-touch-icon.png" />
         <link rel="shortcut icon" href="https://ritualdev.in/favicon.ico" />
         <link rel="alternate" type="text/plain" href="https://ritualdev.in/llms.txt" title="LLM Documentation" />
+        <link rel="alternate" type="text/plain" href="https://ritualdev.in/llms-full.txt" title="Full LLM System Documentation" />
+        <link rel="alternate" type="text/plain" href="https://ritualdev.in/llms-small.txt" title="Compact LLM Documentation" />
+        <link rel="alternate" type="text/plain" href="https://ritualdev.in/.well-known/llms.txt" title="RFC LLM Documentation" />
         <link rel="ard" type="application/json" href="https://ritualdev.in/.well-known/ard.json" title="Agentic Resource Discovery" />
         <link rel="alternate" type="application/rss+xml" href="https://ritualdev.in/feed.xml" title="DevShelf RSS Feed" />
         <link rel="alternate" type="application/atom+xml" href="https://ritualdev.in/atom.xml" title="DevShelf Atom Feed" />

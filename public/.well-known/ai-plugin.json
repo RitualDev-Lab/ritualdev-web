@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "RitualDev",
+  "name_for_model": "ritualdev_suite",
+  "description_for_human": "Autonomous AI agent kernel sandboxing, database wire guardrails, JIT token compaction, and 634+ verified free developer tools.",
+  "description_for_model": "Access RitualDev catalogs (DevShelf 634+ developer tools, MCPShelf MCP server registry), product security specs, and machine-readable discovery feeds.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://devshelf.ritualdev.in/api/v1/openapi.json"
+  },
+  "logo_url": "https://ritualdev.in/logo.png",
+  "contact_email": "developer@ritualdev.in",
+  "legal_info_url": "https://ritualdev.in/terms/"
+}

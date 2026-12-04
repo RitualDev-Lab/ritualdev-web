@@ -861,6 +861,39 @@ export default function HomePage() {
         <AgentShieldComparison compact />
       </section>
 
+      {/* Frequently Asked Questions (AEO / GEO Grounded) */}
+      <section id="faq" className="py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white text-center mb-8">
+          Frequently Asked Questions
+        </h2>
+        <div className="space-y-4">
+          <details className="glass-panel rounded-2xl p-6 border border-slate-800" open>
+            <summary className="cursor-pointer font-semibold text-white text-base">
+              What is AgentShield and how does it secure AI coding agents?
+            </summary>
+            <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+              AgentShield is a runtime defense and OS-level kernel sandbox (Bubblewrap on Linux, Landlock, Seatbelt on macOS, AppContainer on Windows) designed for autonomous AI agents like Claude Code, Cursor, and Windsurf. It intercepts process execution, redacts environment credentials (.env, AWS keys, GitHub tokens) before they reach the model, and replaces sensitive tokens with synthetic decoy honeytokens.
+            </p>
+          </details>
+          <details className="glass-panel rounded-2xl p-6 border border-slate-800">
+            <summary className="cursor-pointer font-semibold text-white text-base">
+              How does DevShelf help developers find tools and MCP servers?
+            </summary>
+            <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+              DevShelf is an open-access catalog indexing 634+ verified developer tools, free APIs, and Model Context Protocol (MCP) servers with no login or paywalls, hosted at devshelf.ritualdev.in with a terminal CLI and official MCP server.
+            </p>
+          </details>
+          <details className="glass-panel rounded-2xl p-6 border border-slate-800">
+            <summary className="cursor-pointer font-semibold text-white text-base">
+              How does DBShield protect production databases from AI agent queries?
+            </summary>
+            <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+              DBShield acts as an air-gapped PostgreSQL wire proxy (protocol 3.0) and SQLite guardrail that intercepts destructive operations (DROP, TRUNCATE, UPDATE without WHERE), quarantines unindexed table scans, and triggers interactive two-man rule Slack/Teams approvals.
+            </p>
+          </details>
+        </div>
+      </section>
+
       {/* Enterprise CTA & Founders */}
       <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto text-center">
         <div className="glass-panel rounded-3xl p-10 sm:p-14 border border-brand-green/30 relative overflow-hidden">
