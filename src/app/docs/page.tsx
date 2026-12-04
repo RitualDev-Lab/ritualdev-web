@@ -24,7 +24,7 @@ import {
 interface DocSection {
   id: string;
   title: string;
-  category: "Quickstart" | "AgentShield" | "IDE Integrations" | "CI/CD & DevOps" | "Toolchain";
+  category: "Quickstart" | "DevPulse SDKs" | "AgentShield" | "IDE Integrations" | "CI/CD & DevOps" | "Toolchain";
   description: string;
   codeSnippet: string;
   language: string;
@@ -160,6 +160,92 @@ const DOC_SECTIONS: DocSection[] = [
       "Full public disclosure matrix available at /advisories with CVSS 3.1 vectors.",
       "Patched in AgentShield v0.2.0+ across npm, Homebrew, and Scoop distributions.",
       "24-hour patch SLA with safe harbor policy for ethical vulnerability research."
+    ]
+  },
+  {
+    id: "devpulse-60s-quickstart",
+    title: "DevPulse 60-Second CLI, SymCache & RUM Quickstart",
+    category: "DevPulse SDKs",
+    description: "Verify telemetry, add the <2 KB brotli Core Web Vitals RUM beacon, and upload source maps or client-compiled DWARF/dSYM SymCaches.",
+    codeSnippet: `# 1. Verify project connectivity & stream live crashes
+npx @ritualdev-lab/devpulse-cli doctor --key dp_live_xxx --ping
+npx @ritualdev-lab/devpulse-cli crashes --key dp_live_xxx --tail
+
+# 2. Pre-compile native .dSYM / DWARF into SymCache v1 & upload artifacts
+npx @ritualdev-lab/devpulse-cli symcache ./build/App.dSYM
+npx @ritualdev-lab/devpulse-cli upload-sourcemaps --key dp_live_xxx --release v1.0.0 --dir ./build
+
+<!-- 3. Sub-2KB Brotli Core Web Vitals (LCP, INP, CLS, TTFB) + crash beacon -->
+<script defer src="https://devpulse.ritualdev.in/tracker.js" data-project="dp_pub_xxx" data-vitals="true"></script>`,
+    language: "bash",
+    details: [
+      "Client-side devpulse symcache extracts Mach-O LC_UUID / ELF GNU Build-ID and symbol tables before uploading to Cloudflare R2.",
+      "Zero-cookie /tracker.js stays strictly under 2 KB brotli (~1.45 KB) and automatically sends LCP, INP, CLS, and TTFB.",
+      "Supports Ephemeral BYOK mode for public token queries with zero secret persistence."
+    ]
+  },
+  {
+    id: "devpulse-js-next",
+    title: "DevPulse JavaScript & Next.js SDKs (@ritualdev-lab)",
+    category: "DevPulse SDKs",
+    description: "Instrument browser/Node apps with @ritualdev-lab/devpulse-js and Next.js App Router / Edge Runtime with @ritualdev-lab/devpulse-next in 60 seconds.",
+    codeSnippet: `npm install @ritualdev-lab/devpulse-js @ritualdev-lab/devpulse-next
+
+// instrumentation.ts (Next.js App Router / Edge)
+import { createOnRequestErrorHandler } from "@ritualdev-lab/devpulse-next";
+export const onRequestError = createOnRequestErrorHandler({
+  apiKey: process.env.DEVPULSE_API_KEY!,
+});
+
+// Client / Node bundle
+import { init, addBreadcrumb, trackWebVital } from "@ritualdev-lab/devpulse-js";
+init({ apiKey: "dp_live_xxx", endpoint: "https://devpulse.ritualdev.in", release: "v1.0.0" });`,
+    language: "typescript",
+    details: [
+      "Zero external runtime dependencies; safe on Cloudflare Workers Edge, Node, and browser.",
+      "Automatic PII scrubbing, bounded offline retry queues, and TC39/ECMA-426 debugId source-map linking.",
+      "withDevPulseConfig() automatically enables productionBrowserSourceMaps and release env injection."
+    ]
+  },
+  {
+    id: "devpulse-py-rs-go",
+    title: "DevPulse Python, Rust & Go SDKs (60-Second Setup)",
+    category: "DevPulse SDKs",
+    description: "Instrument backend microservices, CLIs, and native workers across Python (devpulse-py), Rust (devpulse-rs), and Go (devpulse-go).",
+    codeSnippet: `# Python (PyPI: devpulse-py)
+pip install devpulse-py
+python -c 'import devpulse_sdk; devpulse_sdk.init(api_key="dp_live_xxx", release="v1.0.0")'
+
+# Rust (crates.io: devpulse-rs)
+cargo add devpulse-rs
+// let client = devpulse_rs::DevPulseClient::new(...); client.install_panic_hook();
+
+# Go (github.com/RitualDev-Lab/devpulse-go)
+go get github.com/RitualDev-Lab/devpulse-go`,
+    language: "bash",
+    details: [
+      "Zero-dependency standard-library HTTP clients in Python and Go.",
+      "Rust panic hooks capture backtraces and pair directly with .dwarf.json / SymCache uploads.",
+      "Scoped releases publish with SLSA L3 build provenance and Cosign container attestations."
+    ]
+  },
+  {
+    id: "devpulse-slsa-cosign",
+    title: "Verify SLSA L3 Provenance & Cosign Signatures",
+    category: "CI/CD & DevOps",
+    description: "Independently verify DevPulse GHCR images, npm provenance, and signed CycloneDX/SPDX SBOMs before production rollout.",
+    codeSnippet: `# Verify Cosign OIDC signature on GHCR container image
+cosign verify ghcr.io/ritualdev-lab/devpulse:latest \\
+  --certificate-oidc-issuer=https://token.actions.githubusercontent.com \\
+  --certificate-identity-regexp="https://github.com/RitualDev-Lab/devpulse/.*"
+
+# Verify GitHub SLSA L3 attestation on release SBOM or SDK artifacts
+gh attestation verify devpulse-sbom.cdx.json --repo RitualDev-Lab/devpulse`,
+    language: "bash",
+    details: [
+      "Keyless Sigstore Cosign OIDC signing covers GHCR images and CycloneDX/SPDX release SBOMs.",
+      "npm tarballs (@ritualdev-lab/devpulse-cli, -js, -next) publish with --provenance enabled.",
+      "Subprocessor separation and DPA addendum documented live at ritualdev.in/trust."
     ]
   }
 ];
