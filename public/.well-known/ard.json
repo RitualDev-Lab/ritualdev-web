@@ -1,36 +1,95 @@
 {
   "$schema": "https://agenticresourcediscovery.org/schema/v1/ard.json",
-  "name": "RitualDev",
-  "description": "Autonomous AI Agent Defense, Kernel Sandboxing, Database Wire Proxies & Zero-Leak Studio",
-  "url": "https://ritualdev.in",
-  "provider": {
-    "name": "RitualDev Studio",
-    "url": "https://ritualdev.in"
-  },
-  "resources": [
+  "entries": [
     {
-      "name": "llms.txt",
-      "type": "documentation",
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:ritualdev.in:docs:llms-txt",
+      "displayName": "RitualDev Agent Documentation (llms.txt)",
+      "type": "text/plain",
       "url": "https://ritualdev.in/llms.txt",
-      "description": "Standardized LLM documentation index according to llmstxt.org"
+      "description": "Standardized LLM documentation index for RitualDev AI agent defense, sandboxing, and developer tools.",
+      "representativeQueries": [
+        "What tools does RitualDev build for AI agent security?",
+        "How do AgentShield and DBShield protect AI coding agents?",
+        "Show the RitualDev llms.txt documentation index"
+      ],
+      "capabilities": ["agent-security", "sandboxing", "documentation", "llm-discovery"],
+      "tags": ["llms-txt", "ai-agent-security", "ritualdev"],
+      "trustManifest": {
+        "identity": "https://ritualdev.in",
+        "identityType": "https"
+      }
     },
     {
-      "name": "llms-full.txt",
-      "type": "documentation",
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:ritualdev.in:docs:llms-full-txt",
+      "displayName": "RitualDev Full Security Architecture Reference",
+      "type": "text/plain",
       "url": "https://ritualdev.in/llms-full.txt",
-      "description": "Comprehensive architectural and security reference for AI agents"
+      "description": "Comprehensive technical and security architecture reference across AgentShield, DBShield, SkillPrism, DevShelf, and MCPShelf.",
+      "representativeQueries": [
+        "Explain RitualDev kernel sandboxing and SOC 2 compliance controls",
+        "Read full architecture documentation for AgentShield and DBShield"
+      ],
+      "capabilities": ["architecture", "compliance", "zero-leak-defense"],
+      "tags": ["llms-full", "architecture", "soc2"],
+      "trustManifest": {
+        "identity": "https://ritualdev.in",
+        "identityType": "https"
+      }
     },
     {
-      "name": "DevShelf Tools API",
-      "type": "api",
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:ritualdev.in:registry:mcpshelf",
+      "displayName": "MCPShelf Registry",
+      "type": "application/mcp-server-card+json",
+      "url": "https://mcp.ritualdev.in/.well-known/ai-plugin.json",
+      "description": "Open-source Model Context Protocol (MCP) server registry with 5-factor Trust Scores and 1-click installs.",
+      "representativeQueries": [
+        "Find verified MCP servers for Cursor and Claude Desktop",
+        "Check MCP server Trust Scores on MCPShelf"
+      ],
+      "capabilities": ["mcp-registry", "trust-scoring", "server-discovery"],
+      "tags": ["mcp", "directory", "security-audit"],
+      "trustManifest": {
+        "identity": "https://mcp.ritualdev.in",
+        "identityType": "https"
+      }
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:ritualdev.in:api:devshelf-tools",
+      "displayName": "DevShelf Zero-Paywall Tools API",
+      "type": "application/json",
       "url": "https://devshelf.ritualdev.in/api/v1/tools.json",
-      "description": "Catalog of 634+ developer tools and MCP servers"
+      "description": "Public zero-rate-limit JSON catalog of 630+ verified free developer tools, public APIs, and open-source software.",
+      "representativeQueries": [
+        "Search free public APIs with no API key required",
+        "List open-source alternatives to commercial developer tools"
+      ],
+      "capabilities": ["developer-tools", "public-apis", "open-source-alternatives"],
+      "tags": ["devshelf", "free-apis", "open-source"],
+      "trustManifest": {
+        "identity": "https://devshelf.ritualdev.in",
+        "identityType": "https"
+      }
     },
     {
-      "name": "DevShelf RSS Feed",
-      "type": "feed",
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:ritualdev.in:feed:rss",
+      "displayName": "RitualDev & DevShelf Weekly RSS Feed",
+      "type": "application/rss+xml",
       "url": "https://ritualdev.in/feed.xml",
-      "description": "RSS syndication feed for developer tools"
+      "description": "Weekly syndication feed covering verified developer tools, free APIs, and AI agent security updates.",
+      "representativeQueries": [
+        "Get latest RitualDev and DevShelf releases via RSS"
+      ],
+      "capabilities": ["rss", "syndication", "releases"],
+      "tags": ["rss", "changelog", "weekly-digest"],
+      "trustManifest": {
+        "identity": "https://ritualdev.in",
+        "identityType": "https"
+      }
     }
   ]
 }
