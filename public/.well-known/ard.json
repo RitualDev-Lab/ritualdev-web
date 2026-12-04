@@ -23,8 +23,8 @@
     {
       "name": "DevShelf Tools API",
       "type": "api",
-      "url": "https://ritualdev.in/api/v1/tools.json",
-      "description": "Catalog of 567+ developer tools and MCP servers"
+      "url": "https://devshelf.ritualdev.in/api/v1/tools.json",
+      "description": "Catalog of 634+ developer tools and MCP servers"
     },
     {
       "name": "DevShelf RSS Feed",

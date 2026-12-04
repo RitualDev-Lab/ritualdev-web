@@ -6,8 +6,21 @@ Disallow: /api/mcp-order
 Disallow: /api/audit-order
 Disallow: /api/enterprise
 Disallow: /api/partner-order
+Disallow: /fineprintai/
+Disallow: /poly/
+Disallow: /device/
+Disallow: /pricing/success/
+Disallow: /audit/success/
+Disallow: /go/
 
 Sitemap: https://ritualdev.in/sitemap.xml
+
+# AI Agent & LLM Discovery (llms.txt standard)
+# LLMs-Txt: https://ritualdev.in/llms.txt
+# LLMs-Full-Txt: https://ritualdev.in/llms-full.txt
+# LLMs-Small-Txt: https://ritualdev.in/llms-small.txt
+# Well-Known-LLMs: https://ritualdev.in/.well-known/llms.txt
+# AI-Plugin: https://ritualdev.in/.well-known/ai-plugin.json
 
 # Standard AI, Search & Answer Engine Crawler Directives (AEO / GEO)
 User-agent: GPTBot

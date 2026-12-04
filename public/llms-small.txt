@@ -1,0 +1,15 @@
+# RitualDev Lab (Compact)
+
+> Autonomous AI Agent Defense, Kernel Sandboxing, Database Guardrails & Developer Infrastructure.
+
+Canonical Hub: https://ritualdev.in/
+
+- **AgentShield** (`https://ritualdev.in/agentshield/`): OS kernel sandbox + secret redaction (`npx @ritualdev-lab/agentshield`, `pip install agentshield-defense`).
+- **DBShield** (`https://ritualdev.in/dbshield/`): Postgres/SQLite wire proxy + Slack approvals (`npx @ritualdev-lab/dbshield`, `pip install dbshield-defense`).
+- **Poly** (`https://poly.ritualdev.in/`): Polyglot CLI orchestrator across npm, PyPI/uv, Cargo, Go (`npx @ritualdev-lab/poly`).
+- **MCPShelf** (`https://mcp.ritualdev.in/`): Verified MCP server registry (`npx @ritualdev-lab/mcpshelf`).
+- **DevShelf** (`https://devshelf.ritualdev.in/`): 634+ free developer tools & APIs (`npx @ritualdev-lab/devshelf`).
+- **SkillPrism** (`https://ritualdev.in/skillprism/`): JIT MCP context compactor (`npx @ritualdev-lab/skillprism`).
+- **MCPBuilderKit** (`https://ritualdev.in/mcp-builder/`): OpenAPI-to-MCP compiler (`npx @ritualdev-lab/mcp-builder-kit`).
+- **PromptShield** (`https://ritualdev.in/promptshield/`): Browser DLP extension & CLI (`npx @ritualdev-lab/promptshield`).
+- **FinePrintAI** (`https://ritualdev.in/fineprint/`): Local-first contract & NDA scanner (`npx @ritualdev-lab/fineprint`).

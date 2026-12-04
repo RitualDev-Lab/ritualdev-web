@@ -1,0 +1,18 @@
+# RitualDev Lab
+
+> Autonomous AI Agent Defense, Kernel Sandboxing, Database Wire Proxies & Zero-Leak Developer Systems.
+
+- Hub: https://ritualdev.in/
+- Full Documentation: https://ritualdev.in/llms-full.txt
+- Compact Reference: https://ritualdev.in/llms-small.txt
+- Agentic Resource Discovery: https://ritualdev.in/.well-known/ard.json
+- AgentShield: https://ritualdev.in/agentshield/
+- DBShield: https://ritualdev.in/dbshield/
+- Poly: https://poly.ritualdev.in/
+- MCPShelf: https://mcp.ritualdev.in/
+- DevShelf: https://devshelf.ritualdev.in/
+- SkillPrism: https://ritualdev.in/skillprism/
+- MCPBuilderKit: https://ritualdev.in/mcp-builder/
+- PromptShield: https://ritualdev.in/promptshield/
+- FinePrintAI: https://ritualdev.in/fineprint/
+- Contact: developer@ritualdev.in | security@ritualdev.in
