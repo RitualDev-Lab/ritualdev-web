@@ -596,15 +596,19 @@ export default function HomePage() {
               {/* Slider 1: Engineering Team Size */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-300 font-medium">Active AI Agent Developers:</span>
+                  <label htmlFor="active-devs-range" className="text-slate-300 font-medium">
+                    Active AI Agent Developers:
+                  </label>
                   <span className="font-mono text-brand-neon font-bold text-lg">{devTeamSize} engineers</span>
                 </div>
                 <input
+                  id="active-devs-range"
                   type="range"
                   min="5"
                   max="200"
                   step="5"
                   value={devTeamSize}
+                  aria-label="Active AI Agent Developers"
                   onChange={(e) => setDevTeamSize(Number(e.target.value))}
                   className="w-full accent-emerald-400 h-2 bg-slate-800 rounded-lg cursor-pointer"
                 />
