@@ -211,14 +211,16 @@ init({ apiKey: "dp_live_xxx", endpoint: "https://devpulse.ritualdev.in", release
     id: "devpulse-py-rs-go",
     title: "DevPulse Python, Rust & Go SDKs (60-Second Setup)",
     category: "DevPulse SDKs",
-    description: "Instrument backend microservices, CLIs, and native workers across Python (devpulse-py), Rust (devpulse-rs), and Go (devpulse-go).",
-    codeSnippet: `# Python (PyPI: devpulse-py)
-pip install devpulse-py
+    description: "Instrument backend microservices, CLIs, and native workers across Python (devpulse-sdk), Rust (devpulse-sdk), and Go (devpulse-go).",
+    codeSnippet: `# Python (PyPI: devpulse-sdk)
+pip install devpulse-sdk
 python -c 'import devpulse_sdk; devpulse_sdk.init(api_key="dp_live_xxx", release="v1.0.0")'
 
-# Rust (crates.io: devpulse-rs)
-cargo add devpulse-rs
-// let client = devpulse_rs::DevPulseClient::new(...); client.install_panic_hook();
+# Rust (crates.io: devpulse-sdk)
+cargo add devpulse-sdk
+// use devpulse_sdk::{DevPulseClient, DevPulseConfig};
+// let client = DevPulseClient::new(DevPulseConfig { api_key: "dp_live_xxx".into(), ..Default::default() });
+// client.clone().install_panic_hook();
 
 # Go (github.com/RitualDev-Lab/devpulse-go)
 go get github.com/RitualDev-Lab/devpulse-go`,
@@ -227,6 +229,30 @@ go get github.com/RitualDev-Lab/devpulse-go`,
       "Zero-dependency standard-library HTTP clients in Python and Go.",
       "Rust panic hooks capture backtraces and pair directly with .dwarf.json / SymCache uploads.",
       "Scoped releases publish with SLSA L3 build provenance and Cosign container attestations."
+    ]
+  },
+  {
+    id: "devpulse-mcp",
+    title: "DevPulse MCP Server (@ritualdev-lab/devpulse-mcp)",
+    category: "DevPulse SDKs",
+    description: "Connect Claude Desktop, Cursor, or Antigravity directly to live DevPulse crashes, OTLP traces, P95 uptime, and tool analytics.",
+    codeSnippet: `// claude_desktop_config.json / .cursor/mcp.json
+{
+  "mcpServers": {
+    "devpulse": {
+      "command": "npx",
+      "args": ["-y", "@ritualdev-lab/devpulse-mcp"],
+      "env": {
+        "DEVPULSE_HOST": "https://devpulse.ritualdev.in",
+        "DEVPULSE_API_KEY": "dp_live_your_key"
+      }
+    }
+  }
+}`,
+    language: "json",
+    details: [
+      "Scoped npm package @ritualdev-lab/devpulse-mcp published with --provenance.",
+      "Enforces per-project MCP tool allowlists and records token/latency/revenue telemetry."
     ]
   },
   {
@@ -411,6 +437,39 @@ export default function DocsPage() {
         </div>
 
       </div>
+
+      {/* Full Verbatim SSR Reference (ensures every SDK/CLI quickstart is present in initial SSR HTML) */}
+      <section aria-label="Complete SDK & CLI Quickstart Reference" className="pt-8 border-t border-slate-800/80 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold text-white">Complete Quickstart Reference</h2>
+          <a
+            href="https://devpulse.ritualdev.in/docs"
+            className="text-xs text-brand-neon hover:underline"
+          >
+            Canonical DevPulse Docs (devpulse.ritualdev.in/docs) →
+          </a>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {DOC_SECTIONS.filter((doc) => doc.category === "DevPulse SDKs" || doc.id === "devpulse-slsa-cosign").map((doc) => (
+            <article
+              key={`ssr-${doc.id}`}
+              id={doc.id}
+              className="rounded-2xl border border-slate-800 bg-slate-950/90 p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-white">{doc.title}</h3>
+                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-brand-cyan">
+                  {doc.language}
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed">{doc.description}</p>
+              <pre className="p-3 rounded-xl bg-black/70 border border-slate-800 text-[11px] text-brand-cyan overflow-x-auto leading-relaxed">
+                {doc.codeSnippet}
+              </pre>
+            </article>
+          ))}
+        </div>
+      </section>
 
     </div>
   );
