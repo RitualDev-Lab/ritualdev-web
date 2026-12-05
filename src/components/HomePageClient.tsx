@@ -176,6 +176,15 @@ export default function HomePage() {
             <Shield className="w-4 h-4 text-red-400" />
             <span>CVE Advisories</span>
           </Link>
+          <a
+            href="https://devpulse.ritualdev.in/dashboard?demo=1"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-5 py-3 rounded-xl bg-indigo-950/50 hover:bg-indigo-900/60 border border-indigo-500/40 hover:border-indigo-400 text-indigo-200 hover:text-white font-semibold text-sm transition-all flex items-center gap-2"
+          >
+            <span>DevPulse Telemetry HQ</span>
+            <ExternalLink className="w-3.5 h-3.5 text-indigo-300" />
+          </a>
         </div>
 
         {/* Authentic Verifiable Trust & Engineering Strip */}

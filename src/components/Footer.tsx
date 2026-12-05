@@ -178,6 +178,27 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
+                <a
+                  href="https://devpulse.ritualdev.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-indigo-300 transition-colors flex items-center gap-1.5 text-indigo-300"
+                >
+                  <span>DevPulse Cloud HQ</span>
+                  <span className="text-[10px] font-mono px-1 py-0.2 bg-indigo-950/60 text-indigo-300 border border-indigo-800/40 rounded">Observability ↗</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://devpulse.ritualdev.in/dashboard?demo=1"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-emerald-300 transition-colors"
+                >
+                  DevPulse Live Demo Sandbox
+                </a>
+              </li>
+              <li>
                 <Link href="/devshelf" className="hover:text-brand-cyan transition-colors">
                   DevShelf (570+ Tools &amp; MCPs)
                 </Link>
@@ -271,6 +292,11 @@ export default function Footer() {
               <li>
                 <Link href="/privacy" className="hover:text-slate-200 transition-colors">
                   Privacy Policies Center
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy/devpulse" className="hover:text-indigo-300 transition-colors">
+                  DevPulse Cloud Privacy &amp; DPA
                 </Link>
               </li>
               <li>

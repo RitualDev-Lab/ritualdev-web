@@ -241,10 +241,12 @@ Security Operations Desk (security@ritualdev.in)
         <div className="p-4 rounded-2xl bg-slate-950 border border-brand-green/30 space-y-2">
           <div className="text-brand-neon font-bold flex items-center gap-2">
             <Lock className="w-4 h-4" />
-            <span>Zero Data Ingestion</span>
+            <span>Zero Data Ingestion (Local CLIs)</span>
           </div>
           <p className="text-slate-400 text-[11px] leading-relaxed">
-            Zero customer source code, secrets, or prompts are sent to external servers. Execution is 100% local.
+            For AgentShield, DBShield &amp; SIG-01 local CLIs, zero customer code, secrets, or prompts leave your workstation.{" "}
+            <a href="https://devpulse.ritualdev.in/trust" className="text-indigo-300 underline">DevPulse Cloud SaaS</a>{" "}
+            is governed separately.
           </p>
         </div>
 
@@ -871,6 +873,20 @@ Security Operations Desk (security@ritualdev.in)
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-indigo-950/20 border border-indigo-500/30 space-y-2">
+            <div className="font-bold text-indigo-300 text-xs uppercase tracking-wider">
+              DevPulse Cloud SaaS Subprocessor Addendum (Separate Scope)
+            </div>
+            <p className="text-slate-300 text-[11px] leading-relaxed">
+              Unlike our local-only SIG-01 CLI &amp; VPC tools, opt-in workspaces on{" "}
+              <a href="https://devpulse.ritualdev.in" className="text-indigo-300 underline">devpulse.ritualdev.in</a>{" "}
+              use Cloudflare Workers/R2/Queues, Turso libSQL (primary tenant store), Supabase Auth (GitHub OAuth), and Dodo Payments. Read the{" "}
+              <a href="https://devpulse.ritualdev.in/trust" className="text-indigo-300 underline">DevPulse Cloud Trust &amp; DPA Addendum</a>{" "}
+              and{" "}
+              <Link href="/privacy/devpulse" className="text-indigo-300 underline">/privacy/devpulse</Link>.
+            </p>
           </div>
         </div>
       )}

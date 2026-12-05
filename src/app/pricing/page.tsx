@@ -300,6 +300,29 @@ export default function PricingPage() {
 
       {/* Clean Secondary Ecosystem Banners */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="glass-panel rounded-2xl p-6 border border-indigo-500/40 bg-indigo-950/15 md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="text-xs font-mono text-indigo-300 font-bold uppercase tracking-wider">
+              DevPulse Cloud Observability (Separate SaaS) &middot; Free ($0) / Pro ($14/mo) / Team ($49/mo)
+            </div>
+            <h3 className="text-lg font-bold text-white">
+              Multi-Git PRs, 41+ Registries, OTLP Traces, Loki Logs &amp; Crash Replay
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Opt-in hosted developer mission control at <code className="text-indigo-300">devpulse.ritualdev.in</code> (or self-hosted MIT via Cloudflare Workers / Docker / Kubernetes Helm). Separate from our air-gapped local CLI tools; see{" "}
+              <Link href="/privacy/devpulse" className="text-indigo-300 underline">DevPulse Cloud Privacy &amp; DPA</Link>.
+            </p>
+          </div>
+          <a
+            href="https://devpulse.ritualdev.in/dashboard?demo=1"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-mono text-xs font-bold shrink-0 text-center transition-colors"
+          >
+            Open DevPulse Live Demo &rarr;
+          </a>
+        </div>
+
         <div className="glass-panel rounded-2xl p-6 border border-slate-800 flex flex-col justify-between space-y-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-mono text-sky-400 font-bold">

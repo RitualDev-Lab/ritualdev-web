@@ -69,6 +69,13 @@ export default function PrivacyCenterPage() {
       tag: "LEGAL AI & CONTRACT AUDIT",
       desc: "Terms of Service and contract risk analyzer. Memory-isolated parsing, zero document retention for LLM training.",
       href: "/privacy/fineprint"
+    },
+    {
+      name: "DevPulse Cloud",
+      pkg: "devpulse.ritualdev.in",
+      tag: "HOSTED TELEMETRY & MISSION CONTROL",
+      desc: "Opt-in cloud & self-hostable developer observability (OTLP, Loki, crash replay, Git/package snapshots) with Cloud Subprocessor DPA.",
+      href: "/privacy/devpulse"
     }
   ];
 
