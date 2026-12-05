@@ -75,6 +75,13 @@ export default function EnterpriseSlaPage() {
             <li><strong>DBShield Wire Guardrail</strong> (Database mutation proxies and MCP server instances).</li>
             <li><strong>Enterprise Governance Suite</strong> (SIEM exporters, telemetry webhooks, and private VPC infrastructure modules).</li>
           </ul>
+          <p className="text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-4">
+            <strong className="text-indigo-300">DevPulse Cloud SaaS Scope Separation:</strong> Hosted multi-tenant observability on{" "}
+            <a href="https://devpulse.ritualdev.in/trust" className="text-indigo-300 underline">devpulse.ritualdev.in</a>{" "}
+            is governed separately under the{" "}
+            <Link href="/privacy/devpulse" className="text-indigo-300 underline">DevPulse Cloud Privacy &amp; Subprocessor Addendum</Link>{" "}
+            (unless deployed inside a contracted air-gapped Enterprise Kubernetes VPC alongside the Governance Suite).
+          </p>
         </section>
 
         {/* 2. Severity Classification & Response Matrix */}

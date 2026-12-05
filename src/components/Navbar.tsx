@@ -18,7 +18,8 @@ import {
   Lock,
   Download,
   ShieldAlert,
-  FileText
+  FileText,
+  Activity
 } from "lucide-react";
 
 export default function Navbar() {
@@ -75,6 +76,13 @@ export default function Navbar() {
   ];
 
   const toolchainTools = [
+    {
+      name: "DevPulse",
+      desc: "Multi-Git PRs, 41+ registries, OTLP traces, crash replay & MRR",
+      href: "https://devpulse.ritualdev.in",
+      icon: Activity,
+      badge: "Cloud HQ"
+    },
     {
       name: "SkillPrism",
       desc: "JIT context compactor & Redis VPC cache",
@@ -536,6 +544,15 @@ export default function Navbar() {
             >
               DevShelf (570+ Directory)
             </Link>
+            <a
+              href="https://devpulse.ritualdev.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm text-indigo-300 font-bold hover:text-white rounded-lg hover:bg-indigo-950/40"
+            >
+              DevPulse (Telemetry &amp; Registry HQ)
+            </a>
             <Link
               href="/compare"
               onClick={() => setMobileMenuOpen(false)}

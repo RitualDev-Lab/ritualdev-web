@@ -1,4 +1,8 @@
 # Cloudflare Pages Redirects & Rewrites
+# Redirect legacy apex dashboard route onto DevPulse subdomain
+/dashboard                          https://devpulse.ritualdev.in/dashboard 301
+/dashboard/*                        https://devpulse.ritualdev.in/dashboard/:splat 301
+
 # Dedicated Poly Subdomain Redirects (Decoupled Platform Lineage)
 /poly                               https://poly.ritualdev.in/        301
 /poly/*                             https://poly.ritualdev.in/:splat  301
