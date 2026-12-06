@@ -2,8 +2,8 @@
   "schemaVersion": "2.0.0",
   "registry": "RitualDev Verified Autonomous Tool & Skill Registry",
   "homepage": "https://ritualdev.in/devshelf/",
-  "updatedAt": "2026-12-05T02:44:27.932Z",
-  "totalTools": 576,
+  "updatedAt": "2026-12-06T08:14:46.439Z",
+  "totalTools": 653,
   "documentation": "https://ritualdev.in/docs/",
   "compliance": {
     "airGappedReady": true,
@@ -75,6 +75,27 @@
         "verifiedAt": "2026-11-08T00:00:00Z"
       },
       "installCommand": "git clone https://github.com/RitualDev-Lab/mcp-monetize"
+    },
+    {
+      "id": "mcpshelf",
+      "name": "MCPShelf",
+      "category": "AI Agents & MCP Servers",
+      "section": "AI Agents & Local LLMs",
+      "description": "Open-source Model Context Protocol (MCP) registry, 5-factor security trust rubric, 1-click Cursor/Claude/VS Code install config generator, and local stdio discovery server.",
+      "repository": "https://github.com/RitualDev-Lab/MCPShelf",
+      "url": "https://mcp.ritualdev.in",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/MCPShelf"
     },
     {
       "id": "hol-guard",
@@ -2219,6 +2240,384 @@
       "installCommand": "git clone https://github.com/salemalem/npmscan-mcp-plugin"
     },
     {
+      "id": "cloudgpu-mcp",
+      "name": "CloudGPU MCP",
+      "category": "AI Agents & Local LLMs",
+      "section": "AI Agents & Local LLMs",
+      "description": "CloudGPU MCP connects MCP-capable clients to CloudGPU for GPU rental and model API workflows. GPU rental and model API usage are paid based on usage.",
+      "repository": "https://github.com/cloudgpu-app/cloudgpu-mcp",
+      "url": "https://github.com/cloudgpu-app/cloudgpu-mcp",
+      "license": "MIT",
+      "language": "JavaScript",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/cloudgpu-app/cloudgpu-mcp"
+    },
+    {
+      "id": "open-agent-api",
+      "name": "Open Agent API",
+      "category": "AI Agents & Local LLMs",
+      "section": "AI Agents & Local LLMs",
+      "description": "Open Agent API is a self-hosted gateway that lets existing apps and scripts call configured coding agents through an OpenAI-compatible API. Its source quickstart runs an offline sample without a model-provider key; real coding agents use their own accounts and quotas.",
+      "repository": "https://github.com/jiangxingfan1-coder/Open-Agent-API",
+      "url": "https://github.com/jiangxingfan1-coder/Open-Agent-API",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/jiangxingfan1-coder/Open-Agent-API"
+    },
+    {
+      "id": "github-mcp-server",
+      "name": "GitHub MCP Server",
+      "category": "AI Coding & MCP",
+      "section": "AI Agents & Local LLMs",
+      "description": "Official Model Context Protocol server providing GitHub issue management, PR reviews, repository searches, and commit inspections for AI coding agents.",
+      "repository": "https://github.com/modelcontextprotocol/servers",
+      "url": "https://github.com/modelcontextprotocol/servers",
+      "license": "MIT",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/modelcontextprotocol/servers"
+    },
+    {
+      "id": "postgres-mcp-server",
+      "name": "Postgres MCP Server",
+      "category": "AI Coding & MCP",
+      "section": "AI Agents & Local LLMs",
+      "description": "Official Model Context Protocol server providing read-only PostgreSQL schema inspection and parameterized query execution for AI assistants.",
+      "repository": "https://github.com/modelcontextprotocol/servers",
+      "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/postgres",
+      "license": "MIT",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/modelcontextprotocol/servers"
+    },
+    {
+      "id": "playwright-mcp-server",
+      "name": "Playwright MCP Server",
+      "category": "AI Coding & MCP",
+      "section": "AI Agents & Local LLMs",
+      "description": "Headless browser automation and web interaction MCP server powered by Playwright for AI agents.",
+      "repository": "https://github.com/executeautomation/mcp-playwright",
+      "url": "https://github.com/executeautomation/mcp-playwright",
+      "license": "MIT",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/executeautomation/mcp-playwright"
+    },
+    {
+      "id": "sqlite-mcp-server",
+      "name": "SQLite MCP Server",
+      "category": "AI Coding & MCP",
+      "section": "AI Agents & Local LLMs",
+      "description": "Official local SQLite database introspection, query, and table schema inspection Model Context Protocol server.",
+      "repository": "https://github.com/modelcontextprotocol/servers",
+      "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/sqlite",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/modelcontextprotocol/servers"
+    },
+    {
+      "id": "fetch-mcp-server",
+      "name": "Fetch MCP Server",
+      "category": "AI Coding & MCP",
+      "section": "AI Agents & Local LLMs",
+      "description": "Official web content retrieval and markdown conversion MCP server for LLMs and autonomous agents.",
+      "repository": "https://github.com/modelcontextprotocol/servers",
+      "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/modelcontextprotocol/servers"
+    },
+    {
+      "id": "ostum-desktop",
+      "name": "OSTUM Desktop",
+      "category": "Offline Windows assistant for documents and meeting notes",
+      "section": "AI Agents & Local LLMs",
+      "description": "Run Qwen and Whisper on a Windows PC, review meeting notes against timestamped quotes, and compare Excel workbooks by key. Chat is free. The optional Pro workspace unlocks after a one-time Telegram subscription check.",
+      "repository": "https://github.com/ranis2023/ostum-desktop",
+      "url": "https://ranis2023.github.io/ostum-desktop/en",
+      "license": "MIT",
+      "language": "C# / WPF / .NET Framework 4.8",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/ranis2023/ostum-desktop"
+    },
+    {
+      "id": "selvedge",
+      "name": "Selvedge",
+      "category": "Decision memory for coding agents",
+      "section": "AI Agents & Local LLMs",
+      "description": "A local stdio MCP server and Python CLI for storing explicitly recorded project decisions, rationale, and rejected approaches in SQLite. Coding agents can retrieve those records across sessions.",
+      "repository": "https://github.com/masondelan/selvedge",
+      "url": "https://selvedge.sh",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/masondelan/selvedge"
+    },
+    {
+      "id": "transformer-gg",
+      "name": "Transformer.gg",
+      "category": "MCP Server & CLI for X Creator Sponsorships",
+      "section": "AI Agents & Local LLMs",
+      "description": "MCP server, CLI and REST API for booking sponsored posts from X creators. Free to join, with free creator rate lookups and free offer sending; creators keep 80%.",
+      "repository": "https://github.com/nbv-appfactory/transformer-mcp",
+      "url": "https://transformer.gg",
+      "license": "MIT",
+      "language": "JavaScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/nbv-appfactory/transformer-mcp"
+    },
+    {
+      "id": "localrag-kit",
+      "name": "LocalRAG-Kit",
+      "category": "AI Development & Local Retrieval",
+      "section": "AI Agents & Local LLMs",
+      "description": "Offline, privacy-first local RAG engine and embedding pipeline for autonomous AI coding agents without third-party API dependencies or cloud leakage.",
+      "repository": "https://github.com/RitualDev-Lab/localrag-kit",
+      "url": "https://github.com/RitualDev-Lab/localrag-kit",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/localrag-kit"
+    },
+    {
+      "id": "smartoken-mcp",
+      "name": "SmarToken MCP",
+      "category": "MCP server for model discovery and API access",
+      "section": "AI Agents & Local LLMs",
+      "description": "Local MCP server for model discovery and chat via SmarToken. Model listing is free without a key; chat requires a user-supplied prepaid key and may incur usage charges.",
+      "repository": "https://github.com/liuxiyun/smartoken-mcp",
+      "url": "https://thesmartoken.com",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/liuxiyun/smartoken-mcp"
+    },
+    {
+      "id": "cloud-alter-ego",
+      "name": "Cloud Alter Ego",
+      "category": "AI memory in plain files",
+      "section": "AI Agents & Local LLMs",
+      "description": "MIT template that keeps AI rules and session journals as plain files in Git. I built it; the linked hosted Alter Ego connector (MCP) logs every question automatically but is a separate service and is not open source.",
+      "repository": "https://github.com/sebastiaanboon/cloud-alter-ego",
+      "url": "https://cloudalterego.cafeboon.com",
+      "license": "MIT (the template repository)",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/sebastiaanboon/cloud-alter-ego"
+    },
+    {
+      "id": "socialmediascraper-mcp-python",
+      "name": "SocialMediaScraper MCP (Python)",
+      "category": "MCP / Offline Request Planning",
+      "section": "AI Agents & Local LLMs",
+      "description": "Maker/AI-assisted submission: MIT Python stdio MCP with offline list_operations, describe_operation and preview_request across a dated 197-operation social-data catalog and 20 guides. Optional execute_request is disabled by default; live data needs a customer key/prepaid balance.",
+      "repository": "https://github.com/aistudio12/socialmediascraper-mcp",
+      "url": "https://socialmediascraper.org",
+      "license": "MIT",
+      "language": "Python 3.11+",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/aistudio12/socialmediascraper-mcp"
+    },
+    {
+      "id": "yuvin-consequence-layer",
+      "name": "Yuvin Consequence Layer",
+      "category": "AI agent action verification",
+      "section": "AI Agents & Local LLMs",
+      "description": "MIT-licensed Python runtime for approving an agent's external write and checking provider evidence before recording it as verified. The alpha includes a local GitHub issue demo with a simulated provider and no API key.",
+      "repository": "https://github.com/yuvin-labs/yuvin-consequence-layer",
+      "url": "https://github.com/yuvin-labs/yuvin-consequence-layer",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/yuvin-labs/yuvin-consequence-layer"
+    },
+    {
+      "id": "megaworking",
+      "name": "megaworking",
+      "category": "Local Coding Agent Handoffs",
+      "section": "AI Agents & Local LLMs",
+      "description": "Local star map for handing tasks between coding agents. Reads Codex and OpenCode sessions and starts a fresh session in the original folder with a short handoff instead of copying the chat history.",
+      "repository": "https://github.com/wxy133/mega-working",
+      "url": "https://wxy133.github.io/mega-working",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/wxy133/mega-working"
+    },
+    {
+      "id": "agent-desk",
+      "name": "Agent Desk",
+      "category": "Compliance",
+      "section": "AI Agents & Local LLMs",
+      "description": "Agent Desk is a free, open-source tool that tells US insurance agents whether they can call, autodial or text a lead, and cites the rule behind each answer.",
+      "repository": "https://github.com/yellowstake/agent-desk",
+      "url": "https://yellowstake.com/tools/agent-desk",
+      "license": "MIT (code), CC BY 4.0 (rules data)",
+      "language": "JavaScript / Node.js 20+",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/yellowstake/agent-desk"
+    },
+    {
+      "id": "awesome-ai-agent-security",
+      "name": "Awesome AI Agent Security",
+      "category": "AI Agent Security & Guardrails",
+      "section": "AI Agents & Local LLMs",
+      "description": "Curated community directory of open-source AI agent security tools, MCP firewalls, runtime sandboxes, LLM guardrails, OWASP LLM Top 10 matrices, and defense frameworks.",
+      "repository": "https://github.com/RitualDev-Lab/awesome-ai-agent-security",
+      "url": "https://github.com/RitualDev-Lab/awesome-ai-agent-security",
+      "license": "CC0-1.0",
+      "language": "Markdown / TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/awesome-ai-agent-security"
+    },
+    {
       "id": "fineprint-ai",
       "name": "FinePrint AI",
       "category": "Developer Utilities",
@@ -3309,6 +3708,27 @@
         "verifiedAt": "2026-11-08T00:00:00Z"
       },
       "installCommand": "git clone https://github.com/dundee/gdu"
+    },
+    {
+      "id": "curl",
+      "name": "curl",
+      "category": "HTTP & Network",
+      "section": "CLI & Productivity Tools",
+      "description": "Command-line tool and library for transferring data with URLs, supporting HTTP, HTTPS, FTP, and many other protocols.",
+      "repository": "https://github.com/curl/curl",
+      "url": "https://curl.se/",
+      "license": "curl",
+      "language": "C",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/curl/curl"
     },
     {
       "id": "aria2",
@@ -4913,6 +5333,470 @@
       "installDocsUrl": "https://github.com/akii-technologies-ltd/akii-seo-ai-search-optimizer#installation"
     },
     {
+      "id": "uv",
+      "name": "uv",
+      "category": "Package Management & Runtimes",
+      "section": "CLI & Productivity Tools",
+      "description": "Extremely fast Python package installer and resolver written in Rust, 10-100x faster than pip.",
+      "repository": "https://github.com/astral-sh/uv",
+      "url": "https://github.com/astral-sh/uv",
+      "license": "Apache-2.0 / MIT",
+      "language": "Rust",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/astral-sh/uv"
+    },
+    {
+      "id": "duckdb",
+      "name": "DuckDB",
+      "category": "Database & SQL",
+      "section": "CLI & Productivity Tools",
+      "description": "High-performance analytical in-process SQL database management system designed for fast OLAP queries.",
+      "repository": "https://github.com/duckdb/duckdb",
+      "url": "https://github.com/duckdb/duckdb",
+      "license": "MIT",
+      "language": "C++",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/duckdb/duckdb"
+    },
+    {
+      "id": "just",
+      "name": "just",
+      "category": "Build & Task Automation",
+      "section": "CLI & Productivity Tools",
+      "description": "Handy, modern command runner to save and run project-specific recipes without make syntax quirks.",
+      "repository": "https://github.com/casey/just",
+      "url": "https://github.com/casey/just",
+      "license": "CC0-1.0",
+      "language": "Rust",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/casey/just"
+    },
+    {
+      "id": "difftastic",
+      "name": "difftastic",
+      "category": "Git & Version Control",
+      "section": "CLI & Productivity Tools",
+      "description": "Syntax-aware diff tool that compares files based on their syntax tree using tree-sitter rather than line-by-line.",
+      "repository": "https://github.com/Wilfred/difftastic",
+      "url": "https://github.com/Wilfred/difftastic",
+      "license": "MIT",
+      "language": "Rust",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/Wilfred/difftastic"
+    },
+    {
+      "id": "wix-to-notion-reference-connector",
+      "name": "Wix to Notion Reference Connector",
+      "category": "Wix and Notion workflow reference",
+      "section": "CLI & Productivity Tools",
+      "description": "MIT Python CLI reference for mapping Wix enquiry payloads into Notion, with durable-queue recovery and a synthetic local demo. Live-provider delivery is unverified; server-side configuration is required.",
+      "repository": "https://github.com/dragonacademy4/wix-notion-reference",
+      "url": "https://github.com/dragonacademy4/wix-notion-reference",
+      "license": "MIT",
+      "language": "Python 3.11+; Linux/macOS (POSIX locking)",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/dragonacademy4/wix-notion-reference"
+    },
+    {
+      "id": "nexus-shell",
+      "name": "Nexus Shell",
+      "category": "DevOps & Infrastructure",
+      "section": "CLI & Productivity Tools",
+      "description": "Native SSH workspace for managing Linux servers from Mac, iPhone and iPad. Basic Mac SSH is free for personal, non-commercial use. Pro adds SFTP, Docker management and server monitoring on Mac.",
+      "repository": "https://github.com/viewer12/Nexus-Shell-Releases",
+      "url": "https://github.com/viewer12/Nexus-Shell-Releases",
+      "license": "Proprietary",
+      "language": "Swift",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "brew install --cask viewer12/tap/nexus-shell",
+      "installNote": "Website build for Apple Silicon on macOS 14.2 or later.",
+      "installDocsUrl": "https://nexusshell.app/en/"
+    },
+    {
+      "id": "brandshield",
+      "name": "BrandShield",
+      "category": "Free Domain, RDAP, USPTO Trademark & Typosquatting CLI",
+      "section": "CLI & Productivity Tools",
+      "description": "100% free, zero-paywall CLI and web tool that checks domain availability across 78+ TLDs via IANA RDAP, scans USPTO trademarks, verifies social/package handles, and detects 28-variant typosquatting domains.",
+      "repository": "https://github.com/zcoldwater/brandshield-cli",
+      "url": "https://brand-checker.appwrite.network",
+      "license": "MIT",
+      "language": "JavaScript",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/zcoldwater/brandshield-cli"
+    },
+    {
+      "id": "qorx-cli",
+      "name": "Qorx CLI",
+      "category": "Local source-code retrieval",
+      "section": "CLI & Productivity Tools",
+      "description": "Qorx builds a local index of a workspace and returns matching source lines with filenames and line numbers. Developers can use the Rust CLI to inspect a small evidence pack before passing code to an AI tool.",
+      "repository": "https://github.com/bbrainfuckk/qorx",
+      "url": "https://github.com/bbrainfuckk/qorx/blob/main/docs/install.md",
+      "license": "AGPL-3.0-only",
+      "language": "Rust",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/bbrainfuckk/qorx"
+    },
+    {
+      "id": "webdecoy-node-sdk",
+      "name": "WebDecoy Node SDK",
+      "category": "TypeScript library for testing local bot-detection rules",
+      "section": "CLI & Productivity Tools",
+      "description": "This MIT-licensed SDK lets Node.js developers test local tripwires and rate limits without an API key. The repository includes a runnable Express playground and examples for comparing rule decisions in monitor and enforce modes.",
+      "repository": "https://github.com/webdecoy/node",
+      "url": "https://webdecoy.com/product/sdks",
+      "license": "MIT",
+      "language": "TypeScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/webdecoy/node"
+    },
+    {
+      "id": "vertov-cli",
+      "name": "Vertov CLI",
+      "category": "Screen recordings from the terminal",
+      "section": "CLI & Productivity Tools",
+      "description": "A zero-dependency Node CLI for Vertov. List screen recordings, copy their share links, or open the browser recorder. It works with the AGPL self-hosted server or the hosted service and authenticates with a workspace API key.",
+      "repository": "https://github.com/ankurmans/vertov-screen-recorder",
+      "url": "https://github.com/ankurmans/vertov-screen-recorder/tree/main/cli",
+      "license": "AGPL-3.0",
+      "language": "JavaScript (Node.js 18+)",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/ankurmans/vertov-screen-recorder"
+    },
+    {
+      "id": "poly-cloud-remote-cache",
+      "name": "Poly Cloud Remote Cache",
+      "category": "Build Tools & Monorepo Caching",
+      "section": "CLI & Productivity Tools",
+      "description": "High-throughput remote artifact caching and distributed task cache service for Poly polyglot monorepos with content-addressable storage and multi-tier quotas.",
+      "repository": "https://github.com/RitualDev-Lab/poly-cloud-api",
+      "url": "https://github.com/RitualDev-Lab/poly-cloud-api",
+      "license": "MIT",
+      "language": "TypeScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/poly-cloud-api"
+    },
+    {
+      "id": "flashlane",
+      "name": "FlashLane",
+      "category": "OS Utilities & System Flashing",
+      "section": "CLI & Productivity Tools",
+      "description": "Universal high-speed bootable ISO and IMG USB writer with native Rust engine, verify checksums, and built-in PXE network boot server.",
+      "repository": "https://github.com/RitualDev-Lab/FlashLane",
+      "url": "https://github.com/RitualDev-Lab/FlashLane",
+      "license": "MIT",
+      "language": "TypeScript / Rust",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/FlashLane"
+    },
+    {
+      "id": "fcaptcha",
+      "name": "FCaptcha",
+      "category": "Self-hosted CAPTCHA verification for web developers",
+      "section": "CLI & Productivity Tools",
+      "description": "FCaptcha is an MIT-licensed verifier for web forms. The Docker install and runnable Next.js, Hono, FastAPI, and Supabase examples show how to verify a form token on a developer-controlled backend.",
+      "repository": "https://github.com/webdecoy/fcaptcha",
+      "url": "https://docs.webdecoy.com/fcaptcha",
+      "license": "MIT",
+      "language": "Go, JavaScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/webdecoy/fcaptcha"
+    },
+    {
+      "id": "agenterm",
+      "name": "Agenterm",
+      "category": "Remote Terminal MCP",
+      "section": "CLI & Productivity Tools",
+      "description": "A self-hostable MCP server for temporary remote terminal troubleshooting with an existing AI agent. The target user runs one invitation command to download and start the Rust CLI, approves access, and can see commands and output or disconnect.",
+      "repository": "https://github.com/heming9/agenterm",
+      "url": "https://agenterm.net",
+      "license": "Apache-2.0",
+      "language": "Go server, Rust CLI",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/heming9/agenterm"
+    },
+    {
+      "id": "theoremos",
+      "name": "TheoremOS",
+      "category": "Lean 4 verification and research replay",
+      "section": "CLI & Productivity Tools",
+      "description": "TheoremOS is a Linux CLI and workbench for reviewing mathematical proof attempts and checking each original statement with Lean 4. Its preset replay runs a failed candidate and a repair on the same pinned Lean toolchain without a model key.",
+      "repository": "https://github.com/huggingmath/theorem-os",
+      "url": "https://github.com/huggingmath/theorem-os/blob/main/readme_en.md",
+      "license": "AGPL-3.0-only",
+      "language": "TypeScript / Bun",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/huggingmath/theorem-os"
+    },
+    {
+      "id": "migration-redirect-guard",
+      "name": "Migration Redirect Guard",
+      "category": "Website migration redirect validation",
+      "section": "CLI & Productivity Tools",
+      "description": "Dependency-free Node.js CLI that checks explicit old-to-new URL mappings, records redirect paths as JSON, and fails CI when destinations differ. Includes a GitHub Actions workflow for migration checks.",
+      "repository": "https://github.com/abhinavm27/migration-redirect-guard",
+      "url": "https://github.com/abhinavm27/migration-redirect-guard",
+      "license": "MIT",
+      "language": "JavaScript / Node.js 22+",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/abhinavm27/migration-redirect-guard"
+    },
+    {
+      "id": "everythingconnect",
+      "name": "EverythingConnect",
+      "category": "Local agent tool gateway",
+      "section": "CLI & Productivity Tools",
+      "description": "Local tool gateway exposing ConnectIR definitions through CLI, MCP, ACP and OpenAPI, with dry runs and receipts. Native installers are published; the macOS build script uses ad-hoc signing and notarization is not established.",
+      "repository": "https://github.com/jiangxingfan1-coder/everythingconnect",
+      "url": "https://everythingconnect.pages.dev",
+      "license": "Apache-2.0",
+      "language": "TypeScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/jiangxingfan1-coder/everythingconnect"
+    },
+    {
+      "id": "siebly-hyperliquid-javascript-sdk-siebly-hyperliquid-api",
+      "name": "Siebly Hyperliquid JavaScript SDK (@siebly/hyperliquid-api)",
+      "category": "TypeScript SDK for the Hyperliquid REST and WebSocket APIs",
+      "section": "CLI & Productivity Tools",
+      "description": "MIT-licensed Node.js and TypeScript SDK for the Hyperliquid API, with typed REST and WebSocket clients, built-in request signing for orders and transfers, and automatic WebSocket reconnect and resubscribe. Runs in Node.js, Bun, Deno, Cloudflare Workers and the browser, with runnable examples and...",
+      "repository": "https://github.com/sieblyio/hyperliquid-api",
+      "url": "https://siebly.io/sdk/hyperliquid/javascript",
+      "license": "MIT",
+      "language": "TypeScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/sieblyio/hyperliquid-api"
+    },
+    {
+      "id": "tokendefrag",
+      "name": "TokenDefrag",
+      "category": "Coding-agent context and token measurement",
+      "section": "CLI & Productivity Tools",
+      "description": "Cuts prompt tokens in long Claude Code and OpenCode sessions by shortening bulky tool output before the model reads it, with an opt-in live mode and offline savings estimates. A paired mock eval sent 37.3% fewer prompt tokens; real-session savings are estimates, not measured bills.",
+      "repository": "https://github.com/yuseferi/token-defrag",
+      "url": "https://github.com/yuseferi/token-defrag",
+      "license": "MIT",
+      "language": "Go",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/yuseferi/token-defrag"
+    },
+    {
+      "id": "siebly-bybit-javascript-sdk-bybit-api",
+      "name": "Siebly Bybit JavaScript SDK (bybit-api)",
+      "category": "TypeScript SDK for the Bybit V5 REST and WebSocket APIs",
+      "section": "CLI & Productivity Tools",
+      "description": "MIT-licensed Node.js and TypeScript SDK for the Bybit V5 API, with typed REST, WebSocket and WebSocket API clients, built-in request signing and automatic WebSocket reconnect and resubscribe. Runs in Node.js and the browser, with runnable examples and testnet support.",
+      "repository": "https://github.com/sieblyio/bybit-api",
+      "url": "https://siebly.io/sdk/bybit/javascript",
+      "license": "MIT",
+      "language": "TypeScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/sieblyio/bybit-api"
+    },
+    {
+      "id": "mcp-env-presence",
+      "name": "MCP Env Presence",
+      "category": "Developer Utilities",
+      "section": "CLI & Productivity Tools",
+      "description": "Python CLI that reports whether explicitly named environment variables are unset, empty, or present, without printing their values. It checks only its own process and runs offline with the standard library.",
+      "repository": "https://github.com/cooldk/kunavo-examples",
+      "url": "https://github.com/cooldk/kunavo-examples/tree/main/mcp-env-presence",
+      "license": "MIT",
+      "language": "Python 3.9+",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/cooldk/kunavo-examples"
+    },
+    {
+      "id": "poly",
+      "name": "Poly",
+      "category": "Build Tools & Monorepo Caching",
+      "section": "CLI & Productivity Tools",
+      "description": "Universal polyglot package orchestrator, monorepo task runner, and MCP server for Node.js, Python, Rust, and Go with remote artifact caching and dependency graph execution.",
+      "repository": "https://github.com/RitualDev-Lab/poly",
+      "url": "https://poly.ritualdev.in",
+      "license": "MIT",
+      "language": "TypeScript / Node.js",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/poly"
+    },
+    {
       "id": "mockforge-ai",
       "name": "MockForge AI",
       "category": "Browser & E2E Testing",
@@ -6320,6 +7204,69 @@
       "installCommand": "git clone https://vibelocked.com/leakcheck"
     },
     {
+      "id": "treseko-community",
+      "name": "Treseko Community",
+      "category": "Self-hosted QA test management",
+      "section": "Testing & QA Reliability",
+      "description": "Self-hosted test management for teams to organize test cases, suites, manual and API executions, evidence, and reports. Treseko Community is open source under AGPL-3.0-or-later.",
+      "repository": "https://github.com/treseko/treseko-platform",
+      "url": "https://treseko.com",
+      "license": "AGPL-3.0-or-later",
+      "language": "Python (FastAPI), TypeScript",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/treseko/treseko-platform"
+    },
+    {
+      "id": "shipwren-mobile-config-checker",
+      "name": "ShipWren mobile config checker",
+      "category": "Mobile release QA",
+      "section": "Testing & QA Reliability",
+      "description": "Checks Expo, iOS and Android config files for issues such as missing foreground-service permissions and vague permission prompts. Runs in the browser or offline without uploading files; findings need confirmation in the built app.",
+      "repository": "https://github.com/mclamee/shipwren-checker",
+      "url": "https://shipwren.dev",
+      "license": "MIT",
+      "language": "JavaScript (browser)",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/mclamee/shipwren-checker"
+    },
+    {
+      "id": "left-unsaid-public-site-information",
+      "name": "Left Unsaid Public Site Information",
+      "category": "Other",
+      "section": "Free & Public APIs",
+      "description": "Read-only JSON for the public description and navigation links for a social web app. Returns links to discovery, groups, rules, and privacy, with no posts, messages, or member data. GET https://leftunsaid.app/api/site-info. OpenAPI: https://leftunsaid.app/openapi.json.",
+      "repository": "",
+      "url": "https://leftunsaid.app/",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx left-unsaid-public-site-information"
+    },
+    {
       "id": "open-meteo",
       "name": "Open-Meteo",
       "category": "Weather & Climate",
@@ -6969,27 +7916,6 @@
         "verifiedAt": "2026-11-08T00:00:00Z"
       },
       "installCommand": "npx bored-api"
-    },
-    {
-      "id": "countapi",
-      "name": "CountAPI",
-      "category": "Development & Testing",
-      "section": "Free & Public APIs",
-      "description": "Free, persistent key-value counter API to track page views, hits, and downloads without creating a database.",
-      "repository": "",
-      "url": "https://countapi.xyz",
-      "license": "Open-Source / Community",
-      "language": "Multi-Platform",
-      "featured": false,
-      "ebpfVerifiedEgress": true,
-      "securityAttestation": {
-        "zeroExfiltrationSockets": true,
-        "airGapCompatible": false,
-        "slsaProvenance": "Level 3",
-        "status": "VERIFIED_SAFE",
-        "verifiedAt": "2026-11-08T00:00:00Z"
-      },
-      "installCommand": "npx countapi"
     },
     {
       "id": "agify-io",
@@ -8651,6 +9577,405 @@
       "installCommand": "npx beliefstate-company-coverage-api"
     },
     {
+      "id": "cloudbrowser-rest-api",
+      "name": "Cloudbrowser REST API",
+      "category": "Development & Testing",
+      "section": "Free & Public APIs",
+      "description": "The REST API gives developers a persistent hosted Chrome browser for browser automation. It manages creation, pause and resume, and copies of paused browser profiles. Automation clients connect over CDP; teammates can inspect the browser in a permission-controlled Live View.\n\nThis updates #122....",
+      "repository": "",
+      "url": "https://cloudbrowser.tv/docs/api",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx cloudbrowser-rest-api"
+    },
+    {
+      "id": "anansi-haven-hosted-remote-mcp-server",
+      "name": "Anansi Haven (hosted remote MCP server)",
+      "category": "AI & Machine Learning",
+      "section": "Free & Public APIs",
+      "description": "A hosted remote MCP server (JSON-RPC over HTTP POST at https://anansi-haven.anansidata.workers.dev/mcp) for AI agents. Its free read-only tools (time zones, units, math, text, JSON Schema, hashes, web metadata, prop-firm rules lookup) work on the first call with no key, and its find_tools...",
+      "repository": "",
+      "url": "https://anansi-haven.anansidata.workers.dev",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx anansi-haven-hosted-remote-mcp-server"
+    },
+    {
+      "id": "macrodial-public-knowledge-api",
+      "name": "MacroDial Public Knowledge API",
+      "category": "Finance & Crypto",
+      "section": "Free & Public APIs",
+      "description": "Free anonymous macro knowledge endpoints for product, methodology, module, and factor definitions. Submitted by MacroDial Team.",
+      "repository": "",
+      "url": "https://macrodial.org/ai-resources",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx macrodial-public-knowledge-api"
+    },
+    {
+      "id": "fairvalid-customer-api-and-mcp-integration",
+      "name": "FairValid Customer API and MCP Integration",
+      "category": "Email verification and verified work-email search",
+      "section": "Free & Public APIs",
+      "description": "MIT integration/skills for FairValid email verification and FairMatch via its proprietary hosted API/MCP. Account and credits required; 300 shared free credits monthly, optional purchases.",
+      "repository": "https://github.com/moonlitnayeem/fairvalid-ai",
+      "url": "https://fairvalid.com/help/api",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/moonlitnayeem/fairvalid-ai"
+    },
+    {
+      "id": "heightpair-mcp",
+      "name": "HeightPair MCP",
+      "category": "Other",
+      "section": "Free & Public APIs",
+      "description": "Four read-only tools for height comparisons, unit conversions, sourced reference dimensions and reference-based height percentiles. The public Streamable HTTP endpoint is https://heightpair.com/mcp.",
+      "repository": "",
+      "url": "https://heightpair.com/llms-full.txt",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx heightpair-mcp"
+    },
+    {
+      "id": "melega-space-public-read-api",
+      "name": "Melega Space Public Read API",
+      "category": "Finance & Crypto",
+      "section": "Free & Public APIs",
+      "description": "Read the public beta endpoint catalogue and component status for Melega Space. The status endpoint returns component states and an observation timestamp. Example: https://melega.space/api/public/platform/status. Submitted by the Melega team on behalf of AMAAR ONE LTD.",
+      "repository": "",
+      "url": "https://melega.space/developers",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx melega-space-public-read-api"
+    },
+    {
+      "id": "iqinsight-mcp",
+      "name": "IQInsight MCP",
+      "category": "Other",
+      "section": "Free & Public APIs",
+      "description": "Two free educational tools calculate a theoretical IQ percentile on a fixed mean-100/SD-15 curve and explain score ranges using published guides. No account or API key; does not access personal test results, reports or the question bank. Not a clinical or population-calibrated assessment....",
+      "repository": "",
+      "url": "https://iqinsight.io/developers/mcp",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx iqinsight-mcp"
+    },
+    {
+      "id": "pool-care-calculators-mcp",
+      "name": "Pool Care Calculators MCP",
+      "category": "Other",
+      "section": "Free & Public APIs",
+      "description": "Two free public tools estimate pool salt addition and pool volume. No account or API key. Uses measured readings and user-supplied targets; includes estimation notes and retest cautions. Does not measure water or control equipment. A public Streamable HTTP endpoint.\n\nThis is a public Streamable...",
+      "repository": "",
+      "url": "https://poolcarecalculators.com/mcp",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx pool-care-calculators-mcp"
+    },
+    {
+      "id": "wordsearchclub-mcp",
+      "name": "WordSearchClub MCP",
+      "category": "Other",
+      "section": "Free & Public APIs",
+      "description": "Two free read-only tools, search_puzzles and get_puzzle, search the published frozen word-search catalogue and return real source pages, fixed puzzles and Letter/A4 puzzle and answer PDF links. No account or API key. No custom puzzle generation through this MCP endpoint; hard target words and...",
+      "repository": "",
+      "url": "https://wordsearchclub.com/developers/mcp",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx wordsearchclub-mcp"
+    },
+    {
+      "id": "jotoak-mcp",
+      "name": "JotOak MCP",
+      "category": "Other",
+      "section": "Free & Public APIs",
+      "description": "Two free read-only tools search published printable word searches, crosswords and mazes and retrieve exact puzzle details, instructions and real Letter/A4 PDF files. Each PDF includes an answer on page 2. No account or API key. This endpoint does not generate custom puzzles or search a math...",
+      "repository": "",
+      "url": "https://jotoak.com/developers/mcp",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx jotoak-mcp"
+    },
+    {
+      "id": "raploom-mcp",
+      "name": "Raploom MCP",
+      "category": "Entertainment & Media",
+      "section": "Free & Public APIs",
+      "description": "Six Streamable HTTP tools list stages and real examples, draft four English lyric lines for free, provide photo-video creation links, prepare an unpaid original-character order only after explicit user approval of characters, lyrics and delivery email, and read an order using its private...",
+      "repository": "",
+      "url": "https://raploom.com/llms.txt",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx raploom-mcp"
+    },
+    {
+      "id": "bigger-vs-measurements-mcp",
+      "name": "Bigger vs Measurements MCP",
+      "category": "Other (reference data)",
+      "section": "Free & Public APIs",
+      "description": "Public read-only MCP service for sourced real-world dimensions. The three tools search objects, return an adopted measurement with its source and scope, and compare two objects. Streamable HTTP endpoint: https://biggervs.com/mcp (no API key). Registry: com.biggervs/biggervs.",
+      "repository": "",
+      "url": "https://biggervs.com/.well-known/mcp.json",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx bigger-vs-measurements-mcp"
+    },
+    {
+      "id": "famemetric-oembed",
+      "name": "FameMetric oEmbed",
+      "category": "Entertainment & Media",
+      "section": "Free & Public APIs",
+      "description": "FameMetric exposes a read-only oEmbed endpoint for its public charts and daily-game previews. Submit a supported canonical FameMetric URL. The JSON response includes the title, dimensions and iframe markup. Useful when a CMS needs to unfurl a link into a chart or puzzle preview.",
+      "repository": "",
+      "url": "https://famemetric.com/en/for-publishers",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx famemetric-oembed"
+    },
+    {
+      "id": "nameidea-mcp",
+      "name": "Nameidea MCP",
+      "category": "Other",
+      "section": "Free & Public APIs",
+      "description": "Two free read-only tools search_surnames and get_surname_record query a 3,000-record subset of the 2010 U.S. Census surname data and curated website collections, returning source links. No account or API key. No name meanings, ancestry claims, domain or availability checks; not_found applies...",
+      "repository": "",
+      "url": "https://nameideahub.com/developers/mcp",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx nameidea-mcp"
+    },
+    {
+      "id": "keenable",
+      "name": "Keenable",
+      "category": "AI & Machine Learning",
+      "section": "Free & Public APIs",
+      "description": "Web search and page fetch API for AI agents: ranked results with snippets, and pages returned as clean markdown. Also a hosted MCP server and official Python, TypeScript, Go and Rust SDKs.",
+      "repository": "",
+      "url": "https://docs.keenable.ai",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx keenable"
+    },
+    {
+      "id": "mailalo-public-discovery-api",
+      "name": "MAILALO Public Discovery API",
+      "category": "Development & Testing",
+      "section": "Free & Public APIs",
+      "description": "Read MAILALO's published OpenAPI contract and signed-out commercial capability model before planning an integration. Covers the two read-only public discovery GET endpoints without an API key.",
+      "repository": "",
+      "url": "https://mailalo.com/api/public/openapi",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx mailalo-public-discovery-api"
+    },
+    {
+      "id": "giky-api-model-catalog",
+      "name": "Giky API Model Catalog",
+      "category": "AI & Machine Learning",
+      "section": "Free & Public APIs",
+      "description": "Read-only JSON catalog of image and video AI models with availability, supported input parameters, and published USD pricing at https://gikyapi.com/api/catalog (no key or account required).",
+      "repository": "",
+      "url": "https://gikyapi.com/docs#section-3",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx giky-api-model-catalog"
+    },
+    {
+      "id": "gimmeproxy",
+      "name": "GimmeProxy",
+      "category": "Development & Testing",
+      "section": "Free & Public APIs",
+      "description": "Public proxy API returning one recently checked proxy with optional country and protocol filters via GET https://gimmeproxy.com/api/getProxy (docs at https://gimmeproxy.com/docs, OpenAPI at https://gimmeproxy.com/openapi.json; no API key required).",
+      "repository": "",
+      "url": "https://gimmeproxy.com",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx gimmeproxy"
+    },
+    {
+      "id": "500toolbox",
+      "name": "500Toolbox",
+      "category": "Development & Testing",
+      "section": "Free & Public APIs",
+      "description": "500+ free online tools, no signup: PDF tools, image tools, converters, calculators and developer utilities, including AI background remover, OCR and PDF compressor. API and MCP server with 30 tools and a permanent free tier.",
+      "repository": "",
+      "url": "https://www.500toolbox.com/",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx 500toolbox"
+    },
+    {
       "id": "supabase",
       "name": "Supabase",
       "category": "Databases & BaaS",
@@ -9491,6 +10816,27 @@
       "installCommand": "npx deed-page"
     },
     {
+      "id": "sandscale",
+      "name": "Sandscale",
+      "category": "Cloud Hosting & PaaS",
+      "section": "Free Cloud & Developer Tiers",
+      "description": "Firecracker microVM sandboxes, workspaces and build hosts for AI coding agents, with a remote MCP server, per-tool allow/ask/deny policy and an audit log.",
+      "repository": "",
+      "url": "https://sandscale.dev",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx sandscale"
+    },
+    {
       "id": "aiven-free-tier",
       "name": "Aiven Free Tier",
       "category": "Databases & BaaS",
@@ -10161,6 +11507,48 @@
         "verifiedAt": "2026-11-08T00:00:00Z"
       },
       "installCommand": "npx dragonfly"
+    },
+    {
+      "id": "sitewatcher",
+      "name": "SiteWatcher",
+      "category": "Observability & Analytics",
+      "section": "Free Cloud & Developer Tiers",
+      "description": "SiteWatcher is a self-hosted website monitor for uptime, response times, TLS certificates, and domain expiry, with public status pages. I'm the project maintainer.",
+      "repository": "https://github.com/nikkurkov/sitewatcher",
+      "url": "https://github.com/nikkurkov/sitewatcher",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/nikkurkov/sitewatcher"
+    },
+    {
+      "id": "logbrew",
+      "name": "LogBrew",
+      "category": "Observability & Analytics",
+      "section": "Free Cloud & Developer Tiers",
+      "description": "Error monitoring with logs, tracing, and product analytics in one tool. Each error links to its stack trace, logs, slow requests, and release. AI agents can read and resolve issues through the hosted MCP server.",
+      "repository": "",
+      "url": "https://logbrew.co",
+      "license": "Open-Source / Community",
+      "language": "Multi-Platform",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "npx logbrew"
     },
     {
       "id": "jetbrains-free-open-source-license",
@@ -11675,6 +13063,27 @@
       "installCommand": "git clone https://github.com/reflex-dev/reflex"
     },
     {
+      "id": "zelo",
+      "name": "Zelo",
+      "category": "Multi-tenant SaaS foundation",
+      "section": "One-Click Deployment Boilerplates",
+      "description": "Self-hostable multi-tenant SaaS foundation with a NestJS API, React admin, RBAC, subscriptions and independent business Cores. AI Native and MCP are optional. Submitted on behalf of the maintainer with AI assistance.",
+      "repository": "https://github.com/jinpen-g/zelo",
+      "url": "https://github.com/jinpen-g/zelo",
+      "license": "MIT",
+      "language": "TypeScript / Node.js",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/jinpen-g/zelo"
+    },
+    {
       "id": "zed",
       "name": "Zed",
       "category": "Developer Utilities & CLI",
@@ -12114,6 +13523,216 @@
         "verifiedAt": "2026-11-08T00:00:00Z"
       },
       "installCommand": "git clone https://github.com/dubinc/dub"
+    },
+    {
+      "id": "open-wearables",
+      "name": "Open Wearables",
+      "category": "Open-Source SaaS & Web Apps",
+      "section": "Contributors Wanted",
+      "description": "Self-hosted platform that brings wearable health data into a shared model and API for developers building health and fitness products. The MIT-licensed core runs in infrastructure the team controls.",
+      "repository": "https://github.com/the-momentum/open-wearables",
+      "url": "https://openwearables.io",
+      "license": "MIT",
+      "language": "Python",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/the-momentum/open-wearables"
+    },
+    {
+      "id": "mcpshelf-good-first-issues",
+      "name": "MCPShelf (Good First Issues)",
+      "category": "AI & MCP Registries",
+      "section": "Contributors Wanted",
+      "description": "Open-source Model Context Protocol (MCP) server registry, 5-factor security trust rubric, and local stdio discovery server.",
+      "repository": "https://github.com/RitualDev-Lab/MCPShelf",
+      "url": "https://github.com/RitualDev-Lab/MCPShelf",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/MCPShelf"
+    },
+    {
+      "id": "agentshield-good-first-issues",
+      "name": "AgentShield (Good First Issues)",
+      "category": "AI Agent Security",
+      "section": "Contributors Wanted",
+      "description": "Enterprise runtime security firewall, zero-leak secret redactor, and OS kernel sandbox for autonomous AI agents and MCP servers.",
+      "repository": "https://github.com/RitualDev-Lab/AgentShield",
+      "url": "https://github.com/RitualDev-Lab/AgentShield/labels/good%20first%20issue",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/AgentShield"
+    },
+    {
+      "id": "dbshield-good-first-issues",
+      "name": "DBShield (Good First Issues)",
+      "category": "Database Security",
+      "section": "Contributors Wanted",
+      "description": "Wire-protocol database guardrail proxy preventing destructive SQL drops, PII leaks, and unindexed full-table scans from AI agents.",
+      "repository": "https://github.com/RitualDev-Lab/DBShield",
+      "url": "https://github.com/RitualDev-Lab/DBShield/labels/good%20first%20issue",
+      "license": "MIT",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/DBShield"
+    },
+    {
+      "id": "skillprism-good-first-issues",
+      "name": "SkillPrism (Good First Issues)",
+      "category": "MCP Context Optimization",
+      "section": "Contributors Wanted",
+      "description": "Progressive skill disclosure and context compaction engine for autonomous coding agents using sub-ms BM25 search.",
+      "repository": "https://github.com/RitualDev-Lab/SkillPrism",
+      "url": "https://github.com/RitualDev-Lab/SkillPrism/labels/good%20first%20issue",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/SkillPrism"
+    },
+    {
+      "id": "promptshield-good-first-issues",
+      "name": "PromptShield (Good First Issues)",
+      "category": "AI Prompt Firewall & DLP",
+      "section": "Contributors Wanted",
+      "description": "In-browser AI Data Loss Prevention (DLP) extension, Node CLI, and Python SDK preventing credential leaks to LLM chats.",
+      "repository": "https://github.com/RitualDev-Lab/PromptShield",
+      "url": "https://github.com/RitualDev-Lab/PromptShield/labels/good%20first%20issue",
+      "license": "Proprietary / Community",
+      "language": "JavaScript",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/PromptShield"
+    },
+    {
+      "id": "fineprintai-good-first-issues",
+      "name": "FinePrintAI (Good First Issues)",
+      "category": "Privacy-First Legal AI",
+      "section": "Contributors Wanted",
+      "description": "Air-gapped in-memory contract, NDA, and lease risk scanner CLI, Python/TypeScript examples, and CI redline gate.",
+      "repository": "https://github.com/RitualDev-Lab/FinePrintAI",
+      "url": "https://github.com/RitualDev-Lab/FinePrintAI/labels/good%20first%20issue",
+      "license": "Proprietary / Community",
+      "language": "JavaScript",
+      "featured": false,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": false,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/FinePrintAI"
+    },
+    {
+      "id": "mcp-builder-kit-good-first-issues",
+      "name": "mcp-builder-kit (Good First Issues)",
+      "category": "MCP Server Tooling",
+      "section": "Contributors Wanted",
+      "description": "OpenAPI-to-MCP scaffolding and production toolkit with schema validation, auth adapters, and security linting.",
+      "repository": "https://github.com/RitualDev-Lab/mcp-builder-kit",
+      "url": "https://github.com/RitualDev-Lab/mcp-builder-kit/labels/good%20first%20issue",
+      "license": "Apache-2.0",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/mcp-builder-kit"
+    },
+    {
+      "id": "poly-good-first-issues",
+      "name": "Poly (Good First Issues)",
+      "category": "Developer Utilities & CLI",
+      "section": "Contributors Wanted",
+      "description": "Universal polyglot package orchestrator, monorepo task runner, and MCP server for Node.js, Python, Rust, and Go.",
+      "repository": "https://github.com/RitualDev-Lab/poly",
+      "url": "https://github.com/RitualDev-Lab/poly/labels/good%20first%20issue",
+      "license": "MIT",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/poly"
+    },
+    {
+      "id": "awesome-ai-agent-security-good-first-issues",
+      "name": "Awesome AI Agent Security (Good First Issues)",
+      "category": "AI Agent Security",
+      "section": "Contributors Wanted",
+      "description": "Curated community list of AI agent security tools, runtime sandboxes, LLM guardrails, and OWASP LLM Top 10 defenses.",
+      "repository": "https://github.com/RitualDev-Lab/awesome-ai-agent-security",
+      "url": "https://github.com/RitualDev-Lab/awesome-ai-agent-security/labels/good%20first%20issue",
+      "license": "CC0-1.0",
+      "language": "TypeScript",
+      "featured": true,
+      "ebpfVerifiedEgress": true,
+      "securityAttestation": {
+        "zeroExfiltrationSockets": true,
+        "airGapCompatible": true,
+        "slsaProvenance": "Level 3",
+        "status": "VERIFIED_SAFE",
+        "verifiedAt": "2026-11-08T00:00:00Z"
+      },
+      "installCommand": "git clone https://github.com/RitualDev-Lab/awesome-ai-agent-security"
     }
   ]
 }

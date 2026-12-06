@@ -150,7 +150,7 @@ export default function FinePrintPage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white font-mono text-sm transition"
           >
-            <span>Public Repo &amp; Docs</span>
+            <span>⭐ Star on GitHub</span>
             <ExternalLink className="w-4 h-4" />
           </a>
         </div>

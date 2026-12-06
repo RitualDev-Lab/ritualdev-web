@@ -84,7 +84,7 @@ export default function SkillPrismPage() {
             rel="noopener noreferrer"
             className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-mono text-xs flex items-center gap-1.5 transition-colors"
           >
-            <span>GitHub Repository</span>
+            <span>⭐ Star on GitHub</span>
             <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
           </Link>
         </div>

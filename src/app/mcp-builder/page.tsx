@@ -162,6 +162,15 @@ export default function MCPBuilderPage() {
             <span>Explore Open-Source CLI</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </a>
+          <Link
+            href="https://github.com/RitualDev-Lab/mcp-builder-kit"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 text-xs font-mono font-bold flex items-center gap-2 transition-colors"
+          >
+            <span>⭐ Star on GitHub</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
 

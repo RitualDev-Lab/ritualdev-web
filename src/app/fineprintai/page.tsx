@@ -9,6 +9,9 @@ export const metadata = buildRouteMetadata({
   noIndex: true,
   follow: true,
   canonicalOverride: "https://ritualdev.in/fineprint/",
+  ogImage: "https://ritualdev.in/og/fineprint.png",
+  ogWidth: 1280,
+  ogHeight: 640,
 });
 
 export default FinePrintPage;
