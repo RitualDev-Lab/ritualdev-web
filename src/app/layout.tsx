@@ -168,6 +168,12 @@ export default function RootLayout({
         "applicationCategory": "SecurityApplication",
         "description": "Zero-leak secret defense & OS kernel sandboxing for autonomous AI coding agents (Claude Code, Cursor, Windsurf).",
         "url": "https://ritualdev.in/agentshield/",
+        "codeRepository": "https://github.com/RitualDev-Lab/AgentShield",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/AgentShield",
+          "https://www.npmjs.com/package/@ritualdev-lab/agentshield",
+          "https://pypi.org/project/agentshield-defense/"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -181,6 +187,12 @@ export default function RootLayout({
         "applicationCategory": "DeveloperApplication",
         "description": "Database guardrail wire proxy, virtual schema masking, and ChatOps approval bot.",
         "url": "https://ritualdev.in/dbshield/",
+        "codeRepository": "https://github.com/RitualDev-Lab/DBShield",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/DBShield",
+          "https://www.npmjs.com/package/@ritualdev-lab/dbshield",
+          "https://glama.ai/mcp/servers/@RitualDev-Lab/dbshield"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -194,6 +206,12 @@ export default function RootLayout({
         "applicationCategory": "DeveloperApplication",
         "description": "Context compaction engine cutting LLM tool prompt bloat by 96.7% using JIT progressive disclosure.",
         "url": "https://ritualdev.in/skillprism/",
+        "codeRepository": "https://github.com/RitualDev-Lab/SkillPrism",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/SkillPrism",
+          "https://www.npmjs.com/package/@ritualdev-lab/skillprism",
+          "https://glama.ai/mcp/servers/@RitualDev-Lab/skillprism"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -207,6 +225,12 @@ export default function RootLayout({
         "applicationCategory": "DeveloperApplication",
         "description": "Curated catalog of 634+ verified developer tools, free APIs, and Model Context Protocol (MCP) servers with zero paywalls.",
         "url": "https://devshelf.ritualdev.in/",
+        "codeRepository": "https://github.com/RitualDev-Lab/DevShelf",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/DevShelf",
+          "https://www.npmjs.com/package/@ritualdev-lab/devshelf",
+          "https://github.com/marketplace/actions/devshelf-auto-sync"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -220,6 +244,12 @@ export default function RootLayout({
         "applicationCategory": "DeveloperApplication",
         "description": "Verified Model Context Protocol (MCP) server registry, AI agent stack builder, and trust scoring catalog.",
         "url": "https://mcp.ritualdev.in/",
+        "codeRepository": "https://github.com/RitualDev-Lab/MCPShelf",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/MCPShelf",
+          "https://www.npmjs.com/package/@ritualdev-lab/mcpshelf",
+          "https://pypi.org/project/mcpshelf/"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -233,6 +263,11 @@ export default function RootLayout({
         "applicationCategory": "DeveloperApplication",
         "description": "Universal polyglot CLI package and dependency orchestrator across npm, PyPI/uv, Cargo, and Go Modules.",
         "url": "https://poly.ritualdev.in/",
+        "codeRepository": "https://github.com/RitualDev-Lab/poly",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/poly",
+          "https://www.npmjs.com/package/@ritualdev-lab/poly"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -246,6 +281,11 @@ export default function RootLayout({
         "applicationCategory": "SecurityApplication",
         "description": "In-browser AI Data Loss Prevention (DLP) extension stopping secrets and PII before they enter LLM web chats.",
         "url": "https://ritualdev.in/promptshield/",
+        "codeRepository": "https://github.com/RitualDev-Lab/PromptShield",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/PromptShield",
+          "https://github.com/marketplace/actions/promptshield-ai-dlp-secret-firewall-gate"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -259,6 +299,11 @@ export default function RootLayout({
         "applicationCategory": "BusinessApplication",
         "description": "Local-first contract, lease, and NDA risk scanner evaluating 60+ legal risk rules with interactive redlines.",
         "url": "https://ritualdev.in/fineprint/",
+        "codeRepository": "https://github.com/RitualDev-Lab/FinePrintAI",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/FinePrintAI",
+          "https://www.npmjs.com/package/@ritualdev-lab/fineprint"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -272,6 +317,11 @@ export default function RootLayout({
         "applicationCategory": "DeveloperApplication",
         "description": "OpenAPI-to-MCP compiler generating typed Model Context Protocol servers, CLI wrappers, and test suites.",
         "url": "https://ritualdev.in/mcp-builder/",
+        "codeRepository": "https://github.com/RitualDev-Lab/mcp-builder-kit",
+        "sameAs": [
+          "https://github.com/RitualDev-Lab/mcp-builder-kit",
+          "https://www.npmjs.com/package/@ritualdev-lab/mcp-builder-kit"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",

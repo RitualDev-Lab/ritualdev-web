@@ -8,6 +8,9 @@ export interface RouteMetadataOptions {
   noIndex?: boolean;
   follow?: boolean;
   canonicalOverride?: string;
+  ogImage?: string;
+  ogWidth?: number;
+  ogHeight?: number;
 }
 
 /**
@@ -21,6 +24,9 @@ export function buildRouteMetadata({
   noIndex = false,
   follow = !noIndex,
   canonicalOverride,
+  ogImage = "https://ritualdev.in/og-image.png",
+  ogWidth = 1200,
+  ogHeight = 630,
 }: RouteMetadataOptions): Metadata {
   const normalized = path === "/" ? "/" : `/${path.replace(/^\/+|\/+$/g, "")}/`;
   const canonical = canonicalOverride ?? `https://ritualdev.in${normalized}`;
@@ -36,9 +42,9 @@ export function buildRouteMetadata({
       siteName: "RitualDev",
       images: [
         {
-          url: "https://ritualdev.in/og-image.png",
-          width: 1200,
-          height: 630,
+          url: ogImage,
+          width: ogWidth,
+          height: ogHeight,
           alt: title,
         },
       ],
@@ -49,7 +55,7 @@ export function buildRouteMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: ["https://ritualdev.in/og-image.png"],
+      images: [ogImage],
     },
   };
 }
