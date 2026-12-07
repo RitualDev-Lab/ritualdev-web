@@ -261,7 +261,8 @@ export default function RootLayout({
         "name": "Poly",
         "operatingSystem": "Linux, macOS, Windows",
         "applicationCategory": "DeveloperApplication",
-        "description": "Universal polyglot CLI package and dependency orchestrator across npm, PyPI/uv, Cargo, and Go Modules.",
+        "softwareVersion": "0.7.0",
+        "description": "Universal polyglot CLI package and dependency orchestrator across 60 ecosystems (Languages, Containers/OCI, Terraform/OpenTofu, Nix, Bazel BCR, Guix, Editors, MCP, Game Engines & OS Package Managers).",
         "url": "https://poly.ritualdev.in/",
         "codeRepository": "https://github.com/RitualDev-Lab/poly",
         "sameAs": [
