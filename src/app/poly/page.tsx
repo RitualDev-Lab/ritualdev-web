@@ -12,9 +12,9 @@ export default function PolyRedirectPage() {
         <div className="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-3xl mb-4 animate-pulse">
           ⚡
         </div>
-        <h1 className="text-2xl font-bold mb-2">Redirecting to Poly Web Platform...</h1>
+        <h1 className="text-2xl font-bold mb-2">Redirecting to Poly Web Platform (v0.7.0)...</h1>
         <p className="text-slate-400 mb-6">
-          The Universal Polyglot CLI Package & Dependency Orchestrator has moved to its dedicated subdomain.
+          The Universal Polyglot CLI &amp; MCP Orchestrator across 60 Ecosystems has moved to its dedicated subdomain.
         </p>
         <a
           href="https://poly.ritualdev.in"

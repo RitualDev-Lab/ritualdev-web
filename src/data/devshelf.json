@@ -7452,7 +7452,7 @@
     {
       "name": "Poly",
       "category": "Build Tools & Monorepo Caching",
-      "description": "Universal polyglot package orchestrator, monorepo task runner, and MCP server for Node.js, Python, Rust, and Go with remote artifact caching and dependency graph execution.",
+      "description": "Universal polyglot package orchestrator, AST/manifest mutator, and MCP server across 60 ecosystems (Node, Python, Rust, Go, Zig, JVM, Docker/OCI, Terraform, Nix, Bazel BCR, Guix, Editors, Game Engines & OS Package Managers).",
       "repo": "https://github.com/RitualDev-Lab/poly",
       "url": "https://poly.ritualdev.in",
       "language": "TypeScript / Node.js",
@@ -7478,7 +7478,7 @@
       "commitVelocity": 5,
       "openClosedIssueRatio": 0.35,
       "contributorCount": 2,
-      "lastCommit": "2026-12-06"
+      "lastCommit": "2026-12-07"
     },
     {
       "name": "MockForge AI",
