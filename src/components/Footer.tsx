@@ -125,6 +125,12 @@ export default function Footer() {
               </li>
 
               <li>
+                <Link href="/ctxguard" className="hover:text-brand-cyan transition-colors flex items-center gap-1.5">
+                  <span>ctxguard (AST Context &amp; Cache Proxy)</span>
+                  <span className="text-[10px] font-mono px-1 py-0.2 bg-cyan-950/60 text-brand-cyan border border-cyan-800/40 rounded">New</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/dbshield" className="hover:text-brand-neon transition-colors">
                   DBShield (Database Wire Proxy)
                 </Link>
@@ -199,19 +205,25 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <Link href="/devshelf" className="hover:text-brand-cyan transition-colors">
-                  DevShelf (570+ Tools &amp; MCPs)
-                </Link>
-              </li>
-              <li>
                 <a
                   href="https://devshelf.ritualdev.in"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-purple-400 transition-colors flex items-center gap-1.5"
+                  className="hover:text-brand-cyan transition-colors flex items-center gap-1.5"
                 >
-                  <span>DevShelf Standalone Web</span>
+                  <span>DevShelf Directory (650+ Tools &amp; MCPs)</span>
                   <span className="text-[10px] font-mono px-1 py-0.2 bg-purple-950/60 text-purple-300 border border-purple-800/40 rounded">Portal ↗</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://poly.ritualdev.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-sky-300 transition-colors flex items-center gap-1.5"
+                >
+                  <span>Poly (60 Ecosystems CLI)</span>
+                  <span className="text-[10px] font-mono px-1 py-0.2 bg-sky-950/60 text-sky-300 border border-sky-800/40 rounded">v0.7 ↗</span>
                 </a>
               </li>
               <li>

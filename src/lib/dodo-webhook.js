@@ -320,6 +320,8 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
     } else if (
       tier.includes("dbshield") ||
       tier.includes("skillprism") ||
+      tier.includes("ctxguard") ||
+      tier.includes("poly_cloud") ||
       tier.includes("relay") ||
       tier.includes("team") ||
       tier.includes("hub") ||

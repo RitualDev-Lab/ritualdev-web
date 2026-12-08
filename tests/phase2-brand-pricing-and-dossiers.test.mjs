@@ -31,14 +31,15 @@ test("Audit Remediation Phase 2: Brand Focus, Pricing Unification, Version Sync 
     assert.ok(home.includes("/mcp-security"), "Homepage must link to Top 100 MCP Security Report");
   });
 
-  await t.test("DevShelf dossiers deduplicate git clone and resolve open-source metadata instead of Not listed", () => {
-    const slugPage = fs.readFileSync(path.join(rootDir, "src/app/devshelf/[slug]/page.tsx"), "utf8");
-    const mainPage = fs.readFileSync(path.join(rootDir, "src/app/devshelf/page.tsx"), "utf8");
+  await t.test("DevShelf route cleanly redirects /devshelf/ to https://devshelf.ritualdev.in/", () => {
+    const devshelfPage = fs.readFileSync(path.join(rootDir, "src/app/devshelf/page.tsx"), "utf8");
+    const redirects = fs.readFileSync(path.join(rootDir, "public/_redirects"), "utf8");
+    const middleware = fs.readFileSync(path.join(rootDir, "functions/_middleware.js"), "utf8");
 
-    assert.ok(slugPage.includes('!installConfig.commands.some((c) => c.trim().startsWith("git clone"))'));
-    assert.ok(mainPage.includes('!selectedInstall?.cmd?.trim().startsWith("git clone")'));
-    assert.ok(slugPage.includes("100% Free & Open Source"));
-    assert.ok(mainPage.includes("100% Free & Open Source"));
+    assert.ok(devshelfPage.includes("https://devshelf.ritualdev.in/"));
+    assert.strictEqual(fs.existsSync(path.join(rootDir, "src/app/devshelf/[slug]/page.tsx")), false);
+    assert.ok(redirects.includes("/devshelf                           https://devshelf.ritualdev.in/        301"));
+    assert.ok(middleware.includes("https://devshelf.ritualdev.in/"));
   });
 
   await t.test("AgentShield version strings are synchronized to v0.2.2 across web surfaces", () => {
@@ -52,12 +53,15 @@ test("Audit Remediation Phase 2: Brand Focus, Pricing Unification, Version Sync 
     assert.ok(docsPage.includes("AgentShield v0.2.2"), "docs/page.tsx must show AgentShield v0.2.2");
   });
 
-  await t.test("Unified Pricing page presents 3 core tiers + $99/mo SkillPrism Hub", () => {
+  await t.test("Unified Pricing page presents 3 core tiers + $99/mo SkillPrism Hub + full catalog & ctxguard", () => {
     const pricing = fs.readFileSync(path.join(rootDir, "src/app/pricing/page.tsx"), "utf8");
     assert.ok(pricing.includes("Community OSS"));
     assert.ok(pricing.includes("Team Gate + Relay"));
     assert.ok(pricing.includes("Enterprise VPC Fleet"));
     assert.ok(pricing.includes("SkillPrism Managed Redis Hub"));
     assert.ok(pricing.includes("From $19/mo"));
+    assert.ok(pricing.includes("ctxguard_team_29"));
+    assert.ok(pricing.includes("ritual_pro_15"));
+    assert.ok(pricing.includes("Direct Pay"));
   });
 });

@@ -315,9 +315,26 @@ describe("Storefront Checkout URL Builders & Cloudflare Pages Functions", () => 
       },
     });
     assert.equal(calledNext, true);
+
+    const devshelfRes = await middlewareRequest({
+      request: new Request("https://ritualdev.in/devshelf/?q=mcp"),
+      next: () => new Response("ok"),
+    });
+    assert.equal(devshelfRes.status, 301);
+    assert.equal(devshelfRes.headers.get("location"), "https://devshelf.ritualdev.in/?q=mcp");
+
+    const devshelfSlugRes = await middlewareRequest({
+      request: new Request("https://ritualdev.in/devshelf/agentshield/"),
+      next: () => new Response("ok"),
+    });
+    assert.equal(devshelfSlugRes.status, 301);
+    assert.equal(devshelfSlugRes.headers.get("location"), "https://devshelf.ritualdev.in/tools/agentshield.html");
   });
 
-  it("builds team and suite checkout URLs for DBShield, AgentShield, SkillPrism, MCP Packs, and Turnkey deposits", async () => {
+  it("builds team and suite checkout URLs for DBShield, AgentShield, ctxguard, SkillPrism, MCP Packs, and Turnkey deposits", async () => {
+    const cg29 = buildTeamProductCheckoutUrl({ tier: "ctxguard_team_29", customerEmail: "eng@acme.io" });
+    assert.ok(cg29.includes("paymentAmount=29"));
+    assert.ok(cg29.includes("metadata_tier=ctxguard_team_29"));
     const db29 = buildTeamProductCheckoutUrl({ tier: "dbshield_team_29", customerEmail: "dba@acme.io" });
     assert.ok(db29.includes("paymentAmount=29"));
     assert.ok(db29.includes("metadata_tier=dbshield_team_29"));

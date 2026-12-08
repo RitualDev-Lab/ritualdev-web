@@ -14,6 +14,9 @@ import {
   Wrench,
   Layers,
   Zap,
+  Sparkles,
+  Package,
+  Mail,
 } from "lucide-react";
 import { buildCloudOrPrivateCheckoutUrl, buildTeamProductCheckoutUrl } from "@/lib/checkout-urls.js";
 
@@ -298,6 +301,319 @@ export default function PricingPage() {
         </div>
       </section>
 
+      {/* Direct Pay — No Account Required Fulfillment Explainer */}
+      <section className="glass-panel rounded-3xl p-6 sm:p-8 border border-emerald-500/30 bg-slate-950/70 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <div className="text-xs font-mono text-brand-neon font-bold uppercase tracking-wider">
+              Direct Pay · No Account Login Required
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-white mt-1">
+              What Happens Next After You Pay?
+            </h2>
+          </div>
+          <Link
+            href="/device"
+            className="text-xs font-mono font-bold text-brand-cyan hover:text-white shrink-0 inline-flex items-center gap-1"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span>Workstation CLI Activation (/device) &rarr;</span>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+            <div className="text-brand-neon font-bold">1. Direct Dodo Checkout</div>
+            <p className="text-slate-300 font-sans leading-relaxed">
+              No RitualDev password or signup needed. Pay by card, Apple Pay, Google Pay, or UPI — Dodo emails your official PDF GST/VAT receipt + cancellation link.
+            </p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+            <div className="text-brand-cyan font-bold">2. Webhook Mints Ed25519 JWT</div>
+            <p className="text-slate-300 font-sans leading-relaxed">
+              Signed webhook (<code className="text-brand-cyan">/api/webhooks/dodo</code>) automatically mints an offline-verifiable Ed25519 license key bound to your email/org.
+            </p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+            <div className="text-purple-300 font-bold">3. Auto GitHub / Tenant Provision</div>
+            <p className="text-slate-300 font-sans leading-relaxed">
+              Core packages (<code className="text-purple-300">-Core</code>) invite your GitHub username automatically; Team plans provision your relay URL / Redis config via email.
+            </p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
+            <div className="text-amber-300 font-bold">4. Run Locally or Contact Support</div>
+            <p className="text-slate-300 font-sans leading-relaxed">
+              Need an instant key re-send or forgot your GitHub handle at checkout? Email your Dodo receipt ID to{" "}
+              <a href="mailto:hello@ritualdev.in" className="text-brand-neon underline">hello@ritualdev.in</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Complete Per-Product & Tier Pricing Catalog */}
+      <section id="all-products" className="space-y-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div className="text-xs font-mono text-brand-cyan uppercase tracking-wider font-bold">
+              Full Product Matrix &amp; Direct Checkouts
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              Every Product, Tier &amp; Add-On Across RitualDev
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Every local CLI and SDK is free open source ($0). Paid tiers unlock managed team relays, CI/CD gates, remote caches, private Core repos, or DFY engineering.
+            </p>
+          </div>
+        </div>
+
+        {/* Row A: Individual Pro, Runtime & Context Products */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[
+            {
+              tier: "ritual_pro_15",
+              badge: "INDIVIDUAL SUITE",
+              name: "Ritual Pro Individual License",
+              price: "$15",
+              unit: "/ mo",
+              desc: "Unlocks Pro CLI entitlements across AgentShield DLP heuristics, Poly S3 remote cache, SkillPrism compaction, MockForge Lite, and FinePrint ToS scanner.",
+              cta: "Subscribe Ritual Pro ($15/mo)",
+            },
+            {
+              tier: "agentshield_team_19",
+              badge: "CI/CD PR GATE",
+              name: "AgentShield Team & CI Gate",
+              price: "$19",
+              unit: "/ seat / mo",
+              desc: "Org-wide policy URL sync, strict GitHub/GitLab SARIF AST PR blocking, and IDE rule enforcement across Cursor, VS Code & Windsurf.",
+              cta: "Checkout AgentShield Team ($19)",
+            },
+            {
+              tier: "websec_team_19",
+              badge: "AST SECURITY",
+              name: "WebSecAuditor Team PR Gate",
+              price: "$19",
+              unit: "/ seat / mo",
+              desc: "Automated taint analysis, secret scanning, and 1-click patch suggestions on pull requests with team policy thresholds.",
+              cta: "Checkout WebSecAuditor ($19)",
+            },
+            {
+              tier: "ctxguard_team_29",
+              badge: "$0 MIT CLI + TEAM PROXY",
+              name: "ctxguard Context & Prompt-Cache Gateway",
+              price: "$29",
+              unit: "/ mo team (CLI $0)",
+              desc: "Free MIT CLI, Rust Tree-sitter AST skeletons, Python SDK & Go proxy ($0). Paid Team plan adds managed shared OTel compliance telemetry & fleet policy support.",
+              cta: "Get ctxguard Team ($29/mo)",
+            },
+            {
+              tier: "dbshield_team_29",
+              badge: "CHATOPS PROXY",
+              name: "DBShield Team Slack/Teams Relay",
+              price: "$29",
+              unit: "/ mo flat",
+              desc: "Hosted two-man HMAC approval relay for Slack and Microsoft Teams blocking destructive agent SQL mutations before commit.",
+              cta: "Subscribe DBShield Relay ($29/mo)",
+            },
+            {
+              tier: "skillprism_recruiter_29",
+              badge: "VERIFIED PROOFS",
+              name: "SkillPrism Recruiter & Team Proofs",
+              price: "$29",
+              unit: "/ mo",
+              desc: "Cryptographically signed agentic engineering evaluation proofs and token telemetry verification for hiring & team benchmarks.",
+              cta: "Subscribe Recruiter Proofs ($29/mo)",
+            },
+          ].map((item) => (
+            <div key={item.tier} className="glass-panel rounded-2xl p-6 border border-slate-800 flex flex-col justify-between space-y-5">
+              <div className="space-y-2.5">
+                <span className="inline-block text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-brand-cyan">
+                  {item.badge}
+                </span>
+                <h3 className="text-lg font-bold text-white">{item.name}</h3>
+                <div className="text-3xl font-black text-white font-mono">
+                  {item.price}<span className="text-xs font-normal text-slate-400"> {item.unit}</span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  openExternalCheckout(
+                    buildTeamProductCheckoutUrl({
+                      tier: item.tier,
+                      customerEmail: workEmail,
+                      githubUsername,
+                    })
+                  )
+                }
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-brand-neon text-brand-neon font-mono text-xs font-bold transition-colors"
+              >
+                {item.cta}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Row B: Poly Cloud, Shared Redis Hubs & Private Core Repos */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[
+            {
+              tier: "poly_cloud_pro_29",
+              badge: "POLY CLOUD CACHE",
+              name: "Poly Remote Cache Pro (50 GB)",
+              price: "$29",
+              unit: "/ mo",
+              desc: "Shared artifact & lockfile remote cache across 60 package ecosystems for CI runners, paired with OIDC tokenless auth.",
+              cta: "Subscribe Poly Pro ($29/mo)",
+            },
+            {
+              tier: "poly_cloud_enterprise_199",
+              badge: "SLSA + 500 GB",
+              name: "Poly Cloud Enterprise + SLSA",
+              price: "$199",
+              unit: "/ mo",
+              desc: "500 GB multi-region remote artifact cache with cryptographic SLSA provenance attestations and air-gapped mirror controls.",
+              cta: "Subscribe Poly Enterprise ($199/mo)",
+            },
+            {
+              tier: "private_compliance_kit",
+              badge: "ONE-TIME PACK",
+              name: "Private Enterprise Compliance Kit",
+              price: "$199",
+              unit: "one-time",
+              desc: "Offline-verifiable enterprise license bundle, SIG Lite / SOC 2 / ISO control mappings, Helm charts, and air-gapped deployment playbooks.",
+              cta: "Buy Compliance Kit ($199)",
+            },
+            {
+              tier: "promptshield_pro_49",
+              badge: "INCLUDES -CORE REPO",
+              name: "PromptShield Fleet + Core Repo",
+              price: "$49",
+              unit: "/ mo",
+              desc: "Browser DLP policy sync plus automated GitHub collaborator invite to private RitualDev-Lab/PromptShield-Core.",
+              cta: "Subscribe PromptShield Pro ($49/mo)",
+            },
+            {
+              tier: "mockforge_pro_49",
+              badge: "INCLUDES -CORE REPO",
+              name: "MockForge Masking Pro + Core Repo",
+              price: "$49",
+              unit: "/ mo",
+              desc: "Production schema masking, CDC/Kafka synthetic fixtures, and automated GitHub invite to private RitualDev-Lab/MockForge-Core.",
+              cta: "Subscribe MockForge Pro ($49/mo)",
+            },
+            {
+              tier: "fineprint_pro_79",
+              badge: "INCLUDES -CORE REPO",
+              name: "FinePrint Playbook Pro + Core Repo",
+              price: "$79",
+              unit: "/ mo",
+              desc: "Corporate NDA/MSA contract intelligence rulesets plus automated GitHub invite to private RitualDev-Lab/FinePrintAI-Core.",
+              cta: "Subscribe FinePrint Pro ($79/mo)",
+            },
+          ].map((item) => (
+            <div key={item.tier} className="glass-panel rounded-2xl p-6 border border-slate-800 flex flex-col justify-between space-y-5">
+              <div className="space-y-2.5">
+                <span className="inline-block text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-purple-950/60 border border-purple-500/30 text-purple-300">
+                  {item.badge}
+                </span>
+                <h3 className="text-lg font-bold text-white">{item.name}</h3>
+                <div className="text-3xl font-black text-white font-mono">
+                  {item.price}<span className="text-xs font-normal text-slate-400"> {item.unit}</span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  openExternalCheckout(
+                    buildTeamProductCheckoutUrl({
+                      tier: item.tier,
+                      customerEmail: workEmail,
+                      githubUsername,
+                    })
+                  )
+                }
+                className="w-full py-2.5 px-4 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-200 hover:text-white font-mono text-xs font-bold transition-colors"
+              >
+                {item.cta}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Row C: MCP Packs & Turnkey DFY Deposits */}
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-mono text-purple-300 font-bold uppercase">
+                <Package className="w-4 h-4" />
+                <span>MCP Starter Kits, Connector Packs &amp; Turnkey Builds</span>
+              </div>
+              <h3 className="text-xl font-bold text-white mt-1">Direct One-Time Kits &amp; 50% Turnkey Build Deposits</h3>
+            </div>
+            <Link href="/mcp-builder" className="text-xs font-mono text-brand-cyan hover:text-white font-bold">
+              View Full MCP Builder Specs &rarr;
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { tier: "mcp_starter_49", name: "MCP Monetize Kit", price: "$49", sub: "One-time boilerplate" },
+              { tier: "mcp_pack_fintech_39", name: "Fintech Connector Pack", price: "$39", sub: "Stripe / billing MCP" },
+              { tier: "mcp_pack_database_49", name: "Database Connector Pack", price: "$49", sub: "SQL & warehouse MCP" },
+              { tier: "mcp_pack_devops_49", name: "DevOps K8s Connector Pack", price: "$49", sub: "Cloud & K8s MCP" },
+              { tier: "mcp_pack_all_99", name: "All-Access MCP Bundle", price: "$99", sub: "All connector packs" },
+              { tier: "turnkey_starter_250", name: "Turnkey Starter Build", price: "$250", sub: "50% deposit ($500 total)" },
+              { tier: "turnkey_pro_750", name: "Turnkey Pro Build", price: "$750", sub: "50% deposit ($1,500 total)" },
+              { tier: "turnkey_enterprise_1750", name: "Turnkey Enterprise Build", price: "$1,750", sub: "50% deposit ($3,500 total)" },
+            ].map((pack) => (
+              <div key={pack.tier} className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="text-sm font-bold text-white">{pack.name}</div>
+                  <div className="text-xl font-black text-brand-neon font-mono mt-1">{pack.price}</div>
+                  <div className="text-[11px] font-mono text-slate-400">{pack.sub}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openExternalCheckout(
+                      buildTeamProductCheckoutUrl({
+                        tier: pack.tier,
+                        customerEmail: workEmail,
+                        githubUsername,
+                      })
+                    )
+                  }
+                  className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white font-mono text-[11px] font-bold transition-colors"
+                >
+                  Checkout ({pack.price})
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Row D: Always-Free ($0 Open Source) Inventory */}
+        <div className="glass-panel rounded-2xl p-6 border border-slate-800/90 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-mono text-brand-neon font-bold uppercase">
+              <Sparkles className="w-4 h-4" />
+              <span>Always $0 Free Open Source (MIT / Apache-2.0)</span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Full local runtime &amp; dev tools require zero keys or accounts: <strong>AgentShield</strong>, <strong>DBShield</strong>, <strong>SkillPrism</strong>, <strong>ctxguard</strong>, <strong>Poly</strong> (60 package ecosystems), <strong>DevShelf</strong>, <strong>MCPShelf</strong>, <strong>LocalRAG-Kit</strong>, and <strong>Awesome AI Agent Security</strong>.
+            </p>
+          </div>
+          <Link
+            href="/projects"
+            className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-brand-neon font-mono text-xs font-bold shrink-0"
+          >
+            Explore All OSS Repos &rarr;
+          </Link>
+        </div>
+      </section>
+
       {/* Clean Secondary Ecosystem Banners */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass-panel rounded-2xl p-6 border border-indigo-500/40 bg-indigo-950/15 md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -329,9 +645,9 @@ export default function PricingPage() {
               <Layers className="w-4 h-4" />
               <span>DevShelf Ecosystem Sponsorships</span>
             </div>
-            <h3 className="text-lg font-bold text-white">DevShelf Partner Placements (From $19/mo)</h3>
+            <h3 className="text-lg font-bold text-white">DevShelf Partner Placements (From $19/mo · $9 Starter)</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Reach developers across 575+ verified web dossiers and <code className="text-slate-300">npx devshelf mcp</code> agent sessions with Launch Boosts ($19/30d), MCP Pro Pins ($49/mo), and Category Combos ($79/mo).
+              Starter Verified Listing ($9 one-time), Launch Boosts ($19/30d), Category Exclusive ($39/mo), MCP Pro Pins ($49/mo), Category Combos ($79/mo), and Custom Sponsorships across 650+ dossiers and <code className="text-slate-300">npx devshelf mcp</code>.
             </p>
           </div>
           <Link
@@ -347,22 +663,26 @@ export default function PricingPage() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-mono text-purple-400 font-bold">
               <Wrench className="w-4 h-4" />
-              <span>Productized Engineering &amp; Kits</span>
+              <span>Productized Security Audits &amp; MCP Engineering</span>
             </div>
-            <h3 className="text-lg font-bold text-white">MCP Starter Kit ($49) &amp; DFY Builds ($199–$699)</h3>
+            <h3 className="text-lg font-bold text-white">24h AI Security Audits ($199–$399) &amp; MCP Builds</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Ship monetized MCP servers in 48 hours ($349–$699), book a 24-hour Pre-Launch AI Security Audit ($199–$399), or purchase the standalone <code className="text-slate-300">mcp-monetize</code> boilerplate ($49).
+              Book a 24-hour Pre-Launch AI Security Audit (Starter $199 / Deep Pro $399 with signed remediation report), or launch a custom MCP server via our builder &amp; turnkey tracks.
             </p>
           </div>
           <div className="flex flex-wrap gap-4 text-xs font-mono font-bold">
             <Link href="/mcp-builder" className="inline-flex items-center gap-1.5 text-purple-400 hover:text-white transition-colors">
-              <span>MCP Builder &amp; Builds</span>
+              <span>MCP Builder ($349–$699)</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link href="/audit" className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-white transition-colors">
-              <span>Security Audits</span>
+              <span>Security Audits ($199–$399)</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
+            <a href="mailto:hello@ritualdev.in" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors">
+              <Mail className="w-3.5 h-3.5" />
+              <span>Billing Support</span>
+            </a>
           </div>
         </div>
       </section>

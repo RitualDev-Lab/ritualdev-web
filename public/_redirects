@@ -7,6 +7,11 @@
 /poly                               https://poly.ritualdev.in/        301
 /poly/*                             https://poly.ritualdev.in/:splat  301
 
+# Dedicated DevShelf Subdomain Redirects
+/devshelf                           https://devshelf.ritualdev.in/        301
+/devshelf/                          https://devshelf.ritualdev.in/        301
+/devshelf/*                         https://devshelf.ritualdev.in/tools/:splat 301
+
 # Dedicated Mobile Applications Subdomain (Decoupled Consumer Lineage)
 https://mobile.ritualdev.in/        /apps/                        200
 https://mobile.ritualdev.in/*       /apps/:splat                  200

@@ -475,29 +475,77 @@ export default function HomePage() {
             </div>
           </Link>
 
+          {/* ctxguard Card */}
+          <Link href="/ctxguard" className="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between group">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 rounded-xl bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30 group-hover:bg-brand-cyan/20 transition-colors">
+                  <Cpu className="w-6 h-6" />
+                </div>
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Rust AST + Proxy
+                </span>
+              </div>
+              <h3 className="text-lg font-bold text-white group-hover:text-brand-cyan transition-colors">
+                ctxguard
+              </h3>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                Tree-sitter AST code skeletons, SHA-256 session diff stubs, secret redaction, and Go/TypeScript KV prompt-cache reverse proxies cutting token bloat by 70%+.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono text-slate-400 group-hover:text-slate-200">
+              <span>Explore Context Firewall</span>
+              <ArrowRight className="w-4 h-4 text-brand-cyan" />
+            </div>
+          </Link>
+
+          {/* Poly Card */}
+          <a href="https://poly.ritualdev.in" target="_blank" rel="noopener noreferrer" className="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between group">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/30 group-hover:bg-sky-500/20 transition-colors">
+                  <Terminal className="w-6 h-6" />
+                </div>
+                <span className="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                  60 Ecosystems
+                </span>
+              </div>
+              <h3 className="text-lg font-bold text-white group-hover:text-sky-300 transition-colors">
+                Poly CLI &amp; MCP
+              </h3>
+              <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+                One CLI and PURL grammar orchestrating 60 package ecosystems with supply-chain SPDX/quarantine firewalls, composite monorepo lockfiles, and OSV auditing.
+              </p>
+            </div>
+            <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono text-slate-400 group-hover:text-slate-200">
+              <span>Open poly.ritualdev.in</span>
+              <ExternalLink className="w-4 h-4 text-sky-400" />
+            </div>
+          </a>
+
           {/* DevShelf Card */}
-          <Link href="/devshelf" className="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between group">
+          <a href="https://devshelf.ritualdev.in" target="_blank" rel="noopener noreferrer" className="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between group">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="p-3 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/30 group-hover:bg-purple-500/20 transition-colors">
                   <Layers className="w-6 h-6" />
                 </div>
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                  567+ Resources
+                  655+ Resources
                 </span>
               </div>
               <h3 className="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">
                 DevShelf Catalog
               </h3>
               <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-                The open-source community directory for verified developer tools, free APIs, MCP servers, and AI coding agents. Includes instant search and interactive API runner.
+                The open-source community directory for verified developer tools, free APIs, MCP servers, and AI coding agents. Hosted natively at devshelf.ritualdev.in.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono text-slate-400 group-hover:text-slate-200">
-              <span>Browse Directory</span>
-              <ArrowRight className="w-4 h-4 text-purple-400" />
+              <span>Open devshelf.ritualdev.in</span>
+              <ExternalLink className="w-4 h-4 text-purple-400" />
             </div>
-          </Link>
+          </a>
 
           {/* WebSecAuditor Card */}
           <Link href="/web-sec-auditor" className="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between group">

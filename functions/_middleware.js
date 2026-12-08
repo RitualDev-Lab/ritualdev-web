@@ -14,5 +14,17 @@ export async function onRequest(context) {
     return Response.redirect(`https://ritualdev.in${url.pathname}${url.search}`, 301);
   }
 
+  if (url.pathname === "/devshelf" || url.pathname === "/devshelf/") {
+    return Response.redirect(`https://devshelf.ritualdev.in/${url.search}`, 301);
+  }
+
+  if (url.pathname.startsWith("/devshelf/")) {
+    const slug = url.pathname.slice("/devshelf/".length).replace(/\/+$/, "");
+    const target = slug
+      ? `https://devshelf.ritualdev.in/tools/${encodeURIComponent(slug)}.html${url.search}`
+      : `https://devshelf.ritualdev.in/${url.search}`;
+    return Response.redirect(target, 301);
+  }
+
   return context.next();
 }
