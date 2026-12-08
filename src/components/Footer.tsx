@@ -373,6 +373,13 @@ export default function Footer() {
             </Link>
             <span>&middot;</span>
             <span className="text-slate-400">developer@ritualdev.in</span>
+            <iframe
+              src="https://github.com/sponsors/RitualDev-Lab/button"
+              title="Sponsor RitualDev-Lab"
+              height={32}
+              width={114}
+              style={{ border: 0, borderRadius: "6px" }}
+            />
           </div>
         </div>
       </div>
