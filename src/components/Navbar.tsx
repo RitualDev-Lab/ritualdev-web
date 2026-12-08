@@ -79,23 +79,44 @@ export default function Navbar() {
       href: "/promptshield",
       icon: ShieldAlert,
       badge: "DLP Firewall"
+    },
+    {
+      name: "WebSecAuditor",
+      desc: "AST taint analysis & GitHub PR security review bot",
+      href: "/web-sec-auditor",
+      icon: Lock,
+      badge: "AST Bot"
+    },
+    {
+      name: "MockForge AI",
+      desc: "Deterministic Wasm relational data & PII masking",
+      href: "/mockforge",
+      icon: Terminal,
+      badge: "Wasm DB"
+    },
+    {
+      name: "FinePrint AI",
+      desc: "Local AST/clause contract, SLA & NDA redline scanner",
+      href: "/fineprint",
+      icon: FileText,
+      badge: "Redline"
     }
   ];
 
   const toolchainTools = [
     {
+      name: "Poly CLI & MCP",
+      desc: "Universal PURL orchestrator across 60 package ecosystems",
+      href: "https://poly.ritualdev.in",
+      icon: Code2,
+      badge: "60 Eco ↗"
+    },
+    {
       name: "DevPulse",
       desc: "Multi-Git PRs, 41+ registries, OTLP traces, crash replay & MRR",
       href: "https://devpulse.ritualdev.in",
       icon: Activity,
-      badge: "Cloud HQ"
-    },
-    {
-      name: "Poly CLI",
-      desc: "One CLI & PURL orchestrator across 60 package ecosystems",
-      href: "https://poly.ritualdev.in",
-      icon: Code2,
-      badge: "60 Eco"
+      badge: "Cloud HQ ↗"
     },
     {
       name: "SkillPrism",
@@ -109,21 +130,35 @@ export default function Navbar() {
       desc: "650+ verified developer tools & MCP catalog",
       href: "https://devshelf.ritualdev.in",
       icon: Layers,
-      badge: "Directory"
+      badge: "Directory ↗"
+    },
+    {
+      name: "MCPShelf",
+      desc: "Open-source MCP registry, analytics & telemetry hub",
+      href: "https://github.com/RitualDev-Lab/MCPShelf",
+      icon: Layers,
+      badge: "MCP Registry ↗"
+    },
+    {
+      name: "MCP Builder Kit",
+      desc: "OpenAPI 3.1 to Zod/FastMCP scaffolder + billing middleware",
+      href: "/mcp-builder",
+      icon: Code2,
+      badge: "Scaffolder"
+    },
+    {
+      name: "LocalRAG-Kit",
+      desc: "100% offline SQLite FTS5 + local vector codebase RAG",
+      href: "https://github.com/RitualDev-Lab/localrag-kit",
+      icon: Terminal,
+      badge: "Offline PyPI ↗"
     },
     {
       name: "Security Benchmarks",
-      desc: "500-vector open-source agent firewall suite",
+      desc: "500-vector open-source agent firewall suite & Top 100 MCP",
       href: "/benchmarks",
-      icon: Terminal,
+      icon: Shield,
       badge: "500 Vectors"
-    },
-    {
-      name: "MCP Security Report",
-      desc: "Top 100 MCP server vulnerability rankings",
-      href: "/mcp-security",
-      icon: Lock,
-      badge: "Top 100"
     }
   ];
 
@@ -191,7 +226,7 @@ export default function Navbar() {
               </button>
 
               {suiteOpen && (
-                <div className="absolute top-full left-0 pt-2 z-[100] w-[620px]">
+                <div className="absolute top-full left-0 pt-2 z-[100] w-[700px] max-w-[92vw]">
                   {/* High-contrast solid background card - zero background bleeding */}
                   <div className="bg-[#0b101e] rounded-2xl shadow-[0_25px_60px_-10px_rgba(0,0,0,0.98),0_0_20px_rgba(0,245,155,0.08)] border border-slate-700 p-4">
                     <div className="grid grid-cols-2 gap-4">
@@ -283,6 +318,21 @@ export default function Navbar() {
                       >
                         <Shield className="w-3 h-3 text-red-400" />
                         <span>Security Advisories (CVEs)</span>
+                      </Link>
+                      <Link
+                        href="/mcp-security"
+                        onClick={() => setSuiteOpen(false)}
+                        className="text-brand-cyan hover:text-white font-mono text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                      >
+                        <Lock className="w-3 h-3 text-brand-cyan" />
+                        <span>Top 100 MCP Report</span>
+                      </Link>
+                      <Link
+                        href="/projects"
+                        onClick={() => setSuiteOpen(false)}
+                        className="text-slate-300 hover:text-white font-mono text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                      >
+                        <span>All 15+ Repos</span>
                       </Link>
                       <Link
                         href="/enterprise"
@@ -571,13 +621,15 @@ export default function Navbar() {
             >
               Pre-Launch AI Security Audit (2h SLA)
             </Link>
-            <Link
-              href="/devshelf"
+            <a
+              href="https://devshelf.ritualdev.in"
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => setMobileMenuOpen(false)}
               className="block px-3 py-2 text-sm text-slate-200 hover:text-white rounded-lg hover:bg-slate-800"
             >
-              DevShelf (570+ Directory)
-            </Link>
+              DevShelf (650+ Directory)
+            </a>
             <a
               href="https://devpulse.ritualdev.in"
               target="_blank"
