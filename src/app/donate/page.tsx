@@ -313,6 +313,25 @@ export default function DonatePage() {
           </p>
         </div>
 
+        <div className="flex flex-col items-center justify-center gap-4 mb-10">
+          <iframe
+            src="https://github.com/sponsors/RitualDev-Lab/button"
+            title="Sponsor RitualDev-Lab"
+            height="32"
+            width="114"
+            style={{ border: 0, borderRadius: "6px" }}
+          />
+          <div className="w-full max-w-[600px] overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/80 p-1 flex justify-center">
+            <iframe
+              src="https://github.com/sponsors/RitualDev-Lab/card"
+              title="Sponsor RitualDev-Lab"
+              height="225"
+              width="600"
+              style={{ border: 0, maxWidth: "100%" }}
+            />
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {donationTiers.map((tier) => {
             const Icon = tier.icon;
