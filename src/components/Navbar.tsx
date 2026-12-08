@@ -60,6 +60,13 @@ export default function Navbar() {
       badge: "Core"
     },
     {
+      name: "ctxguard",
+      desc: "Rust AST skeletons, secret redaction & prompt-cache proxy",
+      href: "/ctxguard",
+      icon: Cpu,
+      badge: "70%+ Cut"
+    },
+    {
       name: "DBShield",
       desc: "Database guardrail proxy & Slack approval bot",
       href: "/dbshield",
@@ -84,6 +91,13 @@ export default function Navbar() {
       badge: "Cloud HQ"
     },
     {
+      name: "Poly CLI",
+      desc: "One CLI & PURL orchestrator across 60 package ecosystems",
+      href: "https://poly.ritualdev.in",
+      icon: Code2,
+      badge: "60 Eco"
+    },
+    {
       name: "SkillPrism",
       desc: "JIT context compactor & Redis VPC cache",
       href: "/skillprism",
@@ -92,8 +106,8 @@ export default function Navbar() {
     },
     {
       name: "DevShelf",
-      desc: "570+ verified developer tools & MCP catalog",
-      href: "/devshelf",
+      desc: "650+ verified developer tools & MCP catalog",
+      href: "https://devshelf.ritualdev.in",
       icon: Layers,
       badge: "Directory"
     },
@@ -376,14 +390,34 @@ export default function Navbar() {
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">$199</span>
                   </Link>
                   <div className="border-t border-slate-800 my-1" />
-                  <Link
-                    href="/devshelf"
+                  <a
+                    href="https://devshelf.ritualdev.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setEcosystemOpen(false)}
                     className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-200 hover:text-white transition-colors"
                   >
                     <span>DevShelf Directory</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30">570+</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30">650+ ↗</span>
+                  </a>
+                  <Link
+                    href="/ctxguard"
+                    onClick={() => setEcosystemOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-cyan-300 hover:text-white transition-colors"
+                  >
+                    <span>ctxguard Context Gateway</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/40">Rust/Go</span>
                   </Link>
+                  <a
+                    href="https://poly.ritualdev.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setEcosystemOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-sky-300 hover:text-white transition-colors"
+                  >
+                    <span>Poly Package Orchestrator</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-500/40">60 Eco ↗</span>
+                  </a>
                   <Link
                     href="/mcp-starter-kit"
                     onClick={() => setEcosystemOpen(false)}

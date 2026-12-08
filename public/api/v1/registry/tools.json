@@ -2,7 +2,7 @@
   "schemaVersion": "2.0.0",
   "registry": "RitualDev Verified Autonomous Tool & Skill Registry",
   "homepage": "https://ritualdev.in/devshelf/",
-  "updatedAt": "2026-12-06T08:14:46.439Z",
+  "updatedAt": "2026-12-08T05:14:08.052Z",
   "totalTools": 653,
   "documentation": "https://ritualdev.in/docs/",
   "compliance": {
@@ -5780,7 +5780,7 @@
       "name": "Poly",
       "category": "Build Tools & Monorepo Caching",
       "section": "CLI & Productivity Tools",
-      "description": "Universal polyglot package orchestrator, monorepo task runner, and MCP server for Node.js, Python, Rust, and Go with remote artifact caching and dependency graph execution.",
+      "description": "Universal polyglot package orchestrator, AST/manifest mutator, and MCP server across 60 ecosystems (Node, Python, Rust, Go, Zig, JVM, Docker/OCI, Terraform, Nix, Bazel BCR, Guix, Editors, Game Engines & OS Package Managers).",
       "repository": "https://github.com/RitualDev-Lab/poly",
       "url": "https://poly.ritualdev.in",
       "license": "MIT",

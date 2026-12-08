@@ -63,26 +63,26 @@ function PricingSuccessContent() {
           ) : (
             <Cloud className="w-4 h-4 text-brand-cyan" />
           )}
-          <span>What Happens Next (Webhook-Verified Fulfillment)</span>
+          <span>What Happens Next (Direct Pay — No Account Login Required)</span>
         </div>
 
         {isPrivateKit ? (
           <ul className="space-y-2.5 text-slate-300 leading-relaxed">
-            <li>1. Dodo Payments verifies your transaction and dispatches a signed webhook event to RitualDev.</li>
-            <li>2. If you included your GitHub username during checkout, a collaborator invitation to the private compliance repository is sent automatically.</li>
-            <li>3. Did not add your GitHub username yet? Forward your Dodo receipt ID to <a href="mailto:hello@ritualdev.in" className="text-brand-neon underline">hello@ritualdev.in</a> and we will invite you within 2 hours.</li>
+            <li>1. <strong>Zero account required:</strong> Dodo Payments emails your official GST/VAT invoice &amp; payment receipt directly to your checkout email.</li>
+            <li>2. Our signed webhook (<code className="text-brand-cyan">/api/webhooks/dodo</code>) automatically mints your offline-verifiable Ed25519 License JWT and invites your GitHub username (if provided at checkout) to the private repository.</li>
+            <li>3. Did not add your GitHub username or need a re-send? Forward your Dodo receipt ID (<code className="text-white">{paymentId}</code>) to <a href="mailto:hello@ritualdev.in" className="text-brand-neon underline">hello@ritualdev.in</a> and we will provision within 2 hours.</li>
           </ul>
         ) : isMcpPack ? (
           <ul className="space-y-2.5 text-slate-300 leading-relaxed">
-            <li>1. Dodo Payments verifies your transaction and emails your PDF GST/VAT receipt.</li>
-            <li>2. Your signed download archive and repository access for the selected MCP Connector Pack are dispatched to your checkout email.</li>
+            <li>1. <strong>Zero account required:</strong> Dodo Payments verifies your payment and sends your official PDF GST/VAT receipt.</li>
+            <li>2. Your signed download archive and repository access for the selected MCP Connector Pack are dispatched straight to your checkout email.</li>
             <li>3. Need custom API endpoints wrapped too? Forward your receipt to <a href="mailto:hello@ritualdev.in" className="text-brand-neon underline">hello@ritualdev.in</a> or visit <Link href="/mcp-builder/" className="text-brand-cyan underline">/mcp-builder</Link>.</li>
           </ul>
         ) : (
           <ul className="space-y-2.5 text-slate-300 leading-relaxed">
-            <li>1. Dodo Payments dispatches a signed verification webhook to provision your Hosted Team / Governance tenant.</li>
-            <li>2. Your tenant relay URL, Slack/Teams approval endpoint, policy token, or Redis connection snippet are emailed to your checkout email address.</li>
-            <li>3. Meanwhile, install the open-source CLI anywhere without keys: <code className="text-brand-neon">npx @ritualdev-lab/agentshield init-claude</code></li>
+            <li>1. <strong>Zero account required:</strong> You do not need a RitualDev password or web portal login. Dodo Payments handles your billing, tax receipt, and cancellation link by email.</li>
+            <li>2. Our signed webhook (<code className="text-brand-cyan">/api/webhooks/dodo</code>) mints an offline-verifiable Ed25519 License JWT (<code className="text-emerald-300">/api/v1/license/verify</code>) and queues provisioning for your tenant relay URL, Slack/Teams webhook, or Redis cache credentials to your checkout email.</li>
+            <li>3. Meanwhile, activate a workstation anytime at <Link href="/device" className="text-brand-cyan underline">/device</Link>, use the free open-source CLIs without keys (<code className="text-brand-neon">npx @ritualdev-lab/agentshield init-claude</code> or <code className="text-brand-neon">npx @ritualdev-lab/ctxguard init</code>), or email receipt <code className="text-white">{paymentId}</code> to <a href="mailto:hello@ritualdev.in" className="text-brand-neon underline">hello@ritualdev.in</a>.</li>
           </ul>
         )}
       </div>

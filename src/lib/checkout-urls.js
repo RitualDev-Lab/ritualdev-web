@@ -372,6 +372,13 @@ export const TEAM_PRODUCT_CONFIG = {
     label: "SkillPrism Recruiter Verified Proofs ($29/mo)",
     redirectUrl: "https://ritualdev.in/pricing/success/?product=skillprism_recruiter_29",
   },
+  ctxguard_team_29: {
+    id: "ctxguard_team_29",
+    productId: DODO_SERVICE_FLEX,
+    flexAmountUsd: "29",
+    label: "ctxguard Team Context Proxy & OTel Governance ($29/mo)",
+    redirectUrl: "https://ritualdev.in/pricing/success/?product=ctxguard_team_29",
+  },
   mcp_starter_49: {
     id: "mcp_starter_49",
     productId: DODO_MCP_STARTER_49,

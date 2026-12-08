@@ -26,9 +26,9 @@ function toSlug(name) {
 
 const staticRoutes = [
   { path: '', prio: '1.0', change: 'daily' },
-  { path: 'devshelf', prio: '0.95', change: 'daily' },
   { path: 'alternatives', prio: '0.95', change: 'daily' },
   { path: 'agentshield', prio: '0.9', change: 'weekly' },
+  { path: 'ctxguard', prio: '0.9', change: 'weekly' },
   { path: 'compare', prio: '0.9', change: 'weekly' },
   { path: 'advisories', prio: '0.95', change: 'weekly' },
   { path: 'playground', prio: '0.9', change: 'weekly' },
@@ -93,16 +93,6 @@ competitors.forEach(c => {
   xml += `<url>\n  <loc>https://ritualdev.in/alternatives/${c.slug}/</loc>\n  <lastmod>${now}</lastmod>\n  <changefreq>weekly</changefreq>\n  <priority>0.9</priority>\n</url>\n`;
 });
 
-// All 565 tool detail pages
-const resources = rawData.resources || [];
-resources.forEach(tool => {
-  const slug = toSlug(tool.name);
-  const prio = tool.featured ? '0.85' : '0.8';
-  xml += `<url>\n  <loc>https://ritualdev.in/devshelf/${slug}/</loc>\n  <lastmod>${now}</lastmod>\n  <changefreq>weekly</changefreq>\n  <priority>${prio}</priority>\n</url>\n`;
-});
-
-xml += '</urlset>\n';
-
 const publicDest = path.join(__dirname, '..', 'public', 'sitemap.xml');
 const outDest = path.join(__dirname, '..', 'out', 'sitemap.xml');
 
@@ -111,4 +101,4 @@ if (fs.existsSync(path.join(__dirname, '..', 'out'))) {
   fs.writeFileSync(outDest, xml, 'utf8');
 }
 
-console.log(`sitemap.xml generated with ${staticRoutes.length + competitors.length + resources.length} total URLs (${staticRoutes.length} core pages + ${competitors.length} comparison hubs + ${resources.length} verified developer tools).`);
+console.log(`sitemap.xml generated with ${staticRoutes.length + competitors.length} total URLs (${staticRoutes.length} core pages + ${competitors.length} comparison hubs).`);
