@@ -167,7 +167,7 @@ export default function PartnersPage() {
       color: "border-amber-500/40 text-amber-300",
       features: [
         "Pin up to 3 Category Shelves simultaneously (e.g., AI + CLI + Cloud)",
-        "Top-of-page Homepage Headline Spotlight on devshelf.ritualdev.in & /devshelf",
+        "Top-of-page Homepage Headline Spotlight on devshelf.ritualdev.in",
         "Includes MCP Pro AI priority across Claude Code, Cursor, Windsurf & Zed",
         "Sticky category banners + Developer Digest issue + custom multi-tool FAQs/CTAs",
         "Do-follow corporate marquee link on Wall of Patrons + priority maintainer channel",

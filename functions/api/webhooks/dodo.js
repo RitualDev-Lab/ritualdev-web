@@ -1,5 +1,9 @@
-import { jsonResponse } from "../../../src/lib/cf-webhook.js";
+import { jsonResponse, methodNotAllowedResponse } from "../../../src/lib/cf-webhook.js";
 import { handleDodoWebhookEvent } from "../../../src/lib/dodo-webhook.js";
+
+export async function onRequestGet() {
+  return methodNotAllowedResponse("POST");
+}
 
 export async function onRequestPost(context) {
   const rawBody = await context.request.text();

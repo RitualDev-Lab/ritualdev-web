@@ -6,12 +6,8 @@ Disallow: /api/mcp-order
 Disallow: /api/audit-order
 Disallow: /api/enterprise
 Disallow: /api/partner-order
-Disallow: /fineprintai/
-Disallow: /poly/
-Disallow: /device/
-Disallow: /pricing/success/
-Disallow: /audit/success/
-Disallow: /go/
+Disallow: /api/device/
+Disallow: /api/v1/license/verify
 
 Sitemap: https://ritualdev.in/sitemap.xml
 

@@ -1,8 +1,17 @@
 import { preparePartnerOrder } from "../../src/lib/checkout-urls.js";
-import { corsPreflightResponse, dispatchOrderWebhook, jsonResponse } from "../../src/lib/cf-webhook.js";
+import {
+  corsPreflightResponse,
+  dispatchOrderWebhook,
+  jsonResponse,
+  methodNotAllowedResponse,
+} from "../../src/lib/cf-webhook.js";
 
 export async function onRequestOptions() {
   return corsPreflightResponse();
+}
+
+export async function onRequestGet() {
+  return methodNotAllowedResponse();
 }
 
 export async function onRequestPost(context) {

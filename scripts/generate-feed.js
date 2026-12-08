@@ -6,10 +6,13 @@ const rawData = JSON.parse(
 );
 
 function toSlug(name) {
-  return String(name || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+  return (
+    String(name || '')
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'tool'
+  );
 }
 
 function escapeXml(unsafe) {
@@ -30,8 +33,8 @@ let rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>RitualDev DevShelf - Verified Developer Tools &amp; AI Agent Frameworks</title>
-    <link>https://ritualdev.in/devshelf/</link>
-    <description>Zero-paywall directory of 565+ open-source developer utilities, infrastructure tools, and AI agent frameworks.</description>
+    <link>https://devshelf.ritualdev.in/</link>
+    <description>Zero-paywall directory of 650+ open-source developer utilities, infrastructure tools, and AI agent frameworks.</description>
     <language>en-us</language>
     <lastBuildDate>${nowRfc822}</lastBuildDate>
     <atom:link href="https://ritualdev.in/feed.xml" rel="self" type="application/rss+xml"/>
@@ -40,7 +43,7 @@ let rss = `<?xml version="1.0" encoding="UTF-8"?>
 resources.forEach((tool) => {
   const slug = toSlug(tool.name);
   const title = `${tool.name} - Open Source ${tool.category || 'Developer Tool'}`;
-  const link = `https://ritualdev.in/devshelf/${slug}/`;
+  const link = `https://devshelf.ritualdev.in/tools/${slug}.html`;
   const altText = tool.alternativeTo ? ` Free open-source alternative to ${tool.alternativeTo}.` : '';
   const desc = `${tool.description || 'Verified open-source developer tool.'}${altText} License: ${tool.license || 'Open Source'}.`;
   const category = tool.category || 'Developer Tools';
@@ -65,10 +68,10 @@ let atom = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>RitualDev DevShelf</title>
   <subtitle>Verified open-source developer utilities, infrastructure tools, and AI agent frameworks.</subtitle>
-  <link href="https://ritualdev.in/devshelf/"/>
+  <link href="https://devshelf.ritualdev.in/"/>
   <link href="https://ritualdev.in/atom.xml" rel="self"/>
   <updated>${nowIso}</updated>
-  <id>https://ritualdev.in/devshelf/</id>
+  <id>https://devshelf.ritualdev.in/</id>
   <author>
     <name>RitualDev</name>
     <uri>https://ritualdev.in</uri>
@@ -78,7 +81,7 @@ let atom = `<?xml version="1.0" encoding="utf-8"?>
 resources.forEach((tool) => {
   const slug = toSlug(tool.name);
   const title = `${tool.name} - Open Source ${tool.category || 'Developer Tool'}`;
-  const link = `https://ritualdev.in/devshelf/${slug}/`;
+  const link = `https://devshelf.ritualdev.in/tools/${slug}.html`;
   const desc = `${tool.description || 'Verified open-source developer tool.'} License: ${tool.license || 'Open Source'}.`;
 
   atom += `  <entry>
