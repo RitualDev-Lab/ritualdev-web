@@ -5,6 +5,27 @@
 [![Code of Conduct](https://img.shields.io/badge/Contributor-Covenant-blue.svg)](CODE_OF_CONDUCT.md)
 [![Accessibility](https://img.shields.io/badge/Accessibility-WCAG%202.1%20AA-success.svg)](ACCESSIBILITY.md)
 
+### Zero-Friction 30-Second Exploration
+
+```bash
+npx -y @ritualdev-lab/agentshield demo
+```
+
+<p align="center">
+  <img src="assets/demo.gif" alt="RitualDev Platform Demo" width="820" />
+</p>
+
+> 7-second terminal demo (see [`assets/demo.tape`](assets/demo.tape)): Testing the flagship AI agent runtime security stack powering [`https://ritualdev.in`](https://ritualdev.in).
+
+### Ecosystem Coverage: Before vs After
+
+| Engineering Surface | Fragmented Point Tools | `RitualDev` Platform (`ritualdev-web`) | Unified Outcome |
+| :--- | :---: | :---: | :---: |
+| **Playground & interactive trust checks** | Static marketing site | **Live adversarial sandbox + Trust Center** | **Verify defenses before adopt** |
+| **Product discovery** | Separate repos with no index | **Unified hub (AgentShield, Poly, DBShield, ctxguard)** | **Single WCAG 2.1 AA portal** |
+| **AI/Agent machine discovery** | Human HTML only | **`llms.txt` + structured security metadata** | **Agent-ready docs out of the box** |
+
+
 The official web platform and developer ecosystem portal for **[RitualDev](https://ritualdev.in)**.
 
 ---
