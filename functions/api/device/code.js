@@ -1,5 +1,17 @@
-import { jsonResponse } from "../../../src/lib/cf-webhook.js";
+import {
+  corsPreflightResponse,
+  jsonResponse,
+  methodNotAllowedResponse,
+} from "../../../src/lib/cf-webhook.js";
 import { createDeviceSession } from "../../../src/lib/device-store.js";
+
+export async function onRequestOptions() {
+  return corsPreflightResponse();
+}
+
+export async function onRequestGet() {
+  return methodNotAllowedResponse();
+}
 
 export async function onRequestPost(context) {
   let body = {};

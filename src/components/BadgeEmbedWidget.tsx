@@ -12,7 +12,7 @@ export default function BadgeEmbedWidget({ slug, toolName }: BadgeEmbedWidgetPro
   const [copiedType, setCopiedType] = useState<"markdown" | "html" | null>(null);
 
   const badgeUrl = `https://ritualdev.in/badge/verified.svg`;
-  const toolPageUrl = `https://ritualdev.in/devshelf/${slug}/`;
+  const toolPageUrl = `https://devshelf.ritualdev.in/tools/${slug}.html`;
 
   const markdownSnippet = `[![DevShelf Verified](${badgeUrl})](${toolPageUrl})`;
   const htmlSnippet = `<a href="${toolPageUrl}"><img src="${badgeUrl}" alt="DevShelf Verified - ${toolName}" /></a>`;

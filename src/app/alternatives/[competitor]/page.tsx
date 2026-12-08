@@ -43,6 +43,16 @@ function toSlug(name: string): string {
     .replace(/^-|-$/g, "");
 }
 
+function toDevShelfSlug(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/^-+|-+$/g, "") || "tool"
+  );
+}
+
 export async function generateStaticParams() {
   return competitors.map((c) => ({
     competitor: c.slug,
@@ -372,12 +382,14 @@ export default async function CompetitorComparisonPage({
                         <ExternalLink className="w-3 h-3" />
                       </Link>
                     )}
-                    <Link
-                      href={`/devshelf/${slug}/`}
+                    <a
+                      href={`https://devshelf.ritualdev.in/tools/${toDevShelfSlug(tool.name)}.html`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs font-mono transition-colors"
                     >
                       <span>Full DevShelf Specs</span>
-                    </Link>
+                    </a>
                     {repoClean && (
                       <Link
                         href={repoClean}

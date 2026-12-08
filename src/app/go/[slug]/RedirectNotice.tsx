@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
-import { ArrowRight, ExternalLink, Sparkles, ShieldCheck } from "lucide-react";
+import { ExternalLink, Sparkles, ShieldCheck } from "lucide-react";
 
 interface RedirectNoticeProps {
   toolName: string;
@@ -60,12 +59,12 @@ export default function RedirectNotice({
             <ExternalLink className="w-4 h-4" />
           </a>
 
-          <Link
-            href="/devshelf/"
+          <a
+            href="https://devshelf.ritualdev.in/"
             className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-400 hover:text-white transition-colors pt-1"
           >
             <span>← Back to DevShelf Catalog</span>
-          </Link>
+          </a>
         </div>
 
         <div className="pt-4 border-t border-slate-800/80 flex items-center justify-center gap-1.5 text-[11px] font-mono text-slate-500">

@@ -1,5 +1,17 @@
-import { jsonResponse } from "../../../../src/lib/cf-webhook.js";
+import {
+  corsPreflightResponse,
+  jsonResponse,
+  methodNotAllowedResponse,
+} from "../../../../src/lib/cf-webhook.js";
 import { verifyLicenseJwt } from "../../../../src/lib/license-engine.js";
+
+export async function onRequestOptions() {
+  return corsPreflightResponse();
+}
+
+export async function onRequestGet() {
+  return methodNotAllowedResponse();
+}
 
 export async function onRequestPost(context) {
   let body = {};
