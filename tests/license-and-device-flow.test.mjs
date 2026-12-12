@@ -43,6 +43,16 @@ import { onRequestGet as licensePublicKeyGet } from "../functions/api/v1/license
 import { onRequestPost as licenseVerifyPost } from "../functions/api/v1/license/verify.js";
 import { onRequestPost as dodoWebhookPost } from "../functions/api/webhooks/dodo.js";
 
+// Phase 3 hardening: mintLicenseJwt no longer falls back to a hardcoded
+// root private key in source (it was a live credential leak). Tests now
+// generate a runtime keypair and configure it via env, exactly as the
+// billing service does in production.
+const testRootKeys = crypto.generateKeyPairSync("ed25519");
+const TEST_ROOT_PRIVATE_PEM = testRootKeys.privateKey.export({ type: "pkcs8", format: "pem" });
+const TEST_ROOT_PUBLIC_PEM = testRootKeys.publicKey.export({ type: "spki", format: "pem" });
+process.env.RITUAL_LICENSE_PRIVATE_KEY = TEST_ROOT_PRIVATE_PEM;
+process.env.RITUAL_LICENSE_PUBLIC_KEY = TEST_ROOT_PUBLIC_PEM;
+
 // Helper to construct Cloudflare Pages Function context
 function makeCfContext(body, headers = {}, env = {}, url = "https://ritualdev.in/api/test") {
   const req = new Request(url, {

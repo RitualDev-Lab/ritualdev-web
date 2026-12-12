@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, generateKeyPairSync } from "node:crypto";
+
+// Phase 3: license minting requires an env-configured signing key
+// (no hardcoded fallback in source). Generate a runtime test keypair.
+const testKeys = generateKeyPairSync("ed25519");
+process.env.RITUAL_LICENSE_PRIVATE_KEY = testKeys.privateKey.export({ type: "pkcs8", format: "pem" });
+process.env.RITUAL_LICENSE_PUBLIC_KEY = testKeys.publicKey.export({ type: "spki", format: "pem" });
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it } from "node:test";

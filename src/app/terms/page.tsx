@@ -23,7 +23,7 @@ export default function TermsOfServicePage() {
 
       <div className="border-b border-slate-800 pb-8 mb-8">
         <div className="flex items-center gap-2 text-xs font-mono text-slate-400 uppercase tracking-wider mb-2">
-          <span>LEGAL TERMS &middot; LAST REVISED: JULY 31, 2026</span>
+          <span>LEGAL TERMS &middot; LAST REVISED: DECEMBER 12, 2026 (Phase 2/3 licensing)</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
           Terms of Service
@@ -66,6 +66,9 @@ export default function TermsOfServicePage() {
             <li>Automated dispatch of transaction receipt, license credentials, and tax invoice to your checkout email.</li>
             <li>Access to priority hosted MCP proxies and private security scan endpoints commences immediately upon key activation.</li>
           </ul>
+          <p>
+            <strong className="text-white">AgentShield Enterprise Edition (open-core model).</strong> The AgentShield core (secret scanning/redaction, MCP proxy, sandbox, CLI) remains free under Apache-2.0. Enterprise capabilities — control plane server, SIEM forwarding, remote fleet policy, SSO/RBAC, and the Public API — require a commercial license issued as an offline-verifiable signed key (<code className="text-brand-green">ASHIELD-LIC-…</code>), generated automatically after payment and verifiable without contacting our servers. License keys are seat-scoped to the plan purchased (Team $19/seat/mo, Enterprise $49/seat/mo) and expire one year after issuance unless renewed. You may re-retrieve and re-deliver your keys at any time from the <Link href="/portal" className="text-brand-green hover:underline">Customer Portal</Link> using the payment ID on your Dodo receipt. You agree not to resell license keys, share them beyond your licensed seats, or defeat the license verification mechanisms.
+          </p>
         </section>
 
         <section className="space-y-3">
@@ -74,7 +77,7 @@ export default function TermsOfServicePage() {
             We stand behind our software and engineering quality. If you are unsatisfied with a recurring AgentShield, DBShield, or SkillPrism subscription:
           </p>
           <ul className="list-disc pl-5 space-y-1.5 text-slate-400 text-xs">
-            <li><strong className="text-white">7-Day Subscription Refund Window:</strong> For recurring SaaS subscriptions (Team Gate, Hosted Approval Relay, or SkillPrism Redis Hub), you may request a 100% refund within 7 days of initial purchase by emailing <a href="mailto:support@ritualdev.in" className="text-brand-green hover:underline">support@ritualdev.in</a> with your order reference. Upon refund issuance, associated Ed25519 license keys (`RITUAL_LICENSE_KEY`) are immediately revoked.</li>
+            <li><strong className="text-white">7-Day Subscription Refund Window:</strong> For recurring SaaS subscriptions (Team Gate, Hosted Approval Relay, or SkillPrism Redis Hub), you may request a 100% refund within 7 days of initial purchase by emailing <a href="mailto:support@ritualdev.in" className="text-brand-green hover:underline">support@ritualdev.in</a> with your order reference. Upon refund issuance — or when Dodo reports cancellation, expiry, or failed payment — associated Ed25519 license keys (AgentShield <code>ASHIELD-LIC-…</code> keys and ecosystem license JWTs) are immediately revoked in our registry and their status is visible in the <Link href="/portal" className="text-brand-green hover:underline">Customer Portal</Link>.</li>
             <li><strong className="text-white">Digital Deliverables &amp; One-Time Packs Carve-Out:</strong> Because one-time downloadable Compliance Packs, Helm/Terraform Enterprise Kits, private source-code bundles, and completed Done-For-You (DFY) Security Audits or 48-hour MCP Server Builds provide immediate irreversible access to intellectual property or completed engineering labor, these items are non-refundable once delivered, downloaded, or accessed via repository/license provisioning, except where required by applicable consumer law or in the event of an unresolvable technical defect.</li>
             <li><strong className="text-white">Self-Service Cancellation:</strong> Recurring subscriptions can be cancelled at any time via the Dodo Payments customer billing portal link included in your confirmation receipt. No further recurring charges will be billed after cancellation.</li>
           </ul>
