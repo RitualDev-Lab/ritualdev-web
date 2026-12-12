@@ -861,9 +861,15 @@ Security Operations Desk (security@ritualdev.in)
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-bold text-white">Cloudflare, Inc.</td>
-                  <td className="py-3 px-4">Static Website CDN (Cloudflare Pages) &amp; DDoS Defense</td>
+                  <td className="py-3 px-4">Hosting &amp; Edge Delivery (Pages/Workers), DDoS Defense, KV License Registry</td>
                   <td className="py-3 px-4">Global Edge</td>
-                  <td className="py-3 px-4">Standard web visit IP addresses and edge cache requests. Zero CLI telemetry.</td>
+                  <td className="py-3 px-4">Checkout/portal email &amp; license records, standard web visit IPs. Zero CLI/agent telemetry.</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-bold text-white">Resend, Inc.</td>
+                  <td className="py-3 px-4">Transactional Email Delivery (license keys &amp; receipts)</td>
+                  <td className="py-3 px-4">United States</td>
+                  <td className="py-3 px-4">Recipient email address and license-key email contents. No source code or agent telemetry.</td>
                 </tr>
                 <tr>
                   <td className="py-3 px-4 font-bold text-white">GitHub, Inc.</td>
