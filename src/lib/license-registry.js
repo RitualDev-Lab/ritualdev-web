@@ -108,6 +108,54 @@ export function mintAgentShieldLicenseKey(claims, env = {}) {
   return `ASHIELD-LIC-${payloadB64}.${sig.toString("base64url")}`;
 }
 
+/**
+ * Mint a Phase 6 DBShield license key (matches DBShield
+ * `src/enterprise-license.ts`). Same RitualDev signing key as
+ * AgentShield; product-scoped via the `product: "dbshield"` claim and
+ * the `DBSHIELD-LIC-` prefix so keys never cross-validate.
+ */
+export function mintDbShieldLicenseKey(claims, env = {}) {
+  const pem = agentshieldPrivateKeyPem(env);
+  if (!pem) {
+    throw new Error("AGENTSHIELD_LICENSE_PRIVATE_KEY is not configured");
+  }
+  const privateKey = crypto.createPrivateKey(pem);
+  const payloadB64 = Buffer.from(JSON.stringify({ ...claims, product: "dbshield" }), "utf8").toString(
+    "base64url",
+  );
+  const sig = crypto.sign(null, Buffer.from(payloadB64, "utf8"), privateKey);
+  return `DBSHIELD-LIC-${payloadB64}.${sig.toString("base64url")}`;
+}
+
+/**
+ * Decide whether a purchase targets DBShield (Phase 6). Signals, in
+ * order: explicit `metadata.product`, a tier string naming dbshield,
+ * or a configured `DBSHIELD_PRODUCT_ID` env product. All three are
+ * optional — without any signal the purchase is treated as today
+ * (AgentShield/ecosystem keys only).
+ */
+export function resolveWantsDbShield({ productId = "", tier = "", metadata = {}, env = {} } = {}) {
+  const metaProduct = String(
+    metadata?.product || metadata?.licenseProduct || metadata?.product_slug || "",
+  )
+    .trim()
+    .toLowerCase();
+  if (metaProduct === "dbshield" || metaProduct === "db_shield" || metaProduct === "db-shield") {
+    return true;
+  }
+  const tierStr = String(tier || metadata?.tier || metadata?.plan || "")
+    .trim()
+    .toLowerCase();
+  if (tierStr.includes("dbshield") || tierStr.includes("db_shield") || tierStr.includes("db-shield")) {
+    return true;
+  }
+  const dbProductId = String(
+    env?.DBSHIELD_PRODUCT_ID || process.env?.DBSHIELD_PRODUCT_ID || "",
+  ).trim();
+  if (dbProductId && String(productId || "").trim() === dbProductId) return true;
+  return false;
+}
+
 function orgIdFromEmail(email, metadata = {}) {
   const explicit = metadata?.orgId || metadata?.organization || metadata?.org_id;
   if (explicit) return String(explicit);
@@ -178,6 +226,22 @@ export async function issueLicenseForPayment({
     agentShieldError = err.message;
   }
 
+  // Phase 6 follow-up: DBShield-intent purchases additionally receive a
+  // product-scoped DBSHIELD-LIC key (same signing key). Intent signals:
+  // explicit product metadata, a dbshield tier string, or a DBShield
+  // Dodo product id when one is configured. AgentShield-intent purchases
+  // keep today's behavior exactly (no dbshield key minted).
+  const wantsDbShield = resolveWantsDbShield({ productId, tier, metadata });
+  let dbshieldKey = null;
+  let dbshieldError = null;
+  if (wantsDbShield) {
+    try {
+      dbshieldKey = mintDbShieldLicenseKey(claims, env);
+    } catch (err) {
+      dbshieldError = err.message;
+    }
+  }
+
   let licenseJwt = null;
   try {
     licenseJwt = mintLicenseJwt({
@@ -209,6 +273,8 @@ export async function issueLicenseForPayment({
     expiresAt: claims.expiresAt,
     agentShieldKey,
     agentShieldError,
+    dbshieldKey,
+    dbshieldError,
     licenseJwt,
     delivered: false,
   };
@@ -292,6 +358,18 @@ function licenseEmailText(record) {
       "  export AGENTSHIELD_LICENSE_KEY=\"<key above>\"",
       "  agentshield license status",
       "  agentshield login --license \"$AGENTSHIELD_LICENSE_KEY\"",
+      "",
+    );
+  }
+  if (record.dbshieldKey) {
+    lines.push(
+      "Your DBShield license key:",
+      "",
+      record.dbshieldKey,
+      "",
+      "Activate it:",
+      "  export DBSHIELD_LICENSE_KEY=\"<key above>\"",
+      "  dbshield license status",
       "",
     );
   }

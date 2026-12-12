@@ -24,6 +24,7 @@ function publicView(record) {
     issuedAt: record.issuedAt,
     expiresAt: record.expiresAt,
     agentShieldKey: record.status === "revoked" ? null : record.agentShieldKey,
+    dbshieldKey: record.status === "revoked" ? null : record.dbshieldKey,
     licenseJwt: record.status === "revoked" ? null : record.licenseJwt,
     email: record.customerEmail,
     paymentId: record.paymentId,
