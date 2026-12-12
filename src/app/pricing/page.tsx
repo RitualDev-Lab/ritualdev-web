@@ -343,8 +343,9 @@ export default function PricingPage() {
           <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
             <div className="text-amber-300 font-bold">4. Run Locally or Contact Support</div>
             <p className="text-slate-300 font-sans leading-relaxed">
-              Need an instant key re-send or forgot your GitHub handle at checkout? Email your Dodo receipt ID to{" "}
-              <a href="mailto:hello@ritualdev.in" className="text-brand-neon underline">hello@ritualdev.in</a>.
+              Need an instant key re-send? Retrieve your license anytime in the{" "}
+              <Link href="/portal" className="text-brand-neon underline">Customer Portal</Link>{" "}
+              with your Dodo payment ID, or email security@ritualdev.in.
             </p>
           </div>
         </div>

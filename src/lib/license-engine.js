@@ -28,12 +28,13 @@ export const RITUAL_ROOT_PUBLIC_KEY_JWK = {
 };
 
 /**
- * Authoritative RitualDev Root Ed25519 Private Key (PKCS#8 PEM)
- * Used by default when RITUAL_LICENSE_PRIVATE_KEY is not supplied in environment.
+ * @deprecated SECURITY: the root signing private key must NEVER be
+ * committed to source. Minting requires RITUAL_LICENSE_PRIVATE_KEY in
+ * the environment (billing service secret store). Kept as an empty
+ * export for backward-compatible imports; mintLicenseJwt fails closed
+ * when no key is configured instead of falling back to a source literal.
  */
-export const RITUAL_ROOT_PRIVATE_KEY_PEM = `-----BEGIN PRIVATE KEY-----
-MC4CAQAwBQYDK2VwBCIEIPk3/jVv/R0pUf2mN50z49G2k69+30d5o1Vf1kL+P0v+
------END PRIVATE KEY-----`;
+export const RITUAL_ROOT_PRIVATE_KEY_PEM = "";
 
 /**
  * Enterprise Feature Matrix per Tier
@@ -220,8 +221,18 @@ export function mintLicenseJwt({
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   const signingInput = Buffer.from(`${encodedHeader}.${encodedPayload}`);
 
-  // Retrieve private key (from env, or fallback to authoritative root private key)
-  const privateKeyPem = env?.RITUAL_LICENSE_PRIVATE_KEY || process.env?.RITUAL_LICENSE_PRIVATE_KEY || RITUAL_ROOT_PRIVATE_KEY_PEM;
+  // Retrieve private key from environment only (Phase 3 hardening).
+  // Previously a root private key was hardcoded here as a fallback;
+  // that is a live credential leak and has been removed. Minting now
+  // fails closed when RITUAL_LICENSE_PRIVATE_KEY is not configured.
+  const privateKeyPem =
+    env?.RITUAL_LICENSE_PRIVATE_KEY || process.env?.RITUAL_LICENSE_PRIVATE_KEY || "";
+  if (!privateKeyPem) {
+    throw new Error(
+      "Cannot mint license: RITUAL_LICENSE_PRIVATE_KEY is not configured. " +
+        "Set it in the billing service secret store (never commit the key to source).",
+    );
+  }
   const privateKey = crypto.createPrivateKey(privateKeyPem);
 
   // Sign with Ed25519

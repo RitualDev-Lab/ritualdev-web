@@ -1,6 +1,11 @@
 import { dispatchOrderWebhook } from "./cf-webhook.js";
 import { mintLicenseJwt, resolveTierFeatures } from "./license-engine.js";
 import { approveDeviceSession } from "./device-store.js";
+import {
+  getLicenseByPaymentId,
+  issueLicenseForPayment,
+  revokeLicense,
+} from "./license-registry.js";
 
 function decodeBase64(b64) {
   try {
@@ -276,6 +281,30 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
   let licenseJwt = null;
   let resolvedTier = undefined;
 
+  // Phase 3: subscription lifecycle — cancel/expire revokes the license.
+  const isRevokedEvent =
+    eventType === "subscription.cancelled" ||
+    eventType === "subscription.canceled" ||
+    eventType === "subscription.expired" ||
+    eventType === "payment.failed" ||
+    eventType === "subscription.paused";
+  if (isRevokedEvent) {
+    const existing = await getLicenseByPaymentId(env, String(paymentId)).catch(() => null);
+    if (existing) {
+      await revokeLicense(env, existing.licenseId, { reason: eventType }).catch(() => {});
+      fulfillmentNote = `License ${existing.licenseId} revoked (${eventType}).`;
+    }
+    return {
+      ok: true,
+      status: 200,
+      eventType,
+      paymentId,
+      fulfillmentNote,
+      licenseJwt: undefined,
+      tier: undefined,
+    };
+  }
+
   if (isPaid) {
     const ghUser =
       metadata?.github_username ||
@@ -361,6 +390,34 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
       });
     } catch (err) {
       console.error("Failed to mint Ed25519 license JWT:", err);
+    }
+
+    // Phase 3: persist + deliver the license (AgentShield ASHIELD-LIC key
+    // + ecosystem JWT). Idempotent per payment ID; sponsors/services are
+    // excluded by the plan map. Delivery failures are non-fatal — the
+    // customer can re-fetch at /portal with their payment ID.
+    try {
+      const issuance = await issueLicenseForPayment({
+        env,
+        customerEmail,
+        tier,
+        productId,
+        paymentId: String(paymentId),
+        subscriptionId: String(data?.subscription_id || ""),
+        metadata,
+      });
+      if (issuance.issued && issuance.record) {
+        fulfillmentNote += ` | License ${issuance.record.licenseId} issued (${issuance.record.plan}, ${issuance.record.seats === 0 ? "unlimited" : issuance.record.seats} seats)${issuance.record.delivered ? " and emailed" : ""}`;
+        if (issuance.record.agentShieldKey) {
+          fulfillmentNote += ` | AgentShield key minted`;
+        } else if (issuance.record.agentShieldError) {
+          fulfillmentNote += ` | AgentShield key pending (signing key not configured)`;
+        }
+      } else if (issuance.duplicate && issuance.record) {
+        fulfillmentNote += ` | License ${issuance.record.licenseId} already issued (duplicate webhook re-delivered)`;
+      }
+    } catch (err) {
+      console.error("License registry issuance failed:", err);
     }
 
     const userCode = metadata?.user_code || metadata?.userCode;
