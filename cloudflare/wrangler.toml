@@ -1,0 +1,30 @@
+name = "ritualdev-shield-control-plane"
+main = "worker.ts"
+compatibility_date = "2024-11-01"
+workers_dev = true
+routes = [
+  { pattern = "shield.ritualdev.in", custom_domain = true }
+]
+
+[vars]
+CONTROL_PLANE_ALLOWED_ORIGINS = "https://ritualdev.in,https://www.ritualdev.in,https://agentshield.ritualdev.in,https://dbshield.ritualdev.in"
+FREE_PLAN_EVENT_QUOTA = "500"
+TEAM_PLAN_EVENT_QUOTA = "50000"
+ENTERPRISE_PLAN_EVENT_QUOTA = "1000000"
+
+[[d1_databases]]
+binding = "SHIELD_DB"
+database_name = "ritualdev-control-plane"
+database_id = "bd4b2d5e-b072-40f8-a1d2-6fd2188218d0"
+
+[[kv_namespaces]]
+binding = "SHIELD_KV"
+id = "ce7621bcb46b4f5bbe2fb6fd7837099b"
+
+[[kv_namespaces]]
+binding = "LICENSES_KV"
+id = "3703160f8ea848c2b6c111560086b82a"
+
+[[r2_buckets]]
+binding = "SHIELD_ARCHIVE"
+bucket_name = "ritualdev-shield-archive"

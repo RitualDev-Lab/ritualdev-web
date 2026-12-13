@@ -350,6 +350,13 @@ export default function Navbar() {
             </div>
 
             <Link
+              href="/cloud"
+              className="px-3 py-2 text-sm font-medium text-emerald-300 hover:text-white rounded-lg hover:bg-emerald-500/10 transition-colors whitespace-nowrap"
+            >
+              Cloud
+            </Link>
+
+            <Link
               href="/pricing"
               className="px-3 py-2 text-sm font-medium text-brand-neon hover:text-white rounded-lg hover:bg-brand-green/10 transition-colors whitespace-nowrap"
             >
@@ -652,6 +659,13 @@ export default function Navbar() {
               className="block px-3 py-2 text-sm text-slate-200 hover:text-white rounded-lg hover:bg-slate-800"
             >
               About RitualDev Studio
+            </Link>
+            <Link
+              href="/cloud"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm text-emerald-300 font-bold hover:text-white rounded-lg hover:bg-slate-800"
+            >
+              Cloud Console (AgentShield + DBShield)
             </Link>
             <Link
               href="/pricing"
