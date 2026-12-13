@@ -44,7 +44,7 @@ export default function CtxGuardPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">ctxguard</h1>
               <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/40 text-xs font-mono">
-                v0.1.1 · 70%+ Context Cut
+                v0.1.4 · 70%+ Context Cut
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-700 text-xs font-mono">
                 MIT Open Source
@@ -63,6 +63,19 @@ export default function CtxGuardPage() {
 
         {/* Quick Install Bars */}
         <div className="mt-8 flex flex-wrap gap-3 items-center">
+          <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-xs text-slate-200">
+            <span className="text-brand-cyan">$</span>
+            <span>npx -y @ritualdev-lab/ctxguard bench --sample</span>
+            <button
+              type="button"
+              onClick={() => copyText("npx -y @ritualdev-lab/ctxguard bench --sample", "bench")}
+              className="ml-2 text-slate-400 hover:text-white"
+              aria-label="Copy benchmark command"
+            >
+              {copied === "bench" ? <CheckCircle2 className="w-3.5 h-3.5 text-brand-neon" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
           <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-xs text-slate-200">
             <span className="text-brand-cyan">$</span>
             <span>npx @ritualdev-lab/ctxguard init --policy</span>
@@ -172,7 +185,7 @@ export default function CtxGuardPage() {
             <code className="block p-3 rounded-xl bg-slate-950 border border-slate-800 text-brand-cyan">
               npx @ritualdev-lab/ctxguard wrap --max-tokens 2000 -- npm test
             </code>
-            <p className="text-slate-400 font-sans">Prebuilt native binaries published for Linux x64, Windows x64, and macOS arm64.</p>
+            <p className="text-slate-400 font-sans">Prebuilt native binaries published for Linux x64, Linux ARM64, Windows x64, and macOS arm64, with zero-dependency ts-fallback everywhere Node 20+ runs.</p>
           </div>
           <div className="glass-panel rounded-2xl p-5 border border-slate-800 space-y-2">
             <div className="text-white font-bold text-sm">PyPI SDK (ritualdev-ctxguard)</div>

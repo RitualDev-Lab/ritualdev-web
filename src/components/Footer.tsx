@@ -227,6 +227,12 @@ export default function Footer() {
                 </a>
               </li>
               <li>
+                <Link href="/packages" className="hover:text-brand-cyan transition-colors flex items-center gap-1.5 text-cyan-300">
+                  <span>npm &amp; PyPI Package Hub</span>
+                  <span className="text-[10px] font-mono px-1 py-0.2 bg-cyan-950/60 text-brand-cyan border border-cyan-800/40 rounded">13 pkgs</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/partners" className="hover:text-sky-400 transition-colors flex items-center gap-1.5">
                   <span>DevShelf Partner Placements</span>
                   <span className="text-[10px] font-mono px-1 py-0.2 bg-sky-950/60 text-sky-300 border border-sky-800/40 rounded">From $19/mo</span>
