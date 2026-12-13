@@ -1,10 +1,9 @@
-# Phase 3: license registry storage for the customer portal.
-# Create the namespace once:
-#   wrangler kv namespace create LICENSES_KV
-# then replace the id below with the real namespace id.
-name = "ritualdev-web"
+name = "ritualdev"
+pages_build_output_dir = "out"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
 
 [[kv_namespaces]]
 binding = "LICENSES_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
-preview_id = "REPLACE_WITH_KV_NAMESPACE_PREVIEW_ID"
+id = "3703160f8ea848c2b6c111560086b82a"
+preview_id = "3703160f8ea848c2b6c111560086b82a"
