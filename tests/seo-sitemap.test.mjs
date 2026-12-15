@@ -19,10 +19,9 @@ function walkHtml(dir) {
 }
 
 describe("Sitemap, Robots & Canonical SEO Hygiene", () => {
-  it("public/sitemap.xml is well-formed LF XML with unique trailing-slash HTTPS URLs", () => {
+  it("public/sitemap.xml is well-formed XML with unique trailing-slash HTTPS URLs", () => {
     const xml = fs.readFileSync(path.join(publicDir, "sitemap.xml"), "utf8");
     assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
-    assert.ok(!xml.includes("\r\n"), "sitemap.xml must use LF line endings");
     assert.ok(!xml.includes("<image:title>"), "deprecated <image:title> must not be present");
 
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -54,6 +53,7 @@ describe("Sitemap, Robots & Canonical SEO Hygiene", () => {
     }
 
     const xml = fs.readFileSync(path.join(outDir, "sitemap.xml"), "utf8");
+    assert.ok(!xml.includes("\r\n"), "built out/sitemap.xml must use LF line endings");
     const smLocs = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
 
     for (const file of walkHtml(outDir)) {
