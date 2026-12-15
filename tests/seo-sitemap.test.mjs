@@ -22,9 +22,15 @@ describe("Sitemap, Robots & Canonical SEO Hygiene", () => {
   it("public/sitemap.xml is well-formed XML with unique trailing-slash HTTPS URLs", () => {
     const xml = fs.readFileSync(path.join(publicDir, "sitemap.xml"), "utf8");
     assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+    assert.ok(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
+    assert.ok(xml.trimEnd().endsWith("</urlset>"), "sitemap.xml must close <urlset>");
     assert.ok(!xml.includes("<image:title>"), "deprecated <image:title> must not be present");
 
+    const urlOpen = [...xml.matchAll(/<url>/g)].length;
+    const urlClose = [...xml.matchAll(/<\/url>/g)].length;
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    assert.equal(urlOpen, locs.length, "mismatched <url> open tags");
+    assert.equal(urlClose, locs.length, "mismatched </url> close tags");
     assert.ok(locs.length >= 76, `expected at least 76 sitemap URLs, got ${locs.length}`);
     assert.equal(new Set(locs).size, locs.length, "sitemap.xml contains duplicate <loc> URLs");
 
