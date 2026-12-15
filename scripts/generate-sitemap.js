@@ -83,6 +83,9 @@ const staticRoutes = [
   { path: 'delete-account/all-in-one-calculator', prio: '0.7', change: 'monthly' },
   { path: 'delete-account/cyberhub', prio: '0.7', change: 'monthly' },
   { path: 'delete-account/lifeos', prio: '0.7', change: 'monthly' },
+  { path: 'cloud', prio: '0.85', change: 'weekly' },
+  { path: 'dpa', prio: '0.75', change: 'monthly' },
+  { path: 'whitepaper', prio: '0.85', change: 'monthly' },
   { path: 'terms', prio: '0.7', change: 'monthly' }
 ];
 

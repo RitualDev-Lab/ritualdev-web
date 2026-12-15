@@ -32,3 +32,6 @@ jobs:
 
       - name: Build Next.js Site & Sitemap
         run: npm run build
+
+      - name: Verify Built Sitemap & Canonicals
+        run: node --test tests/seo-sitemap.test.mjs
