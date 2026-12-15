@@ -103,6 +103,8 @@ competitors.forEach(c => {
   xml += `<url>\n  <loc>https://ritualdev.in/alternatives/${c.slug}/</loc>\n  <lastmod>${now}</lastmod>\n  <changefreq>weekly</changefreq>\n  <priority>0.9</priority>\n</url>\n`;
 });
 
+xml += '</urlset>\n';
+
 const publicDest = path.join(__dirname, '..', 'public', 'sitemap.xml');
 const outDest = path.join(__dirname, '..', 'out', 'sitemap.xml');
 
