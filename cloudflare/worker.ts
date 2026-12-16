@@ -40,6 +40,7 @@ export interface Env {
   LICENSES_KV?: WorkerKVNamespace;
   SHIELD_ARCHIVE: WorkerR2Bucket;
   DODO_WEBHOOK_SECRET?: string;
+  POLICY_SIGNING_SECRET?: string;
   CONTROL_PLANE_ALLOWED_ORIGINS?: string;
   FREE_PLAN_EVENT_QUOTA?: string;
   TEAM_PLAN_EVENT_QUOTA?: string;
@@ -79,6 +80,7 @@ function corsHeaders(origin: string | null, env: Env): Record<string, string> {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-AgentShield-Org, X-DBShield-Org',
+    'Access-Control-Expose-Headers': 'X-Shield-Signature, X-Shield-Key-Id',
     'Access-Control-Max-Age': '86400',
   };
 }
@@ -88,6 +90,7 @@ function jsonResponse(
   status = 200,
   origin: string | null = null,
   env: Env = {} as Env,
+  extraHeaders: Record<string, string> = {},
 ): Response {
   return new Response(JSON.stringify(data, null, 2), {
     status,
@@ -95,8 +98,97 @@ function jsonResponse(
       'Content-Type': 'application/json',
       ...SECURITY_HEADERS,
       ...corsHeaders(origin, env),
+      ...extraHeaders,
     },
   });
+}
+
+function rawJsonResponse(
+  rawJson: string,
+  status = 200,
+  origin: string | null = null,
+  env: Env = {} as Env,
+  extraHeaders: Record<string, string> = {},
+): Response {
+  return new Response(rawJson, {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      ...SECURITY_HEADERS,
+      ...corsHeaders(origin, env),
+      ...extraHeaders,
+    },
+  });
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function spkiDerToPem(der: ArrayBuffer): string {
+  const b64 = bytesToBase64(new Uint8Array(der));
+  const lines = b64.match(/.{1,64}/g) || [b64];
+  return `-----BEGIN PUBLIC KEY-----\n${lines.join('\n')}\n-----END PUBLIC KEY-----`;
+}
+
+interface StoredSigningKeypair {
+  keyId: string;
+  privateJwk: JsonWebKey;
+  publicKeyPem: string;
+}
+
+async function getOrCreatePolicySigningKeys(env: Env): Promise<StoredSigningKeypair> {
+  const kvKey = 'system:policy_signing_keypair_v1';
+  const existing = await env.SHIELD_KV.get(kvKey, 'text');
+  if (existing) {
+    try {
+      const parsed = JSON.parse(existing) as StoredSigningKeypair;
+      if (parsed.privateJwk && parsed.publicKeyPem && parsed.keyId) {
+        return parsed;
+      }
+    } catch {
+      // regenerate below if corrupted
+    }
+  }
+  const pair = (await crypto.subtle.generateKey(
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    true,
+    ['sign', 'verify'],
+  )) as CryptoKeyPair;
+  const privateJwk = (await crypto.subtle.exportKey('jwk', pair.privateKey)) as JsonWebKey;
+  const spkiDer = (await crypto.subtle.exportKey('spki', pair.publicKey)) as ArrayBuffer;
+  const publicKeyPem = spkiDerToPem(spkiDer);
+  const keyId = `shld_key_${(await sha256Hex(publicKeyPem)).slice(0, 12)}`;
+  const stored: StoredSigningKeypair = { keyId, privateJwk, publicKeyPem };
+  await env.SHIELD_KV.put(kvKey, JSON.stringify(stored));
+  return stored;
+}
+
+async function signPolicyBody(
+  bodyJson: string,
+  env: Env,
+): Promise<{ signature: string; keyId: string; publicKeyPem: string }> {
+  const keys = await getOrCreatePolicySigningKeys(env);
+  const privKey = await crypto.subtle.importKey(
+    'jwk',
+    keys.privateJwk,
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign'],
+  );
+  const sigBuf = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    privKey,
+    encoder.encode(bodyJson),
+  );
+  const sigB64 = bytesToBase64(new Uint8Array(sigBuf));
+  return {
+    signature: `ecdsa-p256-sha256=${sigB64}`,
+    keyId: keys.keyId,
+    publicKeyPem: keys.publicKeyPem,
+  };
 }
 
 async function sha256Hex(input: string): Promise<string> {
@@ -260,9 +352,24 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
       size_bytes INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     )`,
+    `CREATE TABLE IF NOT EXISTS enroll_tokens (
+      id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      label TEXT NOT NULL DEFAULT 'default-device-token',
+      token_hash TEXT NOT NULL,
+      scope TEXT NOT NULL DEFAULT 'agent',
+      revoked INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      last_used_at TEXT
+    )`,
   ];
   for (const sql of statements) {
     await db.prepare(sql).run();
+  }
+  try {
+    await db.prepare('ALTER TABLE orgs ADD COLUMN agent_token_hash TEXT').run();
+  } catch {
+    // column already exists
   }
   schemaReady = true;
 }
@@ -273,6 +380,7 @@ interface OrgRow {
   email: string;
   plan: 'free' | 'team' | 'enterprise';
   token_hash: string;
+  agent_token_hash?: string | null;
   event_quota: number;
   events_used: number;
   dodo_payment_id: string | null;
@@ -280,15 +388,50 @@ interface OrgRow {
   updated_at: string;
 }
 
+function normalizeCustomPatternList(raw: unknown) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 50)
+    .map((item, idx) => {
+      if (typeof item === 'string') {
+        const s = item.trim();
+        if (!s) return null;
+        return {
+          id: `blocked-${idx + 1}`,
+          name: `Blocked Pattern ${idx + 1}`,
+          category: 'generic',
+          severity: 'high',
+          regex: s,
+        };
+      }
+      if (item && typeof item === 'object' && typeof (item as Record<string, unknown>).regex === 'string') {
+        const obj = item as Record<string, unknown>;
+        return {
+          id: String(obj.id || `rule-${idx + 1}`).slice(0, 64),
+          name: String(obj.name || obj.id || `Rule ${idx + 1}`).slice(0, 120),
+          category: String(obj.category || 'generic'),
+          severity: String(obj.severity || 'high'),
+          regex: String(obj.regex).slice(0, 500),
+          ...(obj.description ? { description: String(obj.description).slice(0, 300) } : {}),
+        };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
+
 function defaultAgentPolicy(orgId: string, name?: string) {
   return {
     policyVersion: '2026.1.0',
     orgId,
     name: name || orgId,
+    locked: true,
     allowlist: ['EXAMPLE_DUMMY_KEY'],
+    blockedPatterns: [] as Array<Record<string, unknown>>,
+    deniedCommands: [] as string[],
     entropyThreshold: 4.5,
     maskStyle: 'token',
-    customPatterns: [],
+    customPatterns: [] as Array<Record<string, unknown>>,
     enforceKernelSandbox: true,
     quarantineOnCanaryTrip: true,
     updatedAt: new Date().toISOString(),
@@ -330,7 +473,13 @@ function upgradeLinksForOrg(orgId: string, email?: string) {
   };
 }
 
-async function authenticateOrg(request: Request, env: Env, explicitOrgId?: string): Promise<{ org?: OrgRow; error?: string; status?: number }> {
+type AuthRole = 'admin' | 'agent';
+
+async function authenticateOrg(
+  request: Request,
+  env: Env,
+  explicitOrgId?: string,
+): Promise<{ org?: OrgRow; role?: AuthRole; tokenId?: string; error?: string; status?: number }> {
   const auth = request.headers.get('Authorization') || '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
   const rawToken = match?.[1]?.trim();
@@ -343,7 +492,8 @@ async function authenticateOrg(request: Request, env: Env, explicitOrgId?: strin
     request.headers.get('X-AgentShield-Org')?.trim() ||
     request.headers.get('X-DBShield-Org')?.trim();
 
-  const row = headerOrg
+  // 1. Check Admin token (orgs.token_hash)
+  const adminRow = headerOrg
     ? await env.SHIELD_DB.prepare('SELECT * FROM orgs WHERE org_id = ? AND token_hash = ? LIMIT 1')
         .bind(headerOrg, tokenHash)
         .first<OrgRow>()
@@ -351,10 +501,70 @@ async function authenticateOrg(request: Request, env: Env, explicitOrgId?: strin
         .bind(tokenHash)
         .first<OrgRow>();
 
-  if (!row) {
-    return { error: 'Invalid organization credentials or token mismatch', status: 401 };
+  if (adminRow) {
+    return { org: adminRow, role: 'admin' };
   }
-  return { org: row };
+
+  // 2. Check active Device/Enrollment token in enroll_tokens
+  const enrollRow = headerOrg
+    ? await env.SHIELD_DB.prepare(
+        'SELECT id, org_id FROM enroll_tokens WHERE org_id = ? AND token_hash = ? AND revoked = 0 LIMIT 1',
+      )
+        .bind(headerOrg, tokenHash)
+        .first<{ id: string; org_id: string }>()
+    : await env.SHIELD_DB.prepare(
+        'SELECT id, org_id FROM enroll_tokens WHERE token_hash = ? AND revoked = 0 LIMIT 1',
+      )
+        .bind(tokenHash)
+        .first<{ id: string; org_id: string }>();
+
+  if (enrollRow) {
+    const orgRow = await env.SHIELD_DB.prepare('SELECT * FROM orgs WHERE org_id = ? LIMIT 1')
+      .bind(enrollRow.org_id)
+      .first<OrgRow>();
+    if (orgRow) {
+      await env.SHIELD_DB.prepare('UPDATE enroll_tokens SET last_used_at = ? WHERE id = ?')
+        .bind(new Date().toISOString(), enrollRow.id)
+        .run();
+      return { org: orgRow, role: 'agent', tokenId: enrollRow.id };
+    }
+  }
+
+  // 3. Fallback check legacy/single orgs.agent_token_hash if set
+  const legacyAgentOrg = headerOrg
+    ? await env.SHIELD_DB.prepare('SELECT * FROM orgs WHERE org_id = ? AND agent_token_hash = ? LIMIT 1')
+        .bind(headerOrg, tokenHash)
+        .first<OrgRow>()
+    : await env.SHIELD_DB.prepare('SELECT * FROM orgs WHERE agent_token_hash = ? LIMIT 1')
+        .bind(tokenHash)
+        .first<OrgRow>();
+
+  if (legacyAgentOrg) {
+    return { org: legacyAgentOrg, role: 'agent' };
+  }
+
+  return { error: 'Invalid organization credentials or token mismatch', status: 401 };
+}
+
+function requireAdminRole(
+  auth: { role?: AuthRole },
+  origin: string | null,
+  env: Env,
+): Response | null {
+  if (auth.role !== 'admin') {
+    return jsonResponse(
+      {
+        success: false,
+        error: 'Forbidden: Admin token required. Read-only agent enrollment tokens cannot perform administrative actions.',
+        requiredRole: 'admin',
+        currentRole: auth.role || 'unknown',
+      },
+      403,
+      origin,
+      env,
+    );
+  }
+  return null;
 }
 
 async function checkAndIncrementQuota(
@@ -402,6 +612,9 @@ export default {
             endpoints: {
               register: 'POST /api/v1/orgs/register',
               me: 'GET /api/v1/orgs/me',
+              tokens: 'GET /api/v1/orgs/tokens',
+              rotateTokens: 'POST /api/v1/orgs/tokens/rotate',
+              policyPublicKey: 'GET /api/v1/policies/public-key',
               agentPolicy: 'GET|PUT /api/v1/policies/:orgId',
               heartbeat: 'POST /api/v1/telemetry/heartbeat',
               incident: 'POST /api/v1/telemetry/incident',
@@ -414,6 +627,22 @@ export default {
               complianceArchive: 'GET|POST /api/v1/compliance/archives',
               dodoWebhook: 'POST /api/v1/webhooks/dodo',
             },
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      // 1b. Public verification key for signed policies (X-Shield-Signature)
+      if (pathname === '/api/v1/policies/public-key' && request.method === 'GET') {
+        const keys = await getOrCreatePolicySigningKeys(env);
+        return jsonResponse(
+          {
+            success: true,
+            algorithm: 'ecdsa-p256-sha256',
+            keyId: keys.keyId,
+            publicKeyPem: keys.publicKeyPem,
           },
           200,
           origin,
@@ -434,13 +663,22 @@ export default {
         const orgId = `${requestedSlug}-${randomHex(3)}`;
         const apiToken = `shld_live_${randomHex(20)}`;
         const tokenHash = await sha256Hex(apiToken);
+        const enrollToken = `shld_dev_${randomHex(20)}`;
+        const enrollTokenHash = await sha256Hex(enrollToken);
+        const enrollTokenId = `enr_${randomHex(8)}`;
         const now = new Date().toISOString();
         const freeQuota = Number(env.FREE_PLAN_EVENT_QUOTA || 500);
 
         await env.SHIELD_DB.prepare(
-          'INSERT INTO orgs (org_id, name, email, plan, token_hash, event_quota, events_used, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
+          'INSERT INTO orgs (org_id, name, email, plan, token_hash, agent_token_hash, event_quota, events_used, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)',
         )
-          .bind(orgId, name, email, 'free', tokenHash, freeQuota, now, now)
+          .bind(orgId, name, email, 'free', tokenHash, enrollTokenHash, freeQuota, now, now)
+          .run();
+
+        await env.SHIELD_DB.prepare(
+          'INSERT INTO enroll_tokens (id, org_id, label, token_hash, scope, revoked, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+        )
+          .bind(enrollTokenId, orgId, 'default-device-token', enrollTokenHash, 'agent', now)
           .run();
 
         const aPolicy = defaultAgentPolicy(orgId, name);
@@ -467,6 +705,8 @@ export default {
           .run();
         await env.SHIELD_KV.put(`policy:dbshield:${orgId}`, JSON.stringify(dPolicy));
 
+        const signingKeys = await getOrCreatePolicySigningKeys(env);
+
         return jsonResponse(
           {
             success: true,
@@ -476,10 +716,14 @@ export default {
             plan: 'free',
             eventQuota: freeQuota,
             apiToken,
+            enrollToken,
+            enrollTokenId,
+            policyPublicKeyPem: signingKeys.publicKeyPem,
+            policyKeyId: signingKeys.keyId,
             agentShieldEndpoint: 'https://shield.ritualdev.in',
             dbShieldEndpoint: 'https://shield.ritualdev.in',
             upgradeUrls: upgradeLinksForOrg(orgId, email),
-            notice: 'Store your apiToken safely — only its SHA-256 hash is kept server-side.',
+            notice: 'Keep apiToken (admin) secret; deploy enrollToken (read-only agent) to developer laptops & CI.',
           },
           201,
           origin,
@@ -571,31 +815,114 @@ export default {
         return jsonResponse({ success: true, eventType, message: 'Acknowledged' }, 200, origin, env);
       }
 
-      // 4. Org Profile & Usage Quota
+      // 4. Org Profile, Role & Usage Quota
       if (pathname === '/api/v1/orgs/me' && request.method === 'GET') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const archivesRes = await env.SHIELD_DB.prepare(
-          'SELECT archive_key, product, record_count, size_bytes, created_at FROM r2_archives WHERE org_id = ? ORDER BY created_at DESC LIMIT 20',
-        )
-          .bind(auth.org.org_id)
-          .all();
+        const [archivesRes, tokensRes, signingKeys] = await Promise.all([
+          env.SHIELD_DB.prepare(
+            'SELECT archive_key, product, record_count, size_bytes, created_at FROM r2_archives WHERE org_id = ? ORDER BY created_at DESC LIMIT 20',
+          )
+            .bind(auth.org.org_id)
+            .all(),
+          auth.role === 'admin'
+            ? env.SHIELD_DB.prepare(
+                'SELECT id, label, scope, revoked, created_at, last_used_at FROM enroll_tokens WHERE org_id = ? ORDER BY created_at DESC LIMIT 20',
+              )
+                .bind(auth.org.org_id)
+                .all()
+            : Promise.resolve({ results: [] }),
+          getOrCreatePolicySigningKeys(env),
+        ]);
         return jsonResponse(
           {
             success: true,
             orgId: auth.org.org_id,
             name: auth.org.name,
             email: auth.org.email,
+            role: auth.role || 'admin',
             plan: auth.org.plan,
             eventsUsed: auth.org.events_used,
             eventQuota: auth.org.event_quota,
-            upgradeUrls: upgradeLinksForOrg(auth.org.org_id, auth.org.email),
+            policyPublicKeyPem: signingKeys.publicKeyPem,
+            policyKeyId: signingKeys.keyId,
+            enrollTokens: auth.role === 'admin' ? tokensRes.results || [] : undefined,
+            upgradeUrls: auth.role === 'admin' ? upgradeLinksForOrg(auth.org.org_id, auth.org.email) : undefined,
             archives: archivesRes.results || [],
           },
           200,
           origin,
           env,
         );
+      }
+
+      // 4b. Token Listing & Rotation (Admin-only)
+      if (pathname === '/api/v1/orgs/tokens' && request.method === 'GET') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
+        const rows = await env.SHIELD_DB.prepare(
+          'SELECT id, label, scope, revoked, created_at, last_used_at FROM enroll_tokens WHERE org_id = ? ORDER BY created_at DESC LIMIT 50',
+        )
+          .bind(auth.org.org_id)
+          .all();
+        return jsonResponse({ success: true, orgId: auth.org.org_id, tokens: rows.results || [] }, 200, origin, env);
+      }
+
+      if (pathname === '/api/v1/orgs/tokens/rotate' && request.method === 'POST') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
+
+        const body = await readJsonBody(request, 8 * 1024);
+        const target = String(body.target || 'agent').toLowerCase();
+        if (target !== 'admin' && target !== 'agent' && target !== 'both') {
+          return jsonResponse({ success: false, error: 'target must be "admin", "agent", or "both"' }, 400, origin, env);
+        }
+        const label = String(body.label || 'device-enroll-token').trim().slice(0, 64) || 'device-enroll-token';
+        const revokePrevious = body.revokePrevious !== false;
+        const now = new Date().toISOString();
+
+        const result: Record<string, unknown> = {
+          success: true,
+          orgId: auth.org.org_id,
+          rotatedAt: now,
+        };
+
+        if (target === 'admin' || target === 'both') {
+          const nextAdminToken = `shld_live_${randomHex(20)}`;
+          const nextAdminHash = await sha256Hex(nextAdminToken);
+          await env.SHIELD_DB.prepare('UPDATE orgs SET token_hash = ?, updated_at = ? WHERE org_id = ?')
+            .bind(nextAdminHash, now, auth.org.org_id)
+            .run();
+          result.apiToken = nextAdminToken;
+        }
+
+        if (target === 'agent' || target === 'both') {
+          if (revokePrevious) {
+            await env.SHIELD_DB.prepare('UPDATE enroll_tokens SET revoked = 1 WHERE org_id = ? AND revoked = 0')
+              .bind(auth.org.org_id)
+              .run();
+          }
+          const nextEnrollToken = `shld_dev_${randomHex(20)}`;
+          const nextEnrollHash = await sha256Hex(nextEnrollToken);
+          const enrollTokenId = `enr_${randomHex(8)}`;
+          await env.SHIELD_DB.prepare(
+            'INSERT INTO enroll_tokens (id, org_id, label, token_hash, scope, revoked, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+          )
+            .bind(enrollTokenId, auth.org.org_id, label, nextEnrollHash, 'agent', now)
+            .run();
+          await env.SHIELD_DB.prepare('UPDATE orgs SET agent_token_hash = ?, updated_at = ? WHERE org_id = ?')
+            .bind(nextEnrollHash, now, auth.org.org_id)
+            .run();
+          result.enrollToken = nextEnrollToken;
+          result.enrollTokenId = enrollTokenId;
+          result.label = label;
+        }
+
+        return jsonResponse(result, 200, origin, env);
       }
 
       // 5. AgentShield Policy Sync (matches src/remote-policy.ts GET /api/v1/policies/:orgId)
@@ -607,26 +934,46 @@ export default {
 
         if (request.method === 'GET') {
           const cached = await env.SHIELD_KV.get(`policy:agentshield:${targetOrgId}`, 'text');
+          let policy: Record<string, unknown>;
           if (cached) {
-            return jsonResponse(JSON.parse(cached), 200, origin, env);
+            policy = { ...defaultAgentPolicy(targetOrgId, auth.org.name), ...JSON.parse(cached) };
+          } else {
+            const row = await env.SHIELD_DB.prepare('SELECT policy_json FROM agent_policies WHERE org_id = ? LIMIT 1')
+              .bind(targetOrgId)
+              .first<{ policy_json: string }>();
+            policy = row
+              ? { ...defaultAgentPolicy(targetOrgId, auth.org.name), ...JSON.parse(row.policy_json) }
+              : defaultAgentPolicy(targetOrgId, auth.org.name);
           }
-          const row = await env.SHIELD_DB.prepare('SELECT policy_json FROM agent_policies WHERE org_id = ? LIMIT 1')
-            .bind(targetOrgId)
-            .first<{ policy_json: string }>();
-          const policy = row ? JSON.parse(row.policy_json) : defaultAgentPolicy(targetOrgId, auth.org.name);
-          return jsonResponse(policy, 200, origin, env);
+          const bodyJson = JSON.stringify(policy, null, 2);
+          const signed = await signPolicyBody(bodyJson, env);
+          return rawJsonResponse(bodyJson, 200, origin, env, {
+            'X-Shield-Signature': signed.signature,
+            'X-Shield-Key-Id': signed.keyId,
+          });
         }
 
         if (request.method === 'PUT') {
+          const denied = requireAdminRole(auth, origin, env);
+          if (denied) return denied;
+
           const body = await readJsonBody(request);
           const now = new Date().toISOString();
           const currentRow = await env.SHIELD_DB.prepare('SELECT policy_json FROM agent_policies WHERE org_id = ? LIMIT 1')
             .bind(targetOrgId)
             .first<{ policy_json: string }>();
-          const current = currentRow ? JSON.parse(currentRow.policy_json) : defaultAgentPolicy(targetOrgId, auth.org.name);
+          const current = currentRow
+            ? { ...defaultAgentPolicy(targetOrgId, auth.org.name), ...JSON.parse(currentRow.policy_json) }
+            : defaultAgentPolicy(targetOrgId, auth.org.name);
           const next = {
             ...current,
+            locked: typeof body.locked === 'boolean' ? body.locked : current.locked,
             allowlist: Array.isArray(body.allowlist) ? body.allowlist.map(String).slice(0, 200) : current.allowlist,
+            blockedPatterns:
+              body.blockedPatterns !== undefined ? normalizeCustomPatternList(body.blockedPatterns) : current.blockedPatterns,
+            deniedCommands: Array.isArray(body.deniedCommands)
+              ? body.deniedCommands.map((s) => String(s).trim()).filter(Boolean).slice(0, 100)
+              : current.deniedCommands,
             entropyThreshold:
               typeof body.entropyThreshold === 'number' && Number.isFinite(body.entropyThreshold)
                 ? Math.min(8, Math.max(1, body.entropyThreshold))
@@ -635,7 +982,8 @@ export default {
               body.maskStyle === 'hash' || body.maskStyle === 'asterisk' || body.maskStyle === 'token'
                 ? body.maskStyle
                 : current.maskStyle,
-            customPatterns: Array.isArray(body.customPatterns) ? body.customPatterns.slice(0, 50) : current.customPatterns,
+            customPatterns:
+              body.customPatterns !== undefined ? normalizeCustomPatternList(body.customPatterns) : current.customPatterns,
             enforceKernelSandbox:
               typeof body.enforceKernelSandbox === 'boolean' ? body.enforceKernelSandbox : current.enforceKernelSandbox,
             quarantineOnCanaryTrip:
@@ -649,7 +997,12 @@ export default {
             .bind(targetOrgId, JSON.stringify(next), next.policyVersion, now)
             .run();
           await env.SHIELD_KV.put(`policy:agentshield:${targetOrgId}`, JSON.stringify(next));
-          return jsonResponse(next, 200, origin, env);
+          const bodyJson = JSON.stringify(next, null, 2);
+          const signed = await signPolicyBody(bodyJson, env);
+          return rawJsonResponse(bodyJson, 200, origin, env, {
+            'X-Shield-Signature': signed.signature,
+            'X-Shield-Key-Id': signed.keyId,
+          });
         }
       }
 
@@ -803,6 +1156,8 @@ export default {
         }
 
         if (request.method === 'PUT') {
+          const denied = requireAdminRole(auth, origin, env);
+          if (denied) return denied;
           const body = await readJsonBody(request);
           const now = new Date().toISOString();
           const tier = ['STRICT', 'MODERATE', 'PERMISSIVE'].includes(String(body.safetyTier).toUpperCase())
@@ -907,6 +1262,8 @@ export default {
       if (approvalDecisionMatch && request.method === 'POST') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
         const approvalId = decodeURIComponent(approvalDecisionMatch[1]);
         const body = await readJsonBody(request);
         const decision = String(body.decision || '').toLowerCase();
@@ -978,6 +1335,8 @@ export default {
         }
 
         if (request.method === 'POST') {
+          const denied = requireAdminRole(auth, origin, env);
+          if (denied) return denied;
           const [agents, recentIncidents, recentApprovals] = await Promise.all([
             env.SHIELD_DB.prepare('SELECT * FROM agent_heartbeats WHERE org_id = ?').bind(auth.org.org_id).all(),
             env.SHIELD_DB.prepare('SELECT * FROM incidents WHERE org_id = ? ORDER BY created_at DESC LIMIT 200')

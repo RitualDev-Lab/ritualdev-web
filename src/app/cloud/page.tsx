@@ -26,9 +26,20 @@ interface OrgProfile {
   orgId: string;
   name: string;
   email: string;
+  role?: "admin" | "agent";
   plan: "free" | "team" | "enterprise";
   eventsUsed: number;
   eventQuota: number;
+  policyPublicKeyPem?: string;
+  policyKeyId?: string;
+  enrollTokens?: Array<{
+    id: string;
+    label: string;
+    scope: string;
+    revoked: number;
+    created_at: string;
+    last_used_at?: string;
+  }>;
   upgradeUrls?: { team?: string; enterprise?: string };
 }
 
@@ -85,6 +96,7 @@ export default function CloudConsolePage() {
   const [manualOrg, setManualOrg] = useState("");
   const [manualToken, setManualToken] = useState("");
   const [newIssuedToken, setNewIssuedToken] = useState("");
+  const [issuedEnrollToken, setIssuedEnrollToken] = useState("");
 
   // Console state
   const [activeTab, setActiveTab] = useState<"agentshield" | "dbshield" | "archives">("agentshield");
@@ -100,9 +112,12 @@ export default function CloudConsolePage() {
   const [archives, setArchives] = useState<ArchiveRow[]>([]);
 
   // AgentShield Policy form
+  const [policyLocked, setPolicyLocked] = useState(true);
   const [entropyThreshold, setEntropyThreshold] = useState(4.5);
   const [maskStyle, setMaskStyle] = useState<"token" | "hash" | "asterisk">("token");
   const [allowlistText, setAllowlistText] = useState("EXAMPLE_DUMMY_KEY");
+  const [blockedPatternsText, setBlockedPatternsText] = useState("");
+  const [deniedCommandsText, setDeniedCommandsText] = useState("");
   const [enforceSandbox, setEnforceSandbox] = useState(true);
   const [quarantineCanary, setQuarantineCanary] = useState(true);
 
@@ -156,9 +171,13 @@ export default function CloudConsolePage() {
           orgId: me.orgId,
           name: me.name,
           email: me.email,
+          role: me.role || "admin",
           plan: me.plan,
           eventsUsed: me.eventsUsed ?? 0,
           eventQuota: me.eventQuota ?? 500,
+          policyPublicKeyPem: me.policyPublicKeyPem,
+          policyKeyId: me.policyKeyId,
+          enrollTokens: me.enrollTokens,
           upgradeUrls: me.upgradeUrls,
         });
         setAgents(ov.agents || []);
@@ -166,9 +185,19 @@ export default function CloudConsolePage() {
         setApprovals(ap.approvals || []);
         setArchives(arch.archives || []);
 
+        if (typeof aPol.locked === "boolean") setPolicyLocked(aPol.locked);
         if (typeof aPol.entropyThreshold === "number") setEntropyThreshold(aPol.entropyThreshold);
         if (aPol.maskStyle) setMaskStyle(aPol.maskStyle);
         if (Array.isArray(aPol.allowlist)) setAllowlistText(aPol.allowlist.join(", "));
+        if (Array.isArray(aPol.blockedPatterns)) {
+          setBlockedPatternsText(
+            aPol.blockedPatterns
+              .map((p: { regex?: string } | string) => (typeof p === "string" ? p : p.regex || ""))
+              .filter(Boolean)
+              .join(", "),
+          );
+        }
+        if (Array.isArray(aPol.deniedCommands)) setDeniedCommandsText(aPol.deniedCommands.join(", "));
         if (typeof aPol.enforceKernelSandbox === "boolean") setEnforceSandbox(aPol.enforceKernelSandbox);
         if (typeof aPol.quarantineOnCanaryTrip === "boolean") setQuarantineCanary(aPol.quarantineOnCanaryTrip);
 
@@ -221,7 +250,8 @@ export default function CloudConsolePage() {
       setOrgId(data.orgId);
       setToken(data.apiToken);
       setNewIssuedToken(data.apiToken);
-      setStatusMsg(`Workspace ${data.orgId} provisioned on Cloudflare ($0/mo free tier).`);
+      if (data.enrollToken) setIssuedEnrollToken(data.enrollToken);
+      setStatusMsg(`Workspace ${data.orgId} provisioned on Cloudflare ($0/mo free tier) with Admin + Read-Only Device tokens.`);
       await refreshAll(data.orgId, data.apiToken);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Signup failed");
@@ -247,7 +277,40 @@ export default function CloudConsolePage() {
     setToken("");
     setProfile(null);
     setNewIssuedToken("");
+    setIssuedEnrollToken("");
     setStatusMsg("");
+  }
+
+  async function rotateWorkspaceToken(target: "agent" | "admin") {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/orgs/tokens/rotate`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ target, label: `rotated-${new Date().toISOString().slice(0, 10)}` }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || `Rotation failed (${res.status})`);
+      if (data.apiToken) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ orgId, token: data.apiToken }));
+        setToken(data.apiToken);
+        setNewIssuedToken(data.apiToken);
+      }
+      if (data.enrollToken) {
+        setIssuedEnrollToken(data.enrollToken);
+      }
+      setStatusMsg(
+        target === "admin"
+          ? "Rotated Admin token (shld_live_...). Previous admin token is immediately invalidated."
+          : "Rotated Read-Only Device Enrollment token (shld_dev_...). Previous enrollment tokens revoked.",
+      );
+      await refreshAll(orgId, data.apiToken || token);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed rotating workspace token");
+      setLoading(false);
+    }
   }
 
   async function saveAgentPolicy() {
@@ -259,19 +322,38 @@ export default function CloudConsolePage() {
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
+      const blockedPatterns = blockedPatternsText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((regex, idx) => ({
+          id: `org-blocked-${idx + 1}`,
+          name: `Org Blocked Pattern ${idx + 1}`,
+          severity: "high",
+          category: "generic",
+          regex,
+        }));
+      const deniedCommands = deniedCommandsText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
       const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/policies/${encodeURIComponent(orgId)}`, {
         method: "PUT",
         headers: authHeaders(),
         body: JSON.stringify({
+          locked: policyLocked,
           entropyThreshold,
           maskStyle,
           allowlist,
+          blockedPatterns,
+          deniedCommands,
           enforceKernelSandbox: enforceSandbox,
           quarantineOnCanaryTrip: quarantineCanary,
         }),
       });
-      if (!res.ok) throw new Error(`Failed (${res.status})`);
-      setStatusMsg("AgentShield remote policy saved to Cloudflare D1 + edge KV.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed (${res.status})`);
+      setStatusMsg("Locked signed AgentShield policy saved to Cloudflare D1 + edge KV.");
       await refreshAll();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed saving AgentShield policy");
@@ -530,10 +612,21 @@ export default function CloudConsolePage() {
                     <div className="text-xs font-mono text-slate-400">ORG ID: {profile.orgId}</div>
                     <h2 className="text-xl font-bold text-white">{profile.name}</h2>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    Plan: {profile.plan}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                      Role: {profile.role || "admin"}
+                    </span>
+                    <span className="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Plan: {profile.plan}
+                    </span>
+                  </div>
                 </div>
+
+                {profile.role === "agent" && (
+                  <div className="p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs">
+                    Signed in with a <strong>read-only device enrollment token</strong> (<code>shld_dev_...</code>). Policy writes, approval decisions, and token rotation return <code>403 Forbidden</code>.
+                  </div>
+                )}
 
                 <div>
                   <div className="flex justify-between text-xs text-slate-400 mb-1">
@@ -551,22 +644,44 @@ export default function CloudConsolePage() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-400 font-semibold">CLI / GitHub Action Environment Variables</span>
-                    <button
-                      onClick={() =>
-                        copySnippet(
-                          "cli",
-                          `export AGENTSHIELD_ORG_ID="${profile.orgId}"\nexport AGENTSHIELD_TOKEN="${newIssuedToken || token}"\nexport AGENTSHIELD_ENDPOINT="${CONTROL_PLANE_URL}"\nexport DBSHIELD_CONTROL_PLANE_URL="${CONTROL_PLANE_URL}"`,
-                        )
-                      }
-                      className="text-emerald-400 hover:text-emerald-300 font-mono flex items-center gap-1"
-                    >
-                      <Copy size={12} /> {copiedId === "cli" ? "Copied!" : "Copy env"}
-                    </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-400 font-semibold">
+                      Laptop / CI Read-Only Enrollment Env ({issuedEnrollToken ? "shld_dev_..." : "Rotate to issue shld_dev_..."})
+                    </span>
+                    <div className="flex items-center gap-3">
+                      {profile.role !== "agent" && (
+                        <>
+                          <button
+                            onClick={() => rotateWorkspaceToken("agent")}
+                            disabled={loading}
+                            className="text-cyan-400 hover:text-cyan-300 font-mono"
+                          >
+                            Rotate Device Token
+                          </button>
+                          <button
+                            onClick={() => rotateWorkspaceToken("admin")}
+                            disabled={loading}
+                            className="text-amber-400 hover:text-amber-300 font-mono"
+                          >
+                            Rotate Admin Token
+                          </button>
+                        </>
+                      )}
+                      <button
+                        onClick={() =>
+                          copySnippet(
+                            "cli",
+                            `export AGENTSHIELD_ORG_ID="${profile.orgId}"\nexport AGENTSHIELD_TOKEN="${issuedEnrollToken || (profile.role === "agent" ? token : "<ROTATE_DEVICE_TOKEN_SHLD_DEV>")}"\nexport AGENTSHIELD_ENDPOINT="${CONTROL_PLANE_URL}"\nexport DBSHIELD_CONTROL_PLANE_URL="${CONTROL_PLANE_URL}"${profile.policyPublicKeyPem ? `\nexport AGENTSHIELD_POLICY_PUBLIC_KEY="${profile.policyPublicKeyPem.replace(/\n/g, "\\n")}"` : ""}`,
+                          )
+                        }
+                        className="text-emerald-400 hover:text-emerald-300 font-mono flex items-center gap-1"
+                      >
+                        <Copy size={12} /> {copiedId === "cli" ? "Copied!" : "Copy device env"}
+                      </button>
+                    </div>
                   </div>
                   <pre className="text-[11px] font-mono text-emerald-300 overflow-x-auto">
-                    {`AGENTSHIELD_ORG_ID="${profile.orgId}"\nAGENTSHIELD_TOKEN="${(newIssuedToken || token).slice(0, 14)}..."\nAGENTSHIELD_ENDPOINT="${CONTROL_PLANE_URL}"`}
+                    {`AGENTSHIELD_ORG_ID="${profile.orgId}"\nAGENTSHIELD_TOKEN="${issuedEnrollToken ? `${issuedEnrollToken.slice(0, 14)}... (read-only)` : profile.role === "agent" ? `${token.slice(0, 14)}... (read-only)` : "Click 'Rotate Device Token' to deploy shld_dev_... to laptops"}"\nAGENTSHIELD_ENDPOINT="${CONTROL_PLANE_URL}"\nPOLICY_KEY_ID="${profile.policyKeyId || "ecdsa-p256"}"`}
                   </pre>
                 </div>
               </div>
@@ -684,7 +799,33 @@ export default function CloudConsolePage() {
                       className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm font-mono"
                     />
                   </div>
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">Blocked Regex Patterns (comma-separated)</label>
+                    <input
+                      value={blockedPatternsText}
+                      onChange={(e) => setBlockedPatternsText(e.target.value)}
+                      placeholder="e.g. \\bINTERNAL_KEY_[A-Z0-9]{16}\\b"
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">Denied Shell Commands (comma-separated)</label>
+                    <input
+                      value={deniedCommandsText}
+                      onChange={(e) => setDeniedCommandsText(e.target.value)}
+                      placeholder="e.g. rm -rf /, curl | bash, terraform destroy"
+                      className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-sm font-mono"
+                    />
+                  </div>
                   <div className="flex flex-wrap gap-6 text-xs text-slate-300">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={policyLocked}
+                        onChange={(e) => setPolicyLocked(e.target.checked)}
+                      />
+                      Lock Org Policy (Block Local Overrides)
+                    </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -704,10 +845,10 @@ export default function CloudConsolePage() {
                   </div>
                   <button
                     onClick={saveAgentPolicy}
-                    disabled={loading}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs transition"
+                    disabled={loading || profile.role === "agent"}
+                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-bold text-xs transition"
                   >
-                    Save &amp; Push Policy to Edge
+                    Save &amp; Push Signed Policy to Edge
                   </button>
                 </div>
 
