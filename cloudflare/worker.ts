@@ -362,6 +362,26 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
       created_at TEXT NOT NULL,
       last_used_at TEXT
     )`,
+    `CREATE TABLE IF NOT EXISTS ctxguard_telemetry (
+      id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      sso_subject TEXT NOT NULL,
+      scim_external_id TEXT,
+      team TEXT NOT NULL,
+      workspace TEXT NOT NULL,
+      total_events INTEGER NOT NULL DEFAULT 0,
+      raw_tokens INTEGER NOT NULL DEFAULT 0,
+      kept_tokens INTEGER NOT NULL DEFAULT 0,
+      saved_tokens INTEGER NOT NULL DEFAULT 0,
+      usd_saved REAL NOT NULL DEFAULT 0,
+      redactions INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS ctxguard_policies (
+      org_id TEXT PRIMARY KEY,
+      policy_toml TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
   ];
   for (const sql of statements) {
     await db.prepare(sql).run();
@@ -436,6 +456,22 @@ function defaultAgentPolicy(orgId: string, name?: string) {
     quarantineOnCanaryTrip: true,
     updatedAt: new Date().toISOString(),
   };
+}
+
+function defaultCtxGuardToml(): string {
+  return [
+    'redact_secrets = true',
+    'enforce_sandbox = true',
+    'cow_enabled = true',
+    'sandbox_allow_network = false',
+    'default_max_tokens = 2000',
+    'allow_external_paths = false',
+    'enforce_db_policy = true',
+    'max_result_rows = 500',
+    'shared_vault_enabled = true',
+    'prefix_alignment = true',
+    'adaptive_budget = true',
+  ].join('\n');
 }
 
 function defaultDbShieldPolicy(orgId: string) {
@@ -618,6 +654,8 @@ export default {
               agentPolicy: 'GET|PUT /api/v1/policies/:orgId',
               heartbeat: 'POST /api/v1/telemetry/heartbeat',
               incident: 'POST /api/v1/telemetry/incident',
+              ctxguardIngest: 'POST /api/v1/telemetry/ingest',
+              ctxguardPolicy: 'GET|PUT /api/v1/ctxguard/policies/:orgId',
               overview: 'GET /api/v1/overview',
               incidents: 'GET /api/v1/incidents',
               dbshieldPolicy: 'GET|PUT /api/v1/dbshield/policies/:orgId',
@@ -1069,11 +1107,130 @@ export default {
         return jsonResponse({ success: true, id, r2Key, timestamp: now }, 201, origin, env);
       }
 
+      // 7b. ctxguard Team Telemetry Ingest (+ Org ctxguard.toml Policy Delivery)
+      if (pathname === '/api/v1/telemetry/ingest' && request.method === 'POST') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const quota = await checkAndIncrementQuota(auth.org, env);
+        if (!quota.allowed) {
+          return jsonResponse({ success: false, error: 'Monthly free-tier event quota reached', upgradeUrls: quota.upgradeUrls }, 402, origin, env);
+        }
+
+        const body = await readJsonBody(request);
+        const id = `ctx_${Date.now()}_${randomHex(4)}`;
+        const now = new Date().toISOString();
+        const identity = (body.identity || {}) as Record<string, unknown>;
+        const summary = (body.summary || {}) as Record<string, unknown>;
+        const ssoSubject = String(identity.sso_subject || 'dev@local').slice(0, 140);
+        const scimId = String(identity.scim_external_id || '').slice(0, 140);
+        const team = String(identity.team || 'engineering').slice(0, 80);
+        const workspace = String(body.workspace || 'default').slice(0, 120);
+        const totalEvents = Number(summary.total_events || 0);
+        const rawTokens = Number(summary.total_raw_tokens || 0);
+        const keptTokens = Number(summary.total_kept_tokens || 0);
+        const savedTokens = Number(summary.total_saved_tokens || Math.max(0, rawTokens - keptTokens));
+        const usdSaved = Number(summary.estimated_usd_saved || 0);
+        const redactions = Number(summary.total_redactions || 0);
+
+        await env.SHIELD_DB.prepare(
+          `INSERT INTO ctxguard_telemetry
+           (id, org_id, sso_subject, scim_external_id, team, workspace, total_events, raw_tokens, kept_tokens, saved_tokens, usd_saved, redactions, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+          .bind(
+            id,
+            auth.org.org_id,
+            ssoSubject,
+            scimId,
+            team,
+            workspace,
+            totalEvents,
+            rawTokens,
+            keptTokens,
+            savedTokens,
+            usdSaved,
+            redactions,
+            now,
+          )
+          .run();
+
+        let policyToml = await env.SHIELD_KV.get(`policy:ctxguard:${auth.org.org_id}`, 'text');
+        if (!policyToml) {
+          const row = await env.SHIELD_DB.prepare('SELECT policy_toml FROM ctxguard_policies WHERE org_id = ? LIMIT 1')
+            .bind(auth.org.org_id)
+            .first<{ policy_toml: string }>();
+          policyToml = row?.policy_toml || defaultCtxGuardToml();
+        }
+
+        return jsonResponse(
+          {
+            accepted: true,
+            success: true,
+            id,
+            orgId: auth.org.org_id,
+            org: auth.org.org_id,
+            team,
+            sso_subject: ssoSubject,
+            policy_toml: policyToml,
+            policy_url: `https://shield.ritualdev.in/api/v1/ctxguard/policies/${encodeURIComponent(auth.org.org_id)}`,
+            timestamp: now,
+          },
+          202,
+          origin,
+          env,
+        );
+      }
+
+      // 7c. ctxguard Org Policy TOML Sync
+      const ctxPolicyMatch = pathname.match(/^\/api\/v1\/ctxguard\/policies\/([^/]+)$/);
+      if (ctxPolicyMatch) {
+        const targetOrgId = decodeURIComponent(ctxPolicyMatch[1]);
+        const auth = await authenticateOrg(request, env, targetOrgId);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+
+        if (request.method === 'GET') {
+          let policyToml = await env.SHIELD_KV.get(`policy:ctxguard:${targetOrgId}`, 'text');
+          let updatedAt = auth.org.updated_at;
+          if (!policyToml) {
+            const row = await env.SHIELD_DB.prepare('SELECT policy_toml, updated_at FROM ctxguard_policies WHERE org_id = ? LIMIT 1')
+              .bind(targetOrgId)
+              .first<{ policy_toml: string; updated_at: string }>();
+            policyToml = row?.policy_toml || defaultCtxGuardToml();
+            if (row?.updated_at) updatedAt = row.updated_at;
+          }
+          if (url.searchParams.get('format') === 'toml') {
+            return new Response(policyToml, {
+              status: 200,
+              headers: { 'Content-Type': 'application/toml; charset=utf-8', ...SECURITY_HEADERS, ...corsHeaders(origin, env) },
+            });
+          }
+          return jsonResponse({ success: true, orgId: targetOrgId, policy_toml: policyToml, updatedAt }, 200, origin, env);
+        }
+
+        if (request.method === 'PUT') {
+          const denied = requireAdminRole(auth, origin, env);
+          if (denied) return denied;
+          const body = await readJsonBody(request);
+          const policyToml = String(body.policy_toml || body.policyToml || '').trim();
+          if (!policyToml || policyToml.length > 64 * 1024) {
+            return jsonResponse({ success: false, error: 'Valid non-empty policy_toml is required' }, 400, origin, env);
+          }
+          const now = new Date().toISOString();
+          await env.SHIELD_DB.prepare(
+            'INSERT OR REPLACE INTO ctxguard_policies (org_id, policy_toml, updated_at) VALUES (?, ?, ?)',
+          )
+            .bind(targetOrgId, policyToml, now)
+            .run();
+          await env.SHIELD_KV.put(`policy:ctxguard:${targetOrgId}`, policyToml);
+          return jsonResponse({ success: true, orgId: targetOrgId, policy_toml: policyToml, updatedAt: now }, 200, origin, env);
+        }
+      }
+
       // 8. Fleet Overview & Incidents List
       if (pathname === '/api/v1/overview' && request.method === 'GET') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const [agents, incidentsCount, pendingApprovals, archivesCount] = await Promise.all([
+        const [agents, incidentsCount, pendingApprovals, archivesCount, ctxSummary] = await Promise.all([
           env.SHIELD_DB.prepare('SELECT * FROM agent_heartbeats WHERE org_id = ? ORDER BY last_seen_at DESC LIMIT 50')
             .bind(auth.org.org_id)
             .all(),
@@ -1086,6 +1243,11 @@ export default {
           env.SHIELD_DB.prepare('SELECT COUNT(*) as cnt FROM r2_archives WHERE org_id = ?')
             .bind(auth.org.org_id)
             .first<{ cnt: number }>(),
+          env.SHIELD_DB.prepare(
+            'SELECT COUNT(*) as cnt, COALESCE(SUM(saved_tokens), 0) as saved_tokens, COALESCE(SUM(usd_saved), 0) as usd_saved FROM ctxguard_telemetry WHERE org_id = ?',
+          )
+            .bind(auth.org.org_id)
+            .first<{ cnt: number; saved_tokens: number; usd_saved: number }>(),
         ]);
 
         return jsonResponse(
@@ -1101,6 +1263,9 @@ export default {
               incidents: incidentsCount?.cnt || 0,
               pendingApprovals: pendingApprovals?.cnt || 0,
               r2Archives: archivesCount?.cnt || 0,
+              ctxguardSyncs: ctxSummary?.cnt || 0,
+              ctxguardSavedTokens: ctxSummary?.saved_tokens || 0,
+              ctxguardUsdSaved: Number(ctxSummary?.usd_saved || 0),
             },
           },
           200,
