@@ -22,6 +22,15 @@ import {
 const CONTROL_PLANE_URL = "https://shield.ritualdev.in";
 const STORAGE_KEY = "ritualdev_shield_cp_creds";
 
+interface BreakGlassState {
+  active: boolean;
+  durationHours?: number;
+  activatedBy?: string;
+  reason?: string;
+  activatedAt?: string;
+  expiresAt?: string;
+}
+
 interface OrgProfile {
   orgId: string;
   name: string;
@@ -32,6 +41,7 @@ interface OrgProfile {
   eventQuota: number;
   policyPublicKeyPem?: string;
   policyKeyId?: string;
+  breakGlass?: BreakGlassState;
   enrollTokens?: Array<{
     id: string;
     label: string;
@@ -150,6 +160,18 @@ export default function CloudConsolePage() {
   const [siemEnabled, setSiemEnabled] = useState(true);
   const [siemHasToken, setSiemHasToken] = useState(false);
 
+  // Break-Glass & Slack/Teams Alert Channels (Phase 4)
+  const [breakGlass, setBreakGlass] = useState<BreakGlassState>({ active: false });
+  const [bgDuration, setBgDuration] = useState<1 | 4 | 24>(1);
+  const [bgReason, setBgReason] = useState("False-positive unblock during deployment");
+  const [alertProvider, setAlertProvider] = useState<"slack" | "discord" | "teams" | "webhook">("slack");
+  const [alertWebhookUrl, setAlertWebhookUrl] = useState("");
+  const [alertChannelLabel, setAlertChannelLabel] = useState("#sec-ops");
+  const [alertNotifyP1, setAlertNotifyP1] = useState(true);
+  const [alertNotifyApprovals, setAlertNotifyApprovals] = useState(true);
+  const [alertEnabled, setAlertEnabled] = useState(true);
+  const [highlightApprovalId, setHighlightApprovalId] = useState("");
+
   const authHeaders = useCallback(
     (o = orgId, t = token): Record<string, string> => ({
       Authorization: `Bearer ${t}`,
@@ -167,7 +189,7 @@ export default function CloudConsolePage() {
       setErrorMsg("");
       try {
         const hdrs = authHeaders(o, t);
-        const [meRes, ovRes, incRes, apRes, aPolRes, dbPolRes, archRes, siemRes] = await Promise.all([
+        const [meRes, ovRes, incRes, apRes, aPolRes, dbPolRes, archRes, siemRes, alertRes] = await Promise.all([
           fetch(`${CONTROL_PLANE_URL}/api/v1/orgs/me`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/overview`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/incidents`, { headers: hdrs }),
@@ -176,6 +198,7 @@ export default function CloudConsolePage() {
           fetch(`${CONTROL_PLANE_URL}/api/v1/dbshield/policies/${encodeURIComponent(o)}`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/compliance/archives`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/siem`, { headers: hdrs }).catch(() => null),
+          fetch(`${CONTROL_PLANE_URL}/api/v1/alerts/channels`, { headers: hdrs }).catch(() => null),
         ]);
 
         if (!meRes.ok) {
@@ -201,9 +224,11 @@ export default function CloudConsolePage() {
           eventQuota: me.eventQuota ?? 500,
           policyPublicKeyPem: me.policyPublicKeyPem,
           policyKeyId: me.policyKeyId,
+          breakGlass: me.breakGlass,
           enrollTokens: me.enrollTokens,
           upgradeUrls: me.upgradeUrls,
         });
+        setBreakGlass(me.breakGlass || ov.breakGlass || { active: false });
         setAgents(ov.agents || []);
         setIncidents(inc.incidents || []);
         setApprovals(ap.approvals || []);
@@ -239,6 +264,17 @@ export default function CloudConsolePage() {
             setSiemHasToken(Boolean(siemData.config.hasToken));
           }
         }
+        if (alertRes?.ok) {
+          const alertData = await alertRes.json().catch(() => null);
+          if (alertData?.channel) {
+            setAlertProvider(alertData.channel.provider || "slack");
+            setAlertWebhookUrl(alertData.channel.webhookUrl || "");
+            setAlertChannelLabel(alertData.channel.channelLabel || "#sec-ops");
+            setAlertNotifyP1(Boolean(alertData.channel.notifyP1));
+            setAlertNotifyApprovals(Boolean(alertData.channel.notifyApprovals));
+            setAlertEnabled(Boolean(alertData.channel.enabled));
+          }
+        }
 
         setConnected(true);
       } catch (err: unknown) {
@@ -253,10 +289,23 @@ export default function CloudConsolePage() {
 
   useEffect(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const qTab = params.get("tab");
+      const qOrg = params.get("orgId");
+      const qApproval = params.get("approval");
+      if (qTab === "agentshield" || qTab === "dbshield" || qTab === "archives") {
+        setActiveTab(qTab);
+      }
+      if (qApproval) {
+        setHighlightApprovalId(qApproval);
+        if (!qTab) setActiveTab("dbshield");
+      }
+      if (qOrg) setManualOrg(qOrg);
+
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.orgId && parsed.token) {
+        if (parsed.orgId && parsed.token && (!qOrg || parsed.orgId === qOrg)) {
           setOrgId(parsed.orgId);
           setToken(parsed.token);
           refreshAll(parsed.orgId, parsed.token);
@@ -532,6 +581,81 @@ export default function CloudConsolePage() {
       await refreshAll();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed saving SIEM config");
+      setLoading(false);
+    }
+  }
+
+  async function toggleBreakGlass(enable: boolean) {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/break-glass`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          enabled: enable,
+          durationHours: bgDuration,
+          reason: bgReason.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Break-Glass update failed (${res.status})`);
+      setBreakGlass(data.breakGlass || { active: enable });
+      setStatusMsg(
+        enable
+          ? `Emergency Break-Glass Audit-Only Mode ENABLED for ${bgDuration}h (ledger seq #${data.auditSeq}). Connected laptops switch to log-and-alert on next sync.`
+          : `Blocking enforcement RESTORED (ledger seq #${data.auditSeq}).`,
+      );
+      await refreshAll();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed updating Break-Glass override");
+      setLoading(false);
+    }
+  }
+
+  async function saveAlertChannel() {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/alerts/channels`, {
+        method: "PUT",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          provider: alertProvider,
+          webhookUrl: alertWebhookUrl.trim(),
+          channelLabel: alertChannelLabel.trim(),
+          notifyP1: alertNotifyP1,
+          notifyApprovals: alertNotifyApprovals,
+          enabled: alertEnabled,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed saving alert channel (${res.status})`);
+      setStatusMsg(`Saved ${alertProvider.toUpperCase()} alert & SQL approval channel.`);
+      await refreshAll();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed saving alert channel");
+      setLoading(false);
+    }
+  }
+
+  async function sendTestAlertPage() {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/alerts/test`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.delivered) throw new Error(data.error || "Webhook did not accept test payload (HTTP non-2xx)");
+      setStatusMsg(`Test P1 & SQL Approval page delivered to ${alertProvider.toUpperCase()}.`);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Alert webhook test failed");
+    } finally {
       setLoading(false);
     }
   }
@@ -836,6 +960,76 @@ export default function CloudConsolePage() {
               </div>
             </div>
 
+            {/* Emergency Break-Glass Control Bar */}
+            <div
+              className={`p-5 rounded-2xl border space-y-3 ${
+                breakGlass.active
+                  ? "bg-amber-950/40 border-amber-500/60"
+                  : "bg-slate-900/70 border-slate-800"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-bold text-white">
+                    <AlertTriangle size={17} className={breakGlass.active ? "text-amber-400" : "text-slate-400"} />
+                    <span>
+                      Break-Glass Audit-Only Override{" "}
+                      {breakGlass.active ? (
+                        <span className="ml-2 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-xs">
+                          ACTIVE · expires {breakGlass.expiresAt ? new Date(breakGlass.expiresAt).toLocaleString() : "soon"}
+                        </span>
+                      ) : (
+                        <span className="ml-2 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-xs">
+                          ENFORCING BLOCKS
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">
+                    {breakGlass.active
+                      ? `Activated by ${breakGlass.activatedBy || "admin"}: AgentShield & DBShield clients log & alert without blocking laptops until expiration.`
+                      : "Temporarily switch all enrolled AgentShield & DBShield clients to log-and-alert mode (recorded in the immutable audit ledger)."}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!breakGlass.active ? (
+                    <>
+                      <select
+                        value={bgDuration}
+                        onChange={(e) => setBgDuration(Number(e.target.value) as 1 | 4 | 24)}
+                        className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                      >
+                        <option value={1}>1h window</option>
+                        <option value={4}>4h window</option>
+                        <option value={24}>24h window</option>
+                      </select>
+                      <input
+                        value={bgReason}
+                        onChange={(e) => setBgReason(e.target.value)}
+                        placeholder="Incident / false-positive ticket..."
+                        className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs w-56"
+                      />
+                      <button
+                        onClick={() => toggleBreakGlass(true)}
+                        disabled={loading || profile.role === "agent"}
+                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold text-xs transition"
+                      >
+                        Enable Audit-Only Break-Glass
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => toggleBreakGlass(false)}
+                      disabled={loading || profile.role === "agent"}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-bold text-xs transition"
+                    >
+                      Restore Blocking Enforcement
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {/* Tabs */}
             <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
               <button
@@ -1051,7 +1245,12 @@ export default function CloudConsolePage() {
                   ) : (
                     <div className="space-y-3">
                       {approvals.map((ap) => (
-                        <div key={ap.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+                        <div
+                          key={ap.id}
+                          className={`p-3.5 rounded-xl bg-slate-950 border space-y-2 text-xs ${
+                            highlightApprovalId === ap.id ? "border-amber-400 ring-1 ring-amber-400/50" : "border-slate-800"
+                          }`}
+                        >
                           <div className="flex items-center justify-between">
                             <span className="font-mono text-slate-300">
                               {ap.database_name} · {ap.requested_by}
@@ -1212,6 +1411,68 @@ export default function CloudConsolePage() {
                       >
                         Save SIEM Destination
                       </button>
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-800 space-y-3">
+                      <h4 className="text-sm font-bold text-white">Slack / Discord / Teams P1 &amp; SQL Paging</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select
+                          value={alertProvider}
+                          onChange={(e) => setAlertProvider(e.target.value as "slack" | "discord" | "teams" | "webhook")}
+                          className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                        >
+                          <option value="slack">Slack Incoming Webhook</option>
+                          <option value="teams">Microsoft Teams Webhook</option>
+                          <option value="discord">Discord Webhook</option>
+                          <option value="webhook">Generic HTTPS Webhook</option>
+                        </select>
+                        <input
+                          value={alertChannelLabel}
+                          onChange={(e) => setAlertChannelLabel(e.target.value)}
+                          placeholder="#sec-ops or Slack Connect"
+                          className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                        />
+                      </div>
+                      <input
+                        value={alertWebhookUrl}
+                        onChange={(e) => setAlertWebhookUrl(e.target.value)}
+                        placeholder="https://hooks.slack.com/services/T00/B00/XXX"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                      />
+                      <div className="flex flex-wrap gap-4 text-xs text-slate-300">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={alertNotifyP1} onChange={(e) => setAlertNotifyP1(e.target.checked)} />
+                          Page on P1 Blocks &amp; Break-Glass
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={alertNotifyApprovals}
+                            onChange={(e) => setAlertNotifyApprovals(e.target.checked)}
+                          />
+                          Notify SQL Approvals (with direct /cloud link)
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={alertEnabled} onChange={(e) => setAlertEnabled(e.target.checked)} />
+                          Enabled
+                        </label>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={saveAlertChannel}
+                          disabled={loading || profile.role === "agent"}
+                          className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-black font-bold text-xs"
+                        >
+                          Save Paging Channel
+                        </button>
+                        <button
+                          onClick={sendTestAlertPage}
+                          disabled={loading || profile.role === "agent"}
+                          className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white border border-slate-700 font-bold text-xs"
+                        >
+                          Send Test Page
+                        </button>
+                      </div>
                     </div>
                   </div>
 

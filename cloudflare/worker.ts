@@ -45,6 +45,8 @@ export interface Env {
   FREE_PLAN_EVENT_QUOTA?: string;
   TEAM_PLAN_EVENT_QUOTA?: string;
   ENTERPRISE_PLAN_EVENT_QUOTA?: string;
+  ONCALL_ALERT_WEBHOOK_URL?: string;
+  SUPPORT_FORWARD_EMAIL?: string;
 }
 
 const encoder = new TextEncoder();
@@ -324,11 +326,11 @@ async function computeChainEntryHash(prevHash: string, fields: ChainedAuditField
   return sha256Hex(`${prevHash}|${canonicalJson(fields)}`);
 }
 
-function validateSiemEndpointUrl(rawUrl: string): { valid: boolean; reason?: string } {
+function validateHttpsEndpointUrl(rawUrl: string, label = 'Endpoint URL'): { valid: boolean; reason?: string } {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== 'https:') {
-      return { valid: false, reason: 'SIEM endpointUrl must use https://' };
+      return { valid: false, reason: `${label} must use https://` };
     }
     const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
     if (
@@ -341,11 +343,174 @@ function validateSiemEndpointUrl(rawUrl: string): { valid: boolean; reason?: str
       host === 'metadata.google.internal' ||
       host === 'metadata.goog'
     ) {
-      return { valid: false, reason: 'SIEM endpointUrl cannot target loopback or cloud metadata hosts' };
+      return { valid: false, reason: `${label} cannot target loopback or cloud metadata hosts` };
     }
     return { valid: true };
   } catch {
-    return { valid: false, reason: 'Invalid SIEM endpointUrl' };
+    return { valid: false, reason: `Invalid ${label}` };
+  }
+}
+
+interface BreakGlassState {
+  active: boolean;
+  durationHours: number;
+  activatedBy?: string;
+  reason?: string;
+  activatedAt?: string;
+  expiresAt?: string;
+}
+
+async function getActiveBreakGlass(env: Env, orgId: string): Promise<BreakGlassState> {
+  try {
+    const kvRaw = await env.SHIELD_KV.get(`breakglass:${orgId}`, 'text');
+    let rec: Record<string, unknown> | null = kvRaw ? (JSON.parse(kvRaw) as Record<string, unknown>) : null;
+    if (!rec) {
+      rec = await env.SHIELD_DB.prepare(
+        'SELECT enabled, duration_hours, activated_by, reason, activated_at, expires_at FROM break_glass_overrides WHERE org_id = ? LIMIT 1',
+      )
+        .bind(orgId)
+        .first<Record<string, unknown>>();
+    }
+    if (!rec) return { active: false, durationHours: 0 };
+    const enabled = Boolean(rec.enabled ?? rec.active);
+    const expiresAt = rec.expires_at ? String(rec.expires_at) : rec.expiresAt ? String(rec.expiresAt) : undefined;
+    if (!enabled || (expiresAt && Date.now() > Date.parse(expiresAt))) {
+      return { active: false, durationHours: 0 };
+    }
+    return {
+      active: true,
+      durationHours: Number(rec.duration_hours ?? rec.durationHours ?? 1) || 1,
+      activatedBy: rec.activated_by ? String(rec.activated_by) : rec.activatedBy ? String(rec.activatedBy) : undefined,
+      reason: rec.reason ? String(rec.reason) : undefined,
+      activatedAt: rec.activated_at ? String(rec.activated_at) : rec.activatedAt ? String(rec.activatedAt) : undefined,
+      expiresAt,
+    };
+  } catch {
+    return { active: false, durationHours: 0 };
+  }
+}
+
+async function notifyOrgAlertChannels(
+  env: Env,
+  orgId: string,
+  event: {
+    kind: 'p1' | 'approval' | 'break_glass' | 'test';
+    title: string;
+    summary: string;
+    severity?: string;
+    actor?: string;
+    actionUrl?: string;
+    extraFields?: Array<{ name: string; value: string }>;
+  },
+): Promise<boolean> {
+  try {
+    const cfg = await env.SHIELD_DB.prepare(
+      'SELECT provider, webhook_url, channel_label, notify_p1, notify_approvals, enabled FROM org_alert_channels WHERE org_id = ? LIMIT 1',
+    )
+      .bind(orgId)
+      .first<{
+        provider: string;
+        webhook_url: string;
+        channel_label: string | null;
+        notify_p1: number;
+        notify_approvals: number;
+        enabled: number;
+      }>();
+
+    if (!cfg || !cfg.enabled || !cfg.webhook_url) return false;
+    if (event.kind === 'p1' && !cfg.notify_p1) return false;
+    if (event.kind === 'approval' && !cfg.notify_approvals) return false;
+
+    const urlCheck = validateHttpsEndpointUrl(cfg.webhook_url, 'Alert webhook URL');
+    if (!urlCheck.valid) return false;
+
+    const provider = String(cfg.provider || 'slack').toLowerCase();
+    const consoleUrl = event.actionUrl || `https://ritualdev.in/cloud/?orgId=${encodeURIComponent(orgId)}`;
+    let payload: Record<string, unknown>;
+
+    if (provider === 'slack') {
+      payload = {
+        text: `${event.title} — ${event.summary}`,
+        blocks: [
+          {
+            type: 'header',
+            text: { type: 'plain_text', text: event.title.slice(0, 140), emoji: true },
+          },
+          {
+            type: 'section',
+            text: {
+              type: 'mrkdwn',
+              text: `${event.summary}\n*Actor:* \`${event.actor || 'system'}\`  |  *Severity:* \`${(event.severity || 'high').toUpperCase()}\``,
+            },
+          },
+          {
+            type: 'actions',
+            elements: [
+              {
+                type: 'button',
+                text: { type: 'plain_text', text: event.kind === 'approval' ? 'Approve / Reject in Cloud Console' : 'Inspect in Cloud Console' },
+                url: consoleUrl,
+              },
+            ],
+          },
+        ],
+      };
+    } else if (provider === 'teams') {
+      payload = {
+        '@type': 'MessageCard',
+        '@context': 'https://schema.org/extensions',
+        themeColor: event.kind === 'break_glass' ? 'F59E0B' : event.kind === 'p1' ? 'EF4444' : '10B981',
+        summary: event.title,
+        title: event.title,
+        sections: [
+          {
+            activityTitle: `Org: ${orgId}`,
+            facts: [
+              { name: 'Summary', value: event.summary },
+              { name: 'Severity', value: (event.severity || 'high').toUpperCase() },
+              { name: 'Actor', value: event.actor || 'system' },
+              ...(event.extraFields || []),
+            ],
+          },
+        ],
+        potentialAction: [
+          {
+            '@type': 'OpenUri',
+            name: event.kind === 'approval' ? 'Review & Approve/Reject' : 'Open Cloud Console',
+            targets: [{ os: 'default', uri: consoleUrl }],
+          },
+        ],
+      };
+    } else if (provider === 'discord') {
+      payload = {
+        content: `**${event.title}**`,
+        embeds: [
+          {
+            title: event.title,
+            description: event.summary,
+            url: consoleUrl,
+            color: event.kind === 'break_glass' ? 16098851 : event.kind === 'p1' ? 15680580 : 1096065,
+            fields: [
+              { name: 'Org', value: orgId, inline: true },
+              { name: 'Severity', value: (event.severity || 'high').toUpperCase(), inline: true },
+              { name: 'Console Link', value: consoleUrl, inline: false },
+            ],
+          },
+        ],
+      };
+    } else {
+      payload = { ...event, orgId, actionUrl: consoleUrl, timestamp: new Date().toISOString() };
+    }
+
+    const res = await fetch(cfg.webhook_url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(2500),
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 
@@ -507,6 +672,16 @@ async function appendChainedAuditRecord(
     .run();
 
   const siemForwarded = await forwardToOrgSiem(env, input.orgId, fullRecord);
+  if (input.severity.toLowerCase() === 'critical' || input.severity.toLowerCase() === 'p1') {
+    await notifyOrgAlertChannels(env, input.orgId, {
+      kind: 'p1',
+      title: `🚨 [P1 ${input.product.toUpperCase()}] ${input.ruleId}`,
+      summary: input.summary,
+      severity: input.severity,
+      actor: `${input.actorEmail} (${input.hostname})`,
+      actionUrl: `https://ritualdev.in/cloud/?orgId=${encodeURIComponent(input.orgId)}&tab=archives`,
+    });
+  }
   return { seq, prevHash, entryHash, siemForwarded };
 }
 
@@ -642,6 +817,34 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
       org_id TEXT PRIMARY KEY,
       policy_toml TEXT NOT NULL,
       updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS break_glass_overrides (
+      org_id TEXT PRIMARY KEY,
+      enabled INTEGER NOT NULL DEFAULT 0,
+      duration_hours INTEGER NOT NULL DEFAULT 1,
+      activated_by TEXT,
+      reason TEXT,
+      activated_at TEXT,
+      expires_at TEXT,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS org_alert_channels (
+      org_id TEXT PRIMARY KEY,
+      provider TEXT NOT NULL DEFAULT 'slack',
+      webhook_url TEXT NOT NULL,
+      channel_label TEXT,
+      notify_p1 INTEGER NOT NULL DEFAULT 1,
+      notify_approvals INTEGER NOT NULL DEFAULT 1,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS support_tickets (
+      id TEXT PRIMARY KEY,
+      from_email TEXT NOT NULL,
+      to_email TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      severity TEXT NOT NULL,
+      created_at TEXT NOT NULL
     )`,
   ];
   for (const sql of statements) {
@@ -941,6 +1144,8 @@ export default {
               complianceExport: 'GET /api/v1/compliance/export?format=csv|jsonl',
               complianceVerify: 'POST /api/v1/compliance/verify',
               siem: 'GET|PUT /api/v1/siem',
+              breakGlass: 'GET|POST /api/v1/break-glass',
+              alertChannels: 'GET|PUT /api/v1/alerts/channels',
               dodoWebhook: 'POST /api/v1/webhooks/dodo',
             },
           },
@@ -1135,7 +1340,7 @@ export default {
       if (pathname === '/api/v1/orgs/me' && request.method === 'GET') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const [archivesRes, tokensRes, signingKeys] = await Promise.all([
+        const [archivesRes, tokensRes, signingKeys, breakGlass] = await Promise.all([
           env.SHIELD_DB.prepare(
             'SELECT archive_key, product, record_count, size_bytes, created_at FROM r2_archives WHERE org_id = ? ORDER BY created_at DESC LIMIT 20',
           )
@@ -1149,6 +1354,7 @@ export default {
                 .all()
             : Promise.resolve({ results: [] }),
           getOrCreatePolicySigningKeys(env),
+          getActiveBreakGlass(env, auth.org.org_id),
         ]);
         return jsonResponse(
           {
@@ -1162,6 +1368,7 @@ export default {
             eventQuota: auth.org.event_quota,
             policyPublicKeyPem: signingKeys.publicKeyPem,
             policyKeyId: signingKeys.keyId,
+            breakGlass,
             enrollTokens: auth.role === 'admin' ? tokensRes.results || [] : undefined,
             upgradeUrls: auth.role === 'admin' ? upgradeLinksForOrg(auth.org.org_id, auth.org.email) : undefined,
             archives: archivesRes.results || [],
@@ -1249,7 +1456,10 @@ export default {
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
 
         if (request.method === 'GET') {
-          const cached = await env.SHIELD_KV.get(`policy:agentshield:${targetOrgId}`, 'text');
+          const [cached, breakGlass] = await Promise.all([
+            env.SHIELD_KV.get(`policy:agentshield:${targetOrgId}`, 'text'),
+            getActiveBreakGlass(env, targetOrgId),
+          ]);
           let policy: Record<string, unknown>;
           if (cached) {
             policy = { ...defaultAgentPolicy(targetOrgId, auth.org.name), ...JSON.parse(cached) };
@@ -1261,6 +1471,12 @@ export default {
               ? { ...defaultAgentPolicy(targetOrgId, auth.org.name), ...JSON.parse(row.policy_json) }
               : defaultAgentPolicy(targetOrgId, auth.org.name);
           }
+          policy = {
+            ...policy,
+            auditOnly: breakGlass.active,
+            enforcementMode: breakGlass.active ? 'audit-only' : 'enforce',
+            breakGlass,
+          };
           const bodyJson = JSON.stringify(policy, null, 2);
           const signed = await signPolicyBody(bodyJson, env);
           return rawJsonResponse(bodyJson, 200, origin, env, {
@@ -1536,7 +1752,7 @@ export default {
       if (pathname === '/api/v1/overview' && request.method === 'GET') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const [agents, incidentsCount, pendingApprovals, archivesCount, ctxSummary] = await Promise.all([
+        const [agents, incidentsCount, pendingApprovals, archivesCount, ctxSummary, breakGlass] = await Promise.all([
           env.SHIELD_DB.prepare('SELECT * FROM agent_heartbeats WHERE org_id = ? ORDER BY last_seen_at DESC LIMIT 50')
             .bind(auth.org.org_id)
             .all(),
@@ -1554,6 +1770,7 @@ export default {
           )
             .bind(auth.org.org_id)
             .first<{ cnt: number; saved_tokens: number; usd_saved: number }>(),
+          getActiveBreakGlass(env, auth.org.org_id),
         ]);
 
         return jsonResponse(
@@ -1563,6 +1780,7 @@ export default {
             plan: auth.org.plan,
             eventsUsed: auth.org.events_used,
             eventQuota: auth.org.event_quota,
+            breakGlass,
             agents: agents.results || [],
             totals: {
               activeAgents: (agents.results || []).length,
@@ -1604,21 +1822,35 @@ export default {
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
 
         if (request.method === 'GET') {
-          const cached = await env.SHIELD_KV.get(`policy:dbshield:${targetOrgId}`, 'text');
-          if (cached) return jsonResponse(JSON.parse(cached), 200, origin, env);
-          const row = await env.SHIELD_DB.prepare('SELECT * FROM dbshield_policies WHERE org_id = ? LIMIT 1')
-            .bind(targetOrgId)
-            .first<Record<string, any>>();
-          if (!row) return jsonResponse(defaultDbShieldPolicy(targetOrgId), 200, origin, env);
+          const [cached, breakGlass] = await Promise.all([
+            env.SHIELD_KV.get(`policy:dbshield:${targetOrgId}`, 'text'),
+            getActiveBreakGlass(env, targetOrgId),
+          ]);
+          let policy: Record<string, unknown>;
+          if (cached) {
+            policy = JSON.parse(cached) as Record<string, unknown>;
+          } else {
+            const row = await env.SHIELD_DB.prepare('SELECT * FROM dbshield_policies WHERE org_id = ? LIMIT 1')
+              .bind(targetOrgId)
+              .first<Record<string, any>>();
+            policy = !row
+              ? defaultDbShieldPolicy(targetOrgId)
+              : {
+                  orgId: targetOrgId,
+                  safetyTier: row.safety_tier,
+                  blockedOperations: JSON.parse(row.blocked_operations_json),
+                  protectedTables: JSON.parse(row.protected_tables_json),
+                  requireApprovalForDdl: Boolean(row.require_approval_for_ddl),
+                  maxRowsUnfiltered: row.max_rows_unfiltered,
+                  updatedAt: row.updated_at,
+                };
+          }
           return jsonResponse(
             {
-              orgId: targetOrgId,
-              safetyTier: row.safety_tier,
-              blockedOperations: JSON.parse(row.blocked_operations_json),
-              protectedTables: JSON.parse(row.protected_tables_json),
-              requireApprovalForDdl: Boolean(row.require_approval_for_ddl),
-              maxRowsUnfiltered: row.max_rows_unfiltered,
-              updatedAt: row.updated_at,
+              ...policy,
+              auditOnly: breakGlass.active,
+              enforcementMode: breakGlass.active ? 'audit-only' : 'enforce',
+              breakGlass,
             },
             200,
             origin,
@@ -1713,7 +1945,21 @@ export default {
             .bind(id, auth.org.org_id, reqBy, dbName, preview, stmtHash, risk, reason, now, expiresAt)
             .run();
 
-          return jsonResponse({ success: true, id, status: 'pending', expiresAt }, 201, origin, env);
+          const approveUrl = `https://ritualdev.in/cloud/?orgId=${encodeURIComponent(auth.org.org_id)}&tab=dbshield&approval=${encodeURIComponent(id)}`;
+          await notifyOrgAlertChannels(env, auth.org.org_id, {
+            kind: 'approval',
+            title: `🛡️ [DBShield SQL Approval Required] ${risk}`,
+            summary: `${reqBy} on ${dbName}: ${sanitizeAuditText(preview, 220)}`,
+            severity: risk.toLowerCase(),
+            actor: reqBy,
+            actionUrl: approveUrl,
+            extraFields: [
+              { name: 'Approval ID', value: id },
+              { name: 'Database', value: dbName },
+            ],
+          });
+
+          return jsonResponse({ success: true, id, status: 'pending', expiresAt, approveUrl }, 201, origin, env);
         }
       }
 
@@ -1750,8 +1996,37 @@ export default {
           .run();
         const updated = await env.SHIELD_DB.prepare('SELECT * FROM dbshield_approvals WHERE id = ? AND org_id = ? LIMIT 1')
           .bind(approvalId, auth.org.org_id)
-          .first();
+          .first<Record<string, unknown>>();
         if (!updated) return jsonResponse({ success: false, error: 'Approval request not found' }, 404, origin, env);
+
+        await appendChainedAuditRecord(env, {
+          id: `aud_apr_${Date.now()}_${randomHex(3)}`,
+          orgId: auth.org.org_id,
+          product: 'dbshield',
+          agentId: String(updated.requested_by || 'db-proxy'),
+          actorEmail: decidedBy,
+          hostname: 'cloud-console',
+          repoName: String(updated.database_name || 'postgres'),
+          cliVersion: 'control-plane',
+          ruleId: `SQL_APPROVAL_${decision.toUpperCase()}`,
+          commandHash: String(updated.statement_hash || approvalId),
+          severity: decision === 'approved' ? 'medium' : 'high',
+          category: 'approval-decision',
+          summary: `SQL approval ${approvalId} ${decision} by ${decidedBy}`,
+          metadata: { approvalId, decision },
+          r2Key: `orgs/${auth.org.org_id}/dbshield/${now.slice(0, 10)}/${approvalId}-${decision}.json`,
+          createdAt: now,
+        });
+
+        await notifyOrgAlertChannels(env, auth.org.org_id, {
+          kind: 'approval',
+          title: `✅ DBShield SQL Approval ${decision.toUpperCase()}`,
+          summary: `Request ${approvalId} was ${decision} by ${decidedBy}.`,
+          severity: 'medium',
+          actor: decidedBy,
+          actionUrl: `https://ritualdev.in/cloud/?orgId=${encodeURIComponent(auth.org.org_id)}&tab=dbshield&approval=${encodeURIComponent(approvalId)}`,
+        });
+
         return jsonResponse({ success: true, approval: updated }, 200, origin, env);
       }
 
@@ -2095,7 +2370,7 @@ export default {
             ? String(body.provider).toLowerCase()
             : 'webhook';
           const endpointUrl = String(body.endpointUrl || body.endpoint_url || '').trim();
-          const urlCheck = validateSiemEndpointUrl(endpointUrl);
+          const urlCheck = validateHttpsEndpointUrl(endpointUrl, 'SIEM endpointUrl');
           if (!urlCheck.valid) {
             return jsonResponse({ success: false, error: urlCheck.reason }, 400, origin, env);
           }
@@ -2121,9 +2396,246 @@ export default {
         }
       }
 
+      // 14. Emergency Break-Glass Audit-Only Override (Admin-only toggle, hash-chained audit entry)
+      if (pathname === '/api/v1/break-glass') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+
+        if (request.method === 'GET') {
+          const breakGlass = await getActiveBreakGlass(env, auth.org.org_id);
+          return jsonResponse({ success: true, orgId: auth.org.org_id, breakGlass }, 200, origin, env);
+        }
+
+        if (request.method === 'POST') {
+          const denied = requireAdminRole(auth, origin, env);
+          if (denied) return denied;
+          const body = await readJsonBody(request);
+          const enable = Boolean(body.enabled);
+          const rawHours = Number(body.durationHours ?? body.duration_hours ?? 1);
+          const durationHours = enable ? ([1, 4, 24].includes(rawHours) ? rawHours : 1) : 0;
+          const activatedBy = sanitizeAuditText(body.activatedBy || body.actorEmail || auth.org.email, 140);
+          const reason = sanitizeAuditText(
+            body.reason || (enable ? 'Emergency Monday-morning false-positive bypass' : 'Restored blocking enforcement'),
+            300,
+          );
+          const nowMs = Date.now();
+          const now = new Date(nowMs).toISOString();
+          const expiresAt = enable ? new Date(nowMs + durationHours * 3600_000).toISOString() : now;
+
+          await env.SHIELD_DB.prepare(
+            `INSERT OR REPLACE INTO break_glass_overrides
+             (org_id, enabled, duration_hours, activated_by, reason, activated_at, expires_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+            .bind(auth.org.org_id, enable ? 1 : 0, durationHours, activatedBy, reason, now, expiresAt, now)
+            .run();
+
+          const state: BreakGlassState = enable
+            ? { active: true, durationHours, activatedBy, reason, activatedAt: now, expiresAt }
+            : { active: false, durationHours: 0 };
+          await env.SHIELD_KV.put(
+            `breakglass:${auth.org.org_id}`,
+            JSON.stringify({
+              enabled: enable,
+              duration_hours: durationHours,
+              activated_by: activatedBy,
+              reason,
+              activated_at: now,
+              expires_at: expiresAt,
+            }),
+          );
+
+          const auditId = `bg_${nowMs}_${randomHex(4)}`;
+          const chained = await appendChainedAuditRecord(env, {
+            id: auditId,
+            orgId: auth.org.org_id,
+            product: 'agentshield',
+            agentId: 'cloud-console',
+            actorEmail: activatedBy,
+            hostname: 'shield.ritualdev.in',
+            repoName: auth.org.org_id,
+            cliVersion: 'control-plane',
+            ruleId: enable ? 'BREAK_GLASS_ENABLED' : 'BREAK_GLASS_DISABLED',
+            commandHash: await sha256Hex(`${auditId}:${enable}:${durationHours}:${activatedBy}`),
+            severity: enable ? 'critical' : 'medium',
+            category: 'break-glass',
+            summary: enable
+              ? `Break-Glass Audit-Only Mode enabled for ${durationHours}h by ${activatedBy}: ${reason}`
+              : `Blocking enforcement restored by ${activatedBy}: ${reason}`,
+            metadata: { enabled: enable, durationHours, expiresAt, reason },
+            r2Key: `orgs/${auth.org.org_id}/break-glass/${now.slice(0, 10)}/${auditId}.json`,
+            createdAt: now,
+          });
+
+          await notifyOrgAlertChannels(env, auth.org.org_id, {
+            kind: 'break_glass',
+            title: enable
+              ? `⚠️ [BREAK-GLASS ACTIVE] Audit-Only Mode (${durationHours}h)`
+              : '🔒 [BREAK-GLASS ENDED] Blocking Enforcement Restored',
+            summary: enable
+              ? `${activatedBy} switched org ${auth.org.org_id} to Audit-Only Mode until ${expiresAt}. Reason: ${reason}`
+              : `${activatedBy} restored strict blocking enforcement on ${auth.org.org_id}.`,
+            severity: enable ? 'critical' : 'medium',
+            actor: activatedBy,
+            actionUrl: `https://ritualdev.in/cloud/?orgId=${encodeURIComponent(auth.org.org_id)}`,
+          });
+
+          return jsonResponse({ success: true, breakGlass: state, auditSeq: chained.seq, entryHash: chained.entryHash }, 200, origin, env);
+        }
+      }
+
+      // 15. Org Slack / Discord / Microsoft Teams Paging & Approval Channels
+      if (pathname === '/api/v1/alerts/channels') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
+
+        if (request.method === 'GET') {
+          const row = await env.SHIELD_DB.prepare(
+            'SELECT provider, webhook_url, channel_label, notify_p1, notify_approvals, enabled, updated_at FROM org_alert_channels WHERE org_id = ? LIMIT 1',
+          )
+            .bind(auth.org.org_id)
+            .first<Record<string, unknown>>();
+          return jsonResponse(
+            {
+              success: true,
+              channel: row
+                ? {
+                    provider: row.provider,
+                    webhookUrl: row.webhook_url,
+                    channelLabel: row.channel_label || '',
+                    notifyP1: Boolean(row.notify_p1),
+                    notifyApprovals: Boolean(row.notify_approvals),
+                    enabled: Boolean(row.enabled),
+                    updatedAt: row.updated_at,
+                  }
+                : null,
+            },
+            200,
+            origin,
+            env,
+          );
+        }
+
+        if (request.method === 'PUT') {
+          const body = await readJsonBody(request);
+          const provider = ['slack', 'discord', 'teams', 'webhook'].includes(String(body.provider).toLowerCase())
+            ? String(body.provider).toLowerCase()
+            : 'slack';
+          const webhookUrl = String(body.webhookUrl || body.webhook_url || '').trim();
+          const urlCheck = validateHttpsEndpointUrl(webhookUrl, 'Alert webhookUrl');
+          if (!urlCheck.valid) {
+            return jsonResponse({ success: false, error: urlCheck.reason }, 400, origin, env);
+          }
+          const channelLabel = sanitizeAuditText(body.channelLabel || body.channel_label || '#sec-ops', 80);
+          const notifyP1 = body.notifyP1 === false ? 0 : 1;
+          const notifyApprovals = body.notifyApprovals === false ? 0 : 1;
+          const enabled = body.enabled === false ? 0 : 1;
+          const now = new Date().toISOString();
+
+          await env.SHIELD_DB.prepare(
+            `INSERT OR REPLACE INTO org_alert_channels
+             (org_id, provider, webhook_url, channel_label, notify_p1, notify_approvals, enabled, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+            .bind(auth.org.org_id, provider, webhookUrl, channelLabel, notifyP1, notifyApprovals, enabled, now)
+            .run();
+
+          return jsonResponse(
+            {
+              success: true,
+              channel: {
+                provider,
+                webhookUrl,
+                channelLabel,
+                notifyP1: Boolean(notifyP1),
+                notifyApprovals: Boolean(notifyApprovals),
+                enabled: Boolean(enabled),
+                updatedAt: now,
+              },
+            },
+            200,
+            origin,
+            env,
+          );
+        }
+      }
+
+      if (pathname === '/api/v1/alerts/test' && request.method === 'POST') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
+        const sent = await notifyOrgAlertChannels(env, auth.org.org_id, {
+          kind: 'test',
+          title: '✅ RitualDev P1 & SQL Approval Alert Test',
+          summary: `Live connectivity verified for organization ${auth.org.org_id}.`,
+          severity: 'medium',
+          actor: auth.org.email,
+          actionUrl: `https://ritualdev.in/cloud/?orgId=${encodeURIComponent(auth.org.org_id)}`,
+        });
+        return jsonResponse({ success: true, delivered: sent }, sent ? 200 : 400, origin, env);
+      }
+
       return jsonResponse({ success: false, error: `Not found: ${request.method} ${pathname}` }, 404, origin, env);
     } catch (err: any) {
       return jsonResponse({ success: false, error: err?.message || 'Internal control-plane error' }, 500, origin, env);
+    }
+  },
+
+  async email(
+    message: {
+      from: string;
+      to: string;
+      headers: { get(name: string): string | null };
+      forward(rcptTo: string): Promise<void>;
+    },
+    env: Env,
+  ): Promise<void> {
+    await ensureSchema(env.SHIELD_DB);
+    const to = String(message.to || 'support@ritualdev.in').toLowerCase();
+    const from = sanitizeAuditText(message.from || 'unknown@sender', 140);
+    const subject = sanitizeAuditText(message.headers.get('subject') || '(no subject)', 200);
+    const isP1 = to.startsWith('security@') || /\[\s*p1/i.test(subject);
+    const isP2 = !isP1 && /\[\s*p2/i.test(subject);
+    const severity = isP1 ? 'P1' : isP2 ? 'P2' : 'P3';
+    const id = `tkt_${Date.now()}_${randomHex(4)}`;
+    const now = new Date().toISOString();
+
+    await env.SHIELD_DB.prepare(
+      'INSERT INTO support_tickets (id, from_email, to_email, subject, severity, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+      .bind(id, from, to, subject, severity, now)
+      .run();
+
+    if (env.ONCALL_ALERT_WEBHOOK_URL) {
+      try {
+        await fetch(env.ONCALL_ALERT_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: `📩 [${severity}] RitualDev Intake (${to})\nFrom: ${from}\nSubject: ${subject}\nTicket: ${id}`,
+            severity,
+            from,
+            to,
+            subject,
+            ticketId: id,
+            receivedAt: now,
+          }),
+          signal: AbortSignal.timeout(2500),
+        });
+      } catch {
+        // non-blocking on-call notification
+      }
+    }
+
+    if (env.SUPPORT_FORWARD_EMAIL) {
+      try {
+        await message.forward(env.SUPPORT_FORWARD_EMAIL);
+      } catch {
+        // forward target not yet verified in Cloudflare Email Routing
+      }
     }
   },
 };
