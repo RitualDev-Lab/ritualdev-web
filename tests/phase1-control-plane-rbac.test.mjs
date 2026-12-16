@@ -15,6 +15,8 @@ function createInMemoryEnv() {
     incidents: new Map(),
     dbshield_approvals: new Map(),
     r2_archives: new Map(),
+    ctxguard_telemetry: new Map(),
+    ctxguard_policies: new Map(),
   };
 
   function makePrepared(query) {
@@ -132,6 +134,26 @@ function createInMemoryEnv() {
             row.decided_by = decided_by;
             row.decided_at = decided_at;
           }
+        } else if (q.startsWith("INSERT INTO ctxguard_telemetry")) {
+          const [id, org_id, sso_subject, scim_external_id, team, workspace, total_events, raw_tokens, kept_tokens, saved_tokens, usd_saved, redactions, created_at] = args;
+          tables.ctxguard_telemetry.set(id, {
+            id,
+            org_id,
+            sso_subject,
+            scim_external_id,
+            team,
+            workspace,
+            total_events,
+            raw_tokens,
+            kept_tokens,
+            saved_tokens,
+            usd_saved,
+            redactions,
+            created_at,
+          });
+        } else if (q.startsWith("INSERT OR REPLACE INTO ctxguard_policies")) {
+          const [org_id, policy_toml, updated_at] = args;
+          tables.ctxguard_policies.set(org_id, { org_id, policy_toml, updated_at });
         }
         return { success: true };
       },
@@ -173,6 +195,9 @@ function createInMemoryEnv() {
         if (q.includes("FROM dbshield_approvals WHERE id = ? AND org_id = ?")) {
           const row = tables.dbshield_approvals.get(args[0]);
           return row && row.org_id === args[1] ? row : null;
+        }
+        if (q.includes("FROM ctxguard_policies WHERE org_id = ?")) {
+          return tables.ctxguard_policies.get(args[0]) || null;
         }
         if (q.includes("COUNT(*) as cnt FROM")) {
           return { cnt: 0 };
@@ -404,5 +429,67 @@ describe("Phase 1 Control Plane: Role-Split Tokens, Signed Policies & Rotation",
     assert.equal(newAdmCheck.status, 200);
     const meJson = await newAdmCheck.json();
     assert.equal(meJson.role, "admin");
+  });
+
+  it("supports ctxguard telemetry ingest (/api/v1/telemetry/ingest) and org ctxguard.toml policy delivery", async () => {
+    const env = createInMemoryEnv();
+    const regRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/orgs/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "CtxCorp", email: "sec@ctxcorp.io" }),
+      }),
+      env,
+    );
+    const reg = await regRes.json();
+
+    // Agent read-only token is blocked from updating ctxguard org policy
+    const devPutCtx = await worker.fetch(
+      new Request(`https://shield.ritualdev.in/api/v1/ctxguard/policies/${reg.orgId}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ policy_toml: "default_max_tokens = 9999" }),
+      }),
+      env,
+    );
+    assert.equal(devPutCtx.status, 403);
+
+    // Admin updates ctxguard org policy TOML
+    const admPutCtx = await worker.fetch(
+      new Request(`https://shield.ritualdev.in/api/v1/ctxguard/policies/${reg.orgId}`, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ policy_toml: "default_max_tokens = 1200\nredact_secrets = true" }),
+      }),
+      env,
+    );
+    assert.equal(admPutCtx.status, 200);
+
+    // Dev agent reports telemetry via /api/v1/telemetry/ingest and receives org policy_toml back
+    const ingestRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/ingest", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          org: reg.orgId,
+          identity: { sso_subject: "dev@ctxcorp.io", scim_external_id: "scim:dev", team: "platform" },
+          workspace: "payments-api",
+          summary: {
+            total_events: 15,
+            total_raw_tokens: 12000,
+            total_kept_tokens: 3000,
+            total_saved_tokens: 9000,
+            estimated_usd_saved: 0.027,
+            total_redactions: 2,
+          },
+        }),
+      }),
+      env,
+    );
+    assert.equal(ingestRes.status, 202);
+    const ingestBody = await ingestRes.json();
+    assert.equal(ingestBody.accepted, true);
+    assert.equal(ingestBody.team, "platform");
+    assert.ok(ingestBody.policy_toml.includes("default_max_tokens = 1200"));
   });
 });
