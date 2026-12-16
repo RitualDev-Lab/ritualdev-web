@@ -51,7 +51,7 @@ export default function EnterpriseSlaPage() {
             Effective Date: November 2026
           </span>
           <span className="px-2.5 py-1 rounded-md bg-emerald-950/60 border border-emerald-800/40 text-emerald-300">
-            Enterprise Tier: Active
+            Team ($19–$49/seat/mo) &amp; Enterprise (Annual Contract)
           </span>
           <span className="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
             Governing Entity: RitualDev Lab (ritualdev.in)
@@ -82,6 +82,35 @@ export default function EnterpriseSlaPage() {
             <Link href="/privacy/devpulse" className="text-indigo-300 underline">DevPulse Cloud Privacy &amp; Subprocessor Addendum</Link>{" "}
             (unless deployed inside a contracted air-gapped Enterprise Kubernetes VPC alongside the Governance Suite).
           </p>
+        </section>
+
+        {/* 1b. Honest SLA Plan Tier Comparison */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <span className="text-brand-cyan font-mono text-base">01b.</span>
+            <span>Plan-Scoped SLA Coverage</span>
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+              <div className="text-slate-300 font-bold">Free Tier ($0/mo)</div>
+              <p className="text-slate-400 leading-relaxed">
+                Community support via public GitHub Issues with best-effort maintainer triage and zero response-time guarantee.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-amber-500/30 space-y-2">
+              <div className="text-amber-300 font-bold">Team Tier ($19–$49/seat/mo)</div>
+              <p className="text-slate-300 leading-relaxed">
+                Business-day support (Mon–Fri) with &lt; 4h P2 initial response and &lt; 1 business day P3 triage via{" "}
+                <span className="text-white">support@ritualdev.in</span> (Cloudflare Email Routing on-call webhook intake) + 1-click Cloud Break-Glass override.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-emerald-500/30 space-y-2">
+              <div className="text-emerald-300 font-bold">Enterprise (Annual Contract MSA)</div>
+              <p className="text-slate-300 leading-relaxed">
+                24/7 &lt; 1h P1 incident response via <span className="text-white">security@ritualdev.in</span>, dedicated private Slack Connect channel, signed hotfix private patch SLA, and contractual service credits.
+              </p>
+            </div>
+          </div>
         </section>
 
         {/* 2. Severity Classification & Response Matrix */}
@@ -116,9 +145,9 @@ export default function EnterpriseSlaPage() {
               </div>
 
               <div className="space-y-2 pt-4 border-t border-rose-500/20 font-mono text-xs">
+                <div className="text-slate-400"><strong>Scope:</strong> Enterprise Annual MSA</div>
                 <div className="text-slate-400"><strong>Coverage:</strong> 24/7/365 Continuous</div>
-                <div className="text-slate-400"><strong>Initial Response:</strong> &lt; 60 Minutes</div>
-                <div className="text-slate-400"><strong>Status Cadence:</strong> Every 2 Hours</div>
+                <div className="text-slate-400"><strong>Initial Response:</strong> &lt; 60 Minutes + Private Patch SLA</div>
                 <div className="text-rose-300 font-bold truncate">Dispatch: security@ritualdev.in</div>
               </div>
             </div>
@@ -141,9 +170,9 @@ export default function EnterpriseSlaPage() {
               </div>
 
               <div className="space-y-2 pt-4 border-t border-amber-500/20 font-mono text-xs">
-                <div className="text-slate-400"><strong>Coverage:</strong> Mon&ndash;Fri, Business Hours</div>
+                <div className="text-slate-400"><strong>Scope:</strong> Team ($19–$49) &amp; Enterprise</div>
+                <div className="text-slate-400"><strong>Coverage:</strong> Mon&ndash;Fri, Business Days</div>
                 <div className="text-slate-400"><strong>Initial Response:</strong> &lt; 4 Hours</div>
-                <div className="text-slate-400"><strong>Status Cadence:</strong> Every 6 Hours</div>
                 <div className="text-amber-300 font-bold truncate">Dispatch: support@ritualdev.in</div>
               </div>
             </div>
@@ -189,10 +218,10 @@ export default function EnterpriseSlaPage() {
             <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
               <div className="text-white font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>99.95% Availability Target</span>
+                <span>99.95% Contracted HA Target</span>
               </div>
               <p className="text-xs text-slate-400">
-                Guaranteed engine operational availability for containerized Helm daemonsets running inside Customer VPCs.
+                Applies per executed Enterprise MSA for HA Helm daemonset deployments inside Customer VPCs (with Break-Glass audit-only failover in Cloud Console).
               </p>
             </div>
             <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
@@ -304,22 +333,22 @@ export default function EnterpriseSlaPage() {
             <span>Authorized Enterprise Dispatch Channels</span>
           </h3>
           <p className="text-xs text-slate-400">
-            To trigger an SLA response, incidents must be dispatched to the verified addresses below with the corresponding priority indicator in the email subject line:
+            Support intake for <strong>support@ritualdev.in</strong> and <strong>security@ritualdev.in</strong> routes through our Cloudflare Worker Email Handler with P1/P2 severity classification to on-call triage webhooks; paid Enterprise annual organizations also receive dedicated private Slack Connect escalation.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-mono text-xs">
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="text-rose-400 font-bold">P1 Incidents &amp; Security Advisories</div>
+              <div className="text-rose-400 font-bold">P1 Incidents &amp; Security Advisories (Enterprise Annual)</div>
               <a href="mailto:security@ritualdev.in?subject=[P1-CRITICAL]%20Enterprise%20Incident" className="text-slate-200 hover:text-white underline mt-1 block">
                 security@ritualdev.in
               </a>
-              <div className="text-[10px] text-slate-400 mt-1">24/7/365 &middot; &lt; 1 Hour Response</div>
+              <div className="text-[10px] text-slate-400 mt-1">24/7/365 &middot; &lt; 1 Hour Response + Private Patch SLA</div>
             </div>
             <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="text-amber-400 font-bold">P2 &amp; General Support Inquiries</div>
+              <div className="text-amber-400 font-bold">P2 &amp; Team Support Inquiries ($19–$49/seat/mo &amp; Enterprise)</div>
               <a href="mailto:support@ritualdev.in?subject=[P2-HIGH]%20Support%20Request" className="text-slate-200 hover:text-white underline mt-1 block">
                 support@ritualdev.in
               </a>
-              <div className="text-[10px] text-slate-400 mt-1">Business Hours &middot; &lt; 4 Hours Response</div>
+              <div className="text-[10px] text-slate-400 mt-1">Business Days (Mon–Fri) &middot; &lt; 4 Hours Response</div>
             </div>
           </div>
         </section>

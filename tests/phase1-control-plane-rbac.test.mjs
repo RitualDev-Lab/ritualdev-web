@@ -18,6 +18,9 @@ function createInMemoryEnv() {
     ctxguard_telemetry: new Map(),
     ctxguard_policies: new Map(),
     siem_configs: new Map(),
+    break_glass_overrides: new Map(),
+    org_alert_channels: new Map(),
+    support_tickets: new Map(),
   };
 
   function makePrepared(query) {
@@ -198,6 +201,33 @@ function createInMemoryEnv() {
         } else if (q.startsWith("INSERT OR REPLACE INTO ctxguard_policies")) {
           const [org_id, policy_toml, updated_at] = args;
           tables.ctxguard_policies.set(org_id, { org_id, policy_toml, updated_at });
+        } else if (q.startsWith("INSERT OR REPLACE INTO break_glass_overrides")) {
+          const [org_id, enabled, duration_hours, activated_by, reason, activated_at, expires_at, updated_at] = args;
+          tables.break_glass_overrides.set(org_id, {
+            org_id,
+            enabled,
+            duration_hours,
+            activated_by,
+            reason,
+            activated_at,
+            expires_at,
+            updated_at,
+          });
+        } else if (q.startsWith("INSERT OR REPLACE INTO org_alert_channels")) {
+          const [org_id, provider, webhook_url, channel_label, notify_p1, notify_approvals, enabled, updated_at] = args;
+          tables.org_alert_channels.set(org_id, {
+            org_id,
+            provider,
+            webhook_url,
+            channel_label,
+            notify_p1,
+            notify_approvals,
+            enabled,
+            updated_at,
+          });
+        } else if (q.startsWith("INSERT INTO support_tickets")) {
+          const [id, from_email, to_email, subject, severity, created_at] = args;
+          tables.support_tickets.set(id, { id, from_email, to_email, subject, severity, created_at });
         }
         return { success: true };
       },
@@ -247,6 +277,12 @@ function createInMemoryEnv() {
           const row = tables.siem_configs.get(args[0]);
           if (!row) return null;
           return { ...row, has_token: row.secret_or_token ? 1 : 0 };
+        }
+        if (q.includes("FROM break_glass_overrides WHERE org_id = ?")) {
+          return tables.break_glass_overrides.get(args[0]) || null;
+        }
+        if (q.includes("FROM org_alert_channels WHERE org_id = ?")) {
+          return tables.org_alert_channels.get(args[0]) || null;
         }
         if (q.includes("SELECT seq, entry_hash FROM incidents WHERE org_id = ?")) {
           const rows = Array.from(tables.incidents.values())
@@ -721,5 +757,176 @@ describe("Phase 1 Control Plane: Role-Split Tokens, Signed Policies & Rotation",
     assert.equal(verifyTampered.status, "TAMPERED");
     assert.equal(verifyTampered.brokenAtSeq, 1);
     assert.equal(verifyTampered.brokenId, inc1.id);
+  });
+
+  it("supports Break-Glass Audit-Only toggle, Slack/Teams approval paging, and email on-call classification", async () => {
+    const env = createInMemoryEnv();
+    env.ONCALL_ALERT_WEBHOOK_URL = "https://alerts.example.com/oncall";
+    const regRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/orgs/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "MondayUnblock Org", email: "cto@unblock.io" }),
+      }),
+      env,
+    );
+    const reg = await regRes.json();
+
+    // Intercept outbound Slack & on-call webhooks during test
+    const dispatched = [];
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      dispatched.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    };
+
+    try {
+      // 1. Agent token gets 403 on alert config and 403 on break-glass toggle
+      const agentAlertPut = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/alerts/channels", {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ provider: "slack", webhookUrl: "https://hooks.slack.com/services/T/B/X" }),
+        }),
+        env,
+      );
+      assert.equal(agentAlertPut.status, 403);
+
+      const agentBgPost = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/break-glass", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: true, durationHours: 1 }),
+        }),
+        env,
+      );
+      assert.equal(agentBgPost.status, 403);
+
+      // 2. Admin saves Slack paging webhook (localhost rejected with 400 first)
+      const badHook = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/alerts/channels", {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ provider: "slack", webhookUrl: "http://127.0.0.1:9000/hook" }),
+        }),
+        env,
+      );
+      assert.equal(badHook.status, 400);
+
+      const okHook = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/alerts/channels", {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            provider: "slack",
+            webhookUrl: "https://hooks.slack.com/services/T123/B456/SECRET",
+            channelLabel: "#sec-ops",
+          }),
+        }),
+        env,
+      );
+      assert.equal(okHook.status, 200);
+
+      // 3. Admin enables Break-Glass Audit-Only Mode (4h) -> policy endpoints reflect auditOnly + ledger logs it
+      const enableBgRes = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/break-glass", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: true, durationHours: 4, reason: "False positive on vitest monorepo" }),
+        }),
+        env,
+      );
+      assert.equal(enableBgRes.status, 200);
+      const enableBg = await enableBgRes.json();
+      assert.equal(enableBg.breakGlass.active, true);
+      assert.equal(enableBg.breakGlass.durationHours, 4);
+      assert.equal(enableBg.auditSeq, 1);
+
+      const agentPol = await (
+        await worker.fetch(
+          new Request(`https://shield.ritualdev.in/api/v1/policies/${reg.orgId}`, {
+            headers: { Authorization: `Bearer ${reg.enrollToken}` },
+          }),
+          env,
+        )
+      ).json();
+      assert.equal(agentPol.auditOnly, true);
+      assert.equal(agentPol.enforcementMode, "audit-only");
+      assert.equal(agentPol.breakGlass.active, true);
+
+      const dbPol = await (
+        await worker.fetch(
+          new Request(`https://shield.ritualdev.in/api/v1/dbshield/policies/${reg.orgId}`, {
+            headers: { Authorization: `Bearer ${reg.enrollToken}` },
+          }),
+          env,
+        )
+      ).json();
+      assert.equal(dbPol.auditOnly, true);
+      assert.equal(dbPol.enforcementMode, "audit-only");
+
+      // 4. SQL approval request dispatches Slack card containing direct /cloud approval URL
+      const aprRes = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/dbshield/approvals", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            requestedBy: "ci-runner",
+            databaseName: "prod_billing",
+            statementPreview: "ALTER TABLE invoices ADD COLUMN tax_id TEXT;",
+            riskLevel: "HIGH",
+          }),
+        }),
+        env,
+      );
+      assert.equal(aprRes.status, 201);
+      const aprBody = await aprRes.json();
+      assert.ok(aprBody.approveUrl.includes(`approval=${aprBody.id}`));
+      assert.ok(
+        dispatched.some(
+          (d) =>
+            d.url.includes("hooks.slack.com") &&
+            JSON.stringify(d.body).includes(`approval=${aprBody.id}`),
+        ),
+      );
+
+      // 5. Disable Break-Glass -> blocking enforcement restored & audit chain stays valid
+      const disableBgRes = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/break-glass", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: false, reason: "Rule hotfix shipped" }),
+        }),
+        env,
+      );
+      assert.equal(disableBgRes.status, 200);
+      const restoredPol = await (
+        await worker.fetch(
+          new Request(`https://shield.ritualdev.in/api/v1/policies/${reg.orgId}`, {
+            headers: { Authorization: `Bearer ${reg.enrollToken}` },
+          }),
+          env,
+        )
+      ).json();
+      assert.equal(restoredPol.auditOnly, false);
+      assert.equal(restoredPol.enforcementMode, "enforce");
+
+      // 6. Cloudflare Email handler classifies security@ritualdev.in as P1 and pages on-call webhook
+      await worker.email(
+        {
+          from: "ciso@acme-bank.com",
+          to: "security@ritualdev.in",
+          headers: { get: (k) => (k.toLowerCase() === "subject" ? "[P1-CRITICAL] Kernel sandbox stall" : null) },
+          forward: async () => {},
+        },
+        env,
+      );
+      assert.equal(env.__tables.support_tickets.size, 1);
+      const ticket = Array.from(env.__tables.support_tickets.values())[0];
+      assert.equal(ticket.severity, "P1");
+      assert.ok(dispatched.some((d) => d.url === "https://alerts.example.com/oncall" && d.body.severity === "P1"));
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });
