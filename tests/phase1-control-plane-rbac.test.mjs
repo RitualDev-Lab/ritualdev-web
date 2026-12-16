@@ -21,6 +21,10 @@ function createInMemoryEnv() {
     break_glass_overrides: new Map(),
     org_alert_channels: new Map(),
     support_tickets: new Map(),
+    org_members: new Map(),
+    user_sessions: new Map(),
+    magic_links: new Map(),
+    org_sso_configs: new Map(),
   };
 
   function makePrepared(query) {
@@ -36,7 +40,7 @@ function createInMemoryEnv() {
           return { success: true };
         }
         if (q.startsWith("INSERT INTO orgs")) {
-          const [org_id, name, email, plan, token_hash, agent_token_hash, event_quota, created_at, updated_at] = args;
+          const [org_id, name, email, plan, token_hash, agent_token_hash, event_quota, seat_limit, vpc_tier, created_at, updated_at] = args;
           tables.orgs.set(org_id, {
             org_id,
             name,
@@ -46,6 +50,8 @@ function createInMemoryEnv() {
             agent_token_hash,
             event_quota,
             events_used: 0,
+            seat_limit: seat_limit ?? 3,
+            vpc_tier: vpc_tier || "shared",
             dodo_payment_id: null,
             created_at,
             updated_at,
@@ -81,6 +87,27 @@ function createInMemoryEnv() {
           const row = tables.orgs.get(org_id);
           if (row) {
             row.events_used += 1;
+            row.updated_at = updated_at;
+          }
+        } else if (q.startsWith("UPDATE orgs SET plan = ?, event_quota = ?, seat_limit = ?")) {
+          const [plan, event_quota, seat_limit, vpc_tier, dodo_payment_id, updated_at, org_id] = args;
+          const row = tables.orgs.get(org_id);
+          if (row) {
+            row.plan = plan;
+            row.event_quota = event_quota;
+            row.seat_limit = seat_limit;
+            row.vpc_tier = vpc_tier;
+            row.dodo_payment_id = dodo_payment_id;
+            row.updated_at = updated_at;
+          }
+        } else if (q.startsWith("UPDATE orgs SET plan = ?, event_quota = ?, seat_limit = 3")) {
+          const [plan, event_quota, updated_at, org_id] = args;
+          const row = tables.orgs.get(org_id);
+          if (row) {
+            row.plan = plan;
+            row.event_quota = event_quota;
+            row.seat_limit = 3;
+            row.vpc_tier = "shared";
             row.updated_at = updated_at;
           }
         } else if (q.startsWith("INSERT INTO agent_policies") || q.startsWith("INSERT OR REPLACE INTO agent_policies")) {
@@ -228,11 +255,138 @@ function createInMemoryEnv() {
         } else if (q.startsWith("INSERT INTO support_tickets")) {
           const [id, from_email, to_email, subject, severity, created_at] = args;
           tables.support_tickets.set(id, { id, from_email, to_email, subject, severity, created_at });
+        } else if (q.startsWith("INSERT INTO org_members") || q.startsWith("INSERT OR REPLACE INTO org_members")) {
+          if (args.length === 7) {
+            const [id, org_id, email, role, invited_by, created_at, updated_at] = args;
+            tables.org_members.set(id, {
+              id,
+              org_id,
+              email,
+              role,
+              status: "active",
+              invited_by,
+              last_login_at: null,
+              created_at,
+              updated_at,
+            });
+          } else {
+            const [id, org_id, email, invited_by, last_login_at, created_at, updated_at] = args;
+            // owner insert (7 args also matches above; differentiate if needed)
+            void [id, org_id, email, invited_by, last_login_at, created_at, updated_at];
+          }
+          if (q.includes("'owner', 'active'")) {
+            const [id, org_id, email, invited_by, last_login_at, created_at, updated_at] = args;
+            tables.org_members.set(id, {
+              id,
+              org_id,
+              email,
+              role: "owner",
+              status: "active",
+              invited_by,
+              last_login_at,
+              created_at,
+              updated_at,
+            });
+          } else if (q.includes("'oidc-sso'")) {
+            const [id, org_id, email, role, last_login_at, created_at, updated_at] = args;
+            tables.org_members.set(id, {
+              id,
+              org_id,
+              email,
+              role,
+              status: "active",
+              invited_by: "oidc-sso",
+              last_login_at,
+              created_at,
+              updated_at,
+            });
+          }
+        } else if (q.startsWith("UPDATE org_members SET role = ?")) {
+          const [role, updated_at, id] = args;
+          const row = tables.org_members.get(id);
+          if (row) {
+            row.role = role;
+            row.updated_at = updated_at;
+          }
+        } else if (q.startsWith("UPDATE org_members SET last_login_at")) {
+          const [last_login_at, updated_at, id] = args;
+          const row = tables.org_members.get(id);
+          if (row) {
+            row.last_login_at = last_login_at;
+            row.updated_at = updated_at;
+          }
+        } else if (q.startsWith("DELETE FROM org_members WHERE id = ?")) {
+          tables.org_members.delete(args[0]);
+        } else if (q.startsWith("INSERT OR REPLACE INTO user_sessions")) {
+          const [token_hash, org_id, member_id, email, role, auth_provider, expires_at, created_at] = args;
+          tables.user_sessions.set(token_hash, { token_hash, org_id, member_id, email, role, auth_provider, expires_at, created_at });
+        } else if (q.startsWith("DELETE FROM user_sessions WHERE token_hash = ?")) {
+          tables.user_sessions.delete(args[0]);
+        } else if (q.startsWith("DELETE FROM user_sessions WHERE member_id = ?")) {
+          for (const [k, v] of tables.user_sessions.entries()) {
+            if (v.member_id === args[0] && v.org_id === args[1]) tables.user_sessions.delete(k);
+          }
+        } else if (q.startsWith("INSERT INTO magic_links")) {
+          const [token_hash, email, org_id, org_name, expires_at, created_at] = args;
+          tables.magic_links.set(token_hash, {
+            token_hash,
+            email,
+            org_id,
+            org_name,
+            role: "owner",
+            expires_at,
+            used_at: null,
+            created_at,
+          });
+        } else if (q.startsWith("UPDATE magic_links SET used_at = ?")) {
+          const row = tables.magic_links.get(args[1]);
+          if (row) row.used_at = args[0];
+        } else if (q.startsWith("INSERT OR REPLACE INTO org_sso_configs")) {
+          const [org_id, provider, issuer_url, client_id, client_secret, allowed_domains_json, default_role, enabled, updated_at] = args;
+          tables.org_sso_configs.set(org_id, {
+            org_id,
+            provider,
+            issuer_url,
+            client_id,
+            client_secret,
+            allowed_domains_json,
+            default_role,
+            enabled,
+            updated_at,
+            has_secret: client_secret ? 1 : 0,
+          });
         }
         return { success: true };
       },
       async first() {
         const q = query.replace(/\s+/g, " ").trim();
+        if (q.includes("FROM user_sessions WHERE token_hash = ?")) {
+          return tables.user_sessions.get(args[0]) || null;
+        }
+        if (q.includes("FROM magic_links WHERE token_hash = ?")) {
+          return tables.magic_links.get(args[0]) || null;
+        }
+        if (q.includes("FROM org_members WHERE id = ? AND org_id = ?")) {
+          const row = tables.org_members.get(args[0]);
+          return row && row.org_id === args[1] ? row : null;
+        }
+        if (q.includes("FROM org_members WHERE org_id = ? AND email = ?")) {
+          return Array.from(tables.org_members.values()).find((r) => r.org_id === args[0] && r.email === args[1]) || null;
+        }
+        if (q.includes("FROM org_members WHERE email = ?")) {
+          return Array.from(tables.org_members.values()).find((r) => r.email === args[0]) || null;
+        }
+        if (q.includes("FROM org_sso_configs WHERE org_id = ?")) {
+          return tables.org_sso_configs.get(args[0]) || null;
+        }
+        if (q.includes("FROM agent_heartbeats WHERE org_id = ? AND agent_id = ?")) {
+          return tables.agent_heartbeats.get(`${args[0]}:${args[1]}`) || null;
+        }
+        if (q.includes("COUNT(*) as cnt FROM agent_heartbeats WHERE org_id = ?")) {
+          return {
+            cnt: Array.from(tables.agent_heartbeats.values()).filter((r) => r.org_id === args[0]).length,
+          };
+        }
         if (q.includes("FROM orgs WHERE org_id = ? AND token_hash = ?")) {
           const row = tables.orgs.get(args[0]);
           return row && row.token_hash === args[1] ? row : null;
@@ -306,6 +460,15 @@ function createInMemoryEnv() {
               .filter((r) => r.org_id === args[0] && r.seq !== null && r.seq !== undefined)
               .sort((a, b) => Number(a.seq) - Number(b.seq)),
           };
+        }
+        if (q.includes("FROM org_members WHERE org_id = ?")) {
+          return { results: Array.from(tables.org_members.values()).filter((r) => r.org_id === args[0]) };
+        }
+        if (q.includes("FROM org_sso_configs WHERE enabled = 1")) {
+          return { results: Array.from(tables.org_sso_configs.values()).filter((r) => r.enabled === 1) };
+        }
+        if (q.includes("FROM agent_heartbeats WHERE org_id = ?")) {
+          return { results: Array.from(tables.agent_heartbeats.values()).filter((r) => r.org_id === args[0]) };
         }
         if (q.includes("FROM incidents WHERE org_id = ?")) {
           return {
@@ -928,5 +1091,358 @@ describe("Phase 1 Control Plane: Role-Split Tokens, Signed Policies & Rotation",
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it("supports passwordless magic-link, OIDC SSO RS256 login, 4-role RBAC invites, and per-seat billing gates", async () => {
+    const env = createInMemoryEnv();
+    env.DODO_WEBHOOK_SECRET = "whsec_" + Buffer.from("phase5_seat_webhook_secret").toString("base64");
+
+    // 1. CTO initiates passwordless magic link without storing raw API tokens
+    const mlReqRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "cto@fintech-saas.io", orgName: "Fintech SaaS" }),
+      }),
+      env,
+    );
+    assert.equal(mlReqRes.status, 200);
+    const mlReq = await mlReqRes.json();
+    assert.equal(mlReq.delivery, "preview");
+    assert.ok(mlReq.magicToken);
+
+    const mlVerifyRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/auth/magic-link/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: mlReq.magicToken }),
+      }),
+      env,
+    );
+    assert.equal(mlVerifyRes.status, 200);
+    const ctoSession = await mlVerifyRes.json();
+    assert.equal(ctoSession.role, "owner");
+    assert.ok(ctoSession.sessionToken.startsWith("shld_usr_"));
+    const ctoHeaders = { Authorization: `Bearer ${ctoSession.sessionToken}`, "Content-Type": "application/json" };
+
+    // Single-use magic link cannot be replayed
+    const mlReplay = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/auth/magic-link/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: mlReq.magicToken }),
+      }),
+      env,
+    );
+    assert.equal(mlReplay.status, 401);
+
+    // 2. CTO invites an Approver and a Viewer
+    const invAprRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/orgs/members", {
+        method: "POST",
+        headers: ctoHeaders,
+        body: JSON.stringify({ email: "em@fintech-saas.io", role: "approver" }),
+      }),
+      env,
+    );
+    assert.equal(invAprRes.status, 201);
+    const invViewRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/orgs/members", {
+        method: "POST",
+        headers: ctoHeaders,
+        body: JSON.stringify({ email: "audit@fintech-saas.io", role: "viewer" }),
+      }),
+      env,
+    );
+    assert.equal(invViewRes.status, 201);
+
+    // Approver signs in via magic link
+    const emMl = await (
+      await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/auth/magic-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: "em@fintech-saas.io", orgId: ctoSession.orgId }),
+        }),
+        env,
+      )
+    ).json();
+    const emSess = await (
+      await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/auth/magic-link/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: emMl.magicToken }),
+        }),
+        env,
+      )
+    ).json();
+    assert.equal(emSess.role, "approver");
+    const emHeaders = { Authorization: `Bearer ${emSess.sessionToken}`, "Content-Type": "application/json" };
+
+    // Viewer signs in via magic link
+    const viewMl = await (
+      await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/auth/magic-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: "audit@fintech-saas.io", orgId: ctoSession.orgId }),
+        }),
+        env,
+      )
+    ).json();
+    const viewSess = await (
+      await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/auth/magic-link/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: viewMl.magicToken }),
+        }),
+        env,
+      )
+    ).json();
+    assert.equal(viewSess.role, "viewer");
+    const viewHeaders = { Authorization: `Bearer ${viewSess.sessionToken}`, "Content-Type": "application/json" };
+
+    // Rotate device token so laptops enroll
+    const rotRes = await (
+      await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/orgs/tokens/rotate", {
+          method: "POST",
+          headers: ctoHeaders,
+          body: JSON.stringify({ target: "agent" }),
+        }),
+        env,
+      )
+    ).json();
+    const devHeaders = { Authorization: `Bearer ${rotRes.enrollToken}`, "Content-Type": "application/json" };
+
+    // Submit approval request, verify Viewer -> 403, Approver -> 200, Approver policy PUT -> 403
+    const apr = await (
+      await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/dbshield/approvals", {
+          method: "POST",
+          headers: devHeaders,
+          body: JSON.stringify({ requestedBy: "bot", databaseName: "prod", statementPreview: "DROP TABLE tmp;" }),
+        }),
+        env,
+      )
+    ).json();
+
+    assert.equal(
+      (
+        await worker.fetch(
+          new Request(`https://shield.ritualdev.in/api/v1/dbshield/approvals/${apr.id}/decision`, {
+            method: "POST",
+            headers: viewHeaders,
+            body: JSON.stringify({ decision: "approved" }),
+          }),
+          env,
+        )
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await worker.fetch(
+          new Request(`https://shield.ritualdev.in/api/v1/policies/${ctoSession.orgId}`, {
+            method: "PUT",
+            headers: emHeaders,
+            body: JSON.stringify({ entropyThreshold: 3.8 }),
+          }),
+          env,
+        )
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await worker.fetch(
+          new Request(`https://shield.ritualdev.in/api/v1/dbshield/approvals/${apr.id}/decision`, {
+            method: "POST",
+            headers: emHeaders,
+            body: JSON.stringify({ decision: "approved" }),
+          }),
+          env,
+        )
+      ).status,
+      200,
+    );
+
+    // 3. Configure OIDC SSO (Okta / Entra / Google) & verify RS256 JWKS token exchange
+    const { publicKey: rsaPub, privateKey: rsaPriv } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const jwkPub = rsaPub.export({ format: "jwk" });
+    jwkPub.kid = "okta-key-1";
+    jwkPub.alg = "RS256";
+    jwkPub.use = "sig";
+
+    assert.equal(
+      (
+        await worker.fetch(
+          new Request("https://shield.ritualdev.in/api/v1/auth/sso/config", {
+            method: "PUT",
+            headers: ctoHeaders,
+            body: JSON.stringify({
+              provider: "okta",
+              issuerUrl: "https://idp.fintech-saas.io/oauth2/default",
+              clientId: "ritual_okta_client_1",
+              allowedDomains: ["fintech-saas.io"],
+              defaultRole: "security_admin",
+              enabled: true,
+            }),
+          }),
+          env,
+        )
+      ).status,
+      200,
+    );
+
+    const origFetch = globalThis.fetch;
+    let currentIdToken = "";
+    globalThis.fetch = async (url) => {
+      const s = String(url);
+      if (s.endsWith("/.well-known/openid-configuration")) {
+        return new Response(
+          JSON.stringify({
+            authorization_endpoint: "https://idp.fintech-saas.io/oauth2/default/v1/authorize",
+            token_endpoint: "https://idp.fintech-saas.io/oauth2/default/v1/token",
+            jwks_uri: "https://idp.fintech-saas.io/oauth2/default/v1/keys",
+          }),
+          { status: 200 },
+        );
+      }
+      if (s.endsWith("/v1/token")) {
+        return new Response(JSON.stringify({ id_token: currentIdToken }), { status: 200 });
+      }
+      if (s.endsWith("/v1/keys")) {
+        return new Response(JSON.stringify({ keys: [jwkPub] }), { status: 200 });
+      }
+      return new Response("not mocked", { status: 404 });
+    };
+
+    try {
+      const ssoStartRes = await (
+        await worker.fetch(
+          new Request("https://shield.ritualdev.in/api/v1/auth/sso/start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: "sec-lead@fintech-saas.io" }),
+          }),
+          env,
+        )
+      ).json();
+      assert.ok(ssoStartRes.authorizeUrl.includes("code_challenge_method=S256"));
+      const authUrl = new URL(ssoStartRes.authorizeUrl);
+      const nonce = authUrl.searchParams.get("nonce");
+
+      const hdrB64 = Buffer.from(JSON.stringify({ alg: "RS256", kid: "okta-key-1", typ: "JWT" })).toString("base64url");
+      const payB64 = Buffer.from(
+        JSON.stringify({
+          iss: "https://idp.fintech-saas.io/oauth2/default",
+          aud: "ritual_okta_client_1",
+          sub: "okta|998877",
+          email: "sec-lead@fintech-saas.io",
+          nonce,
+          exp: Math.floor(Date.now() / 1000) + 600,
+        }),
+      ).toString("base64url");
+      const sigB64 = crypto.sign("RSA-SHA256", Buffer.from(`${hdrB64}.${payB64}`), rsaPriv).toString("base64url");
+      currentIdToken = `${hdrB64}.${payB64}.${sigB64}`;
+
+      const cbRes = await (
+        await worker.fetch(
+          new Request("https://shield.ritualdev.in/api/v1/auth/sso/callback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ state: ssoStartRes.state, code: "auth_code_xyz" }),
+          }),
+          env,
+        )
+      ).json();
+      assert.equal(cbRes.role, "security_admin");
+      assert.equal(cbRes.email, "sec-lead@fintech-saas.io");
+      assert.ok(cbRes.sessionToken.startsWith("shld_usr_"));
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+
+    // 4. Per-Seat Billing Gate: Free plan allows 3 laptops, blocks 4th with 402 until Dodo expands seat_limit
+    for (let i = 1; i <= 3; i++) {
+      const hb = await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/telemetry/heartbeat", {
+          method: "POST",
+          headers: devHeaders,
+          body: JSON.stringify({ agentId: `laptop-${i}`, hostname: `mac-${i}`, agentRuntime: "claude-code" }),
+        }),
+        env,
+      );
+      assert.equal(hb.status, 200);
+    }
+    const hb4Blocked = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/heartbeat", {
+        method: "POST",
+        headers: devHeaders,
+        body: JSON.stringify({ agentId: "laptop-4", hostname: "mac-4", agentRuntime: "claude-code" }),
+      }),
+      env,
+    );
+    assert.equal(hb4Blocked.status, 402);
+
+    // Trigger signed Dodo webhook purchasing 10 Team seats
+    const rawWebhook = JSON.stringify({
+      id: "evt_seat_upgrade_1",
+      type: "payment.succeeded",
+      data: {
+        payment_id: "pay_team_10_seats",
+        quantity: 10,
+        product_id: "pdt_0NpjONLXnMYR9e2SUlYJt",
+        metadata: { orgId: ctoSession.orgId, tier: "team", seats: "10" },
+        customer: { email: "cto@fintech-saas.io" },
+      },
+    });
+    const whId = "wh_msg_seats_1";
+    const whTs = String(Math.floor(Date.now() / 1000));
+    const whSig =
+      "v1," +
+      crypto
+        .createHmac("sha256", Buffer.from("phase5_seat_webhook_secret"))
+        .update(`${whId}.${whTs}.${rawWebhook}`)
+        .digest("base64");
+    const whRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/webhooks/dodo", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "webhook-id": whId,
+          "webhook-timestamp": whTs,
+          "webhook-signature": whSig,
+        },
+        body: rawWebhook,
+      }),
+      env,
+    );
+    assert.equal(whRes.status, 200);
+    const whJson = await whRes.json();
+    assert.equal(whJson.seatLimit, 10);
+
+    // 4th laptop now checks in cleanly!
+    const hb4Ok = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/heartbeat", {
+        method: "POST",
+        headers: devHeaders,
+        body: JSON.stringify({ agentId: "laptop-4", hostname: "mac-4", agentRuntime: "claude-code" }),
+      }),
+      env,
+    );
+    assert.equal(hb4Ok.status, 200);
+
+    // Viewer can export verified compliance bundle
+    const exportRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/compliance/export?format=jsonl", {
+        headers: viewHeaders,
+      }),
+      env,
+    );
+    assert.equal(exportRes.status, 200);
   });
 });

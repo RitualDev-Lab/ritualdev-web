@@ -47,6 +47,8 @@ export interface Env {
   ENTERPRISE_PLAN_EVENT_QUOTA?: string;
   ONCALL_ALERT_WEBHOOK_URL?: string;
   SUPPORT_FORWARD_EMAIL?: string;
+  RESEND_API_KEY?: string;
+  MAGIC_LINK_FROM_EMAIL?: string;
 }
 
 const encoder = new TextEncoder();
@@ -846,12 +848,57 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
       severity TEXT NOT NULL,
       created_at TEXT NOT NULL
     )`,
+    `CREATE TABLE IF NOT EXISTS org_members (
+      id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'viewer',
+      status TEXT NOT NULL DEFAULT 'active',
+      invited_by TEXT,
+      last_login_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE(org_id, email)
+    )`,
+    `CREATE TABLE IF NOT EXISTS user_sessions (
+      token_hash TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      member_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      role TEXT NOT NULL,
+      auth_provider TEXT NOT NULL DEFAULT 'magic_link',
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS magic_links (
+      token_hash TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      org_id TEXT,
+      org_name TEXT,
+      role TEXT NOT NULL DEFAULT 'owner',
+      expires_at TEXT NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS org_sso_configs (
+      org_id TEXT PRIMARY KEY,
+      provider TEXT NOT NULL DEFAULT 'okta',
+      issuer_url TEXT NOT NULL,
+      client_id TEXT NOT NULL,
+      client_secret TEXT,
+      allowed_domains_json TEXT NOT NULL,
+      default_role TEXT NOT NULL DEFAULT 'viewer',
+      enabled INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL
+    )`,
   ];
   for (const sql of statements) {
     await db.prepare(sql).run();
   }
   const migrations = [
     'ALTER TABLE orgs ADD COLUMN agent_token_hash TEXT',
+    'ALTER TABLE orgs ADD COLUMN seat_limit INTEGER DEFAULT 3',
+    "ALTER TABLE orgs ADD COLUMN vpc_tier TEXT DEFAULT 'shared'",
     'ALTER TABLE incidents ADD COLUMN actor_email TEXT',
     'ALTER TABLE incidents ADD COLUMN hostname TEXT',
     'ALTER TABLE incidents ADD COLUMN repo_name TEXT',
@@ -881,6 +928,8 @@ interface OrgRow {
   agent_token_hash?: string | null;
   event_quota: number;
   events_used: number;
+  seat_limit?: number | null;
+  vpc_tier?: string | null;
   dodo_payment_id: string | null;
   created_at: string;
   updated_at: string;
@@ -964,15 +1013,17 @@ function defaultDbShieldPolicy(orgId: string) {
   };
 }
 
-function upgradeLinksForOrg(orgId: string, email?: string) {
-  const buildUrl = (base: string, tier: string) => {
+function upgradeLinksForOrg(orgId: string, email?: string, seats = 5) {
+  const safeSeats = Math.max(1, Math.min(5000, Math.floor(seats || 5)));
+  const buildUrl = (base: string, tier: string, qty: number) => {
     const q = new URLSearchParams({
-      quantity: '1',
+      quantity: String(qty),
       product_type: 'digital',
       shipping_required: 'false',
       'metadata.orgId': orgId,
       'metadata.product': 'control-plane',
       'metadata.tier': tier,
+      'metadata.seats': String(qty),
       return_url: `https://ritualdev.in/cloud/?upgraded=true&orgId=${encodeURIComponent(orgId)}&tier=${tier}`,
     });
     if (email) {
@@ -982,18 +1033,205 @@ function upgradeLinksForOrg(orgId: string, email?: string) {
     return `${base}?${q.toString()}`;
   };
   return {
-    team: buildUrl(DODO_UPGRADE_URLS.team, 'team'),
-    enterprise: buildUrl(DODO_UPGRADE_URLS.enterprise, 'enterprise'),
+    team: buildUrl(DODO_UPGRADE_URLS.team, 'team', safeSeats),
+    enterprise: buildUrl(DODO_UPGRADE_URLS.enterprise, 'enterprise', Math.max(10, safeSeats)),
   };
 }
 
-type AuthRole = 'admin' | 'agent';
+type SaaSRole = 'owner' | 'security_admin' | 'approver' | 'viewer';
+type AuthRole = 'admin' | 'agent' | SaaSRole;
+
+const SAAS_HUMAN_ROLES = new Set<string>(['admin', 'owner', 'security_admin', 'approver', 'viewer']);
+const SECURITY_ADMIN_ROLES = new Set<string>(['admin', 'owner', 'security_admin']);
+const APPROVER_ROLES = new Set<string>(['admin', 'owner', 'security_admin', 'approver']);
+const OWNER_ROLES = new Set<string>(['admin', 'owner']);
+
+function base64UrlEncodeBytes(bytes: Uint8Array): string {
+  return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+async function sha256Base64Url(input: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(input)));
+  return base64UrlEncodeBytes(digest);
+}
+
+function decodeJwtPayload(jwtToken: string): { header: Record<string, any>; payload: Record<string, any>; signingInput: string; sigBytes: Uint8Array } | null {
+  const parts = jwtToken.split('.');
+  if (parts.length !== 3) return null;
+  const hBytes = base64ToBytes(parts[0]);
+  const pBytes = base64ToBytes(parts[1]);
+  const sigBytes = base64ToBytes(parts[2]);
+  if (!hBytes || !pBytes || !sigBytes) return null;
+  try {
+    const header = JSON.parse(new TextDecoder().decode(hBytes));
+    const payload = JSON.parse(new TextDecoder().decode(pBytes));
+    return { header, payload, signingInput: `${parts[0]}.${parts[1]}`, sigBytes };
+  } catch {
+    return null;
+  }
+}
+
+async function verifyOidcIdToken(
+  idToken: string,
+  expectedIssuer: string,
+  expectedClientId: string,
+  jwksUri: string,
+  expectedNonce?: string,
+): Promise<{ valid: boolean; claims?: Record<string, any>; error?: string }> {
+  const decoded = decodeJwtPayload(idToken);
+  if (!decoded) return { valid: false, error: 'Malformed OIDC id_token JWT' };
+  const { header, payload, signingInput, sigBytes } = decoded;
+  const issNorm = String(payload.iss || '').replace(/\/+$/, '');
+  const expNorm = expectedIssuer.replace(/\/+$/, '');
+  if (!issNorm || issNorm !== expNorm) {
+    return { valid: false, error: `OIDC issuer mismatch: expected ${expNorm}, got ${issNorm}` };
+  }
+  const aud = payload.aud;
+  const audMatch = Array.isArray(aud) ? aud.includes(expectedClientId) : aud === expectedClientId;
+  if (!audMatch) {
+    return { valid: false, error: 'OIDC audience does not match configured clientId' };
+  }
+  if (typeof payload.exp === 'number' && payload.exp * 1000 < Date.now() - 60_000) {
+    return { valid: false, error: 'OIDC id_token is expired' };
+  }
+  if (expectedNonce && payload.nonce && payload.nonce !== expectedNonce) {
+    return { valid: false, error: 'OIDC nonce mismatch' };
+  }
+
+  const jwksRes = await fetch(jwksUri, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(3000) });
+  if (!jwksRes.ok) return { valid: false, error: `Failed fetching JWKS (${jwksRes.status})` };
+  const jwks = (await jwksRes.json()) as { keys?: Array<Record<string, any>> };
+  const candidateKeys = (jwks.keys || []).filter((k) => (!header.kid || k.kid === header.kid) && k.kty === 'RSA');
+  for (const jwk of candidateKeys) {
+    try {
+      const key = await crypto.subtle.importKey(
+        'jwk',
+        jwk as JsonWebKey,
+        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+        false,
+        ['verify'],
+      );
+      const ok = await crypto.subtle.verify(
+        'RSASSA-PKCS1-v1_5',
+        key,
+        sigBytes as BufferSource,
+        encoder.encode(signingInput),
+      );
+      if (ok) return { valid: true, claims: payload };
+    } catch {
+      // try next JWK
+    }
+  }
+  return { valid: false, error: 'OIDC id_token signature verification failed against JWKS' };
+}
+
+async function createMemberSession(
+  env: Env,
+  input: { orgId: string; memberId: string; email: string; role: SaaSRole; authProvider: string },
+): Promise<{ sessionToken: string; expiresAt: string }> {
+  const sessionToken = `shld_usr_${randomHex(24)}`;
+  const tokenHash = await sha256Hex(sessionToken);
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const expiresAt = new Date(nowMs + 7 * 24 * 3600_000).toISOString();
+  await env.SHIELD_DB.prepare(
+    `INSERT OR REPLACE INTO user_sessions
+     (token_hash, org_id, member_id, email, role, auth_provider, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(tokenHash, input.orgId, input.memberId, input.email, input.role, input.authProvider, expiresAt, now)
+    .run();
+  return { sessionToken, expiresAt };
+}
+
+async function provisionOrgWorkspace(
+  env: Env,
+  name: string,
+  email: string,
+  requestedSlugRaw?: string,
+) {
+  const requestedSlug = sanitizeSlug(requestedSlugRaw || name) || 'workspace';
+  const orgId = `${requestedSlug}-${randomHex(3)}`;
+  const apiToken = `shld_live_${randomHex(20)}`;
+  const tokenHash = await sha256Hex(apiToken);
+  const enrollToken = `shld_dev_${randomHex(20)}`;
+  const enrollTokenHash = await sha256Hex(enrollToken);
+  const enrollTokenId = `enr_${randomHex(8)}`;
+  const ownerMemberId = `mbr_${randomHex(8)}`;
+  const now = new Date().toISOString();
+  const freeQuota = Number(env.FREE_PLAN_EVENT_QUOTA || 500);
+  const seatLimit = 3;
+
+  await env.SHIELD_DB.prepare(
+    'INSERT INTO orgs (org_id, name, email, plan, token_hash, agent_token_hash, event_quota, events_used, seat_limit, vpc_tier, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)',
+  )
+    .bind(orgId, name, email, 'free', tokenHash, enrollTokenHash, freeQuota, seatLimit, 'shared', now, now)
+    .run();
+
+  await env.SHIELD_DB.prepare(
+    `INSERT INTO org_members (id, org_id, email, role, status, invited_by, last_login_at, created_at, updated_at)
+     VALUES (?, ?, ?, 'owner', 'active', ?, ?, ?, ?)`,
+  )
+    .bind(ownerMemberId, orgId, email, email, now, now, now)
+    .run();
+
+  await env.SHIELD_DB.prepare(
+    'INSERT INTO enroll_tokens (id, org_id, label, token_hash, scope, revoked, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+  )
+    .bind(enrollTokenId, orgId, 'default-device-token', enrollTokenHash, 'agent', now)
+    .run();
+
+  const aPolicy = defaultAgentPolicy(orgId, name);
+  await env.SHIELD_DB.prepare(
+    'INSERT INTO agent_policies (org_id, policy_json, policy_version, updated_at) VALUES (?, ?, ?, ?)',
+  )
+    .bind(orgId, JSON.stringify(aPolicy), aPolicy.policyVersion, now)
+    .run();
+  await env.SHIELD_KV.put(`policy:agentshield:${orgId}`, JSON.stringify(aPolicy));
+
+  const dPolicy = defaultDbShieldPolicy(orgId);
+  await env.SHIELD_DB.prepare(
+    'INSERT INTO dbshield_policies (org_id, safety_tier, blocked_operations_json, protected_tables_json, require_approval_for_ddl, max_rows_unfiltered, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      orgId,
+      dPolicy.safetyTier,
+      JSON.stringify(dPolicy.blockedOperations),
+      JSON.stringify(dPolicy.protectedTables),
+      1,
+      dPolicy.maxRowsUnfiltered,
+      now,
+    )
+    .run();
+  await env.SHIELD_KV.put(`policy:dbshield:${orgId}`, JSON.stringify(dPolicy));
+
+  return { orgId, apiToken, enrollToken, enrollTokenId, ownerMemberId, freeQuota, seatLimit };
+}
+
+async function getSeatUsage(env: Env, org: OrgRow): Promise<{ used: number; limit: number }> {
+  const row = await env.SHIELD_DB.prepare('SELECT COUNT(*) as cnt FROM agent_heartbeats WHERE org_id = ?')
+    .bind(org.org_id)
+    .first<{ cnt: number }>();
+  const used = Number(row?.cnt || 0);
+  const defaultLimit = org.plan === 'enterprise' ? 100 : org.plan === 'team' ? 10 : 3;
+  const limit = Number(org.seat_limit || defaultLimit) || defaultLimit;
+  return { used, limit };
+}
 
 async function authenticateOrg(
   request: Request,
   env: Env,
   explicitOrgId?: string,
-): Promise<{ org?: OrgRow; role?: AuthRole; tokenId?: string; error?: string; status?: number }> {
+): Promise<{
+  org?: OrgRow;
+  role?: AuthRole;
+  tokenId?: string;
+  memberId?: string;
+  userEmail?: string;
+  authProvider?: string;
+  error?: string;
+  status?: number;
+}> {
   const auth = request.headers.get('Authorization') || '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
   const rawToken = match?.[1]?.trim();
@@ -1006,7 +1244,46 @@ async function authenticateOrg(
     request.headers.get('X-AgentShield-Org')?.trim() ||
     request.headers.get('X-DBShield-Org')?.trim();
 
-  // 1. Check Admin token (orgs.token_hash)
+  // 0. Check SaaS User Session Token (shld_usr_...)
+  const sessionRow = await env.SHIELD_DB.prepare(
+    'SELECT org_id, member_id, email, role, auth_provider, expires_at FROM user_sessions WHERE token_hash = ? LIMIT 1',
+  )
+    .bind(tokenHash)
+    .first<{
+      org_id: string;
+      member_id: string;
+      email: string;
+      role: SaaSRole;
+      auth_provider: string;
+      expires_at: string;
+    }>();
+
+  if (sessionRow) {
+    if (Date.parse(sessionRow.expires_at) <= Date.now()) {
+      return { error: 'Session expired. Sign in again via Magic Link or SSO.', status: 401 };
+    }
+    if (headerOrg && headerOrg !== sessionRow.org_id) {
+      return { error: 'Session token does not belong to requested organization', status: 403 };
+    }
+    const [orgRow, memberRow] = await Promise.all([
+      env.SHIELD_DB.prepare('SELECT * FROM orgs WHERE org_id = ? LIMIT 1').bind(sessionRow.org_id).first<OrgRow>(),
+      env.SHIELD_DB.prepare('SELECT role, status FROM org_members WHERE id = ? AND org_id = ? LIMIT 1')
+        .bind(sessionRow.member_id, sessionRow.org_id)
+        .first<{ role: SaaSRole; status: string }>(),
+    ]);
+    if (orgRow && memberRow && memberRow.status === 'active') {
+      return {
+        org: orgRow,
+        role: memberRow.role,
+        memberId: sessionRow.member_id,
+        userEmail: sessionRow.email,
+        authProvider: sessionRow.auth_provider,
+      };
+    }
+    return { error: 'Organization membership revoked or inactive', status: 403 };
+  }
+
+  // 1. Check Admin token (orgs.token_hash) -> returns role: 'admin' (owner-equivalent)
   const adminRow = headerOrg
     ? await env.SHIELD_DB.prepare('SELECT * FROM orgs WHERE org_id = ? AND token_hash = ? LIMIT 1')
         .bind(headerOrg, tokenHash)
@@ -1016,7 +1293,7 @@ async function authenticateOrg(
         .first<OrgRow>();
 
   if (adminRow) {
-    return { org: adminRow, role: 'admin' };
+    return { org: adminRow, role: 'admin', userEmail: adminRow.email, authProvider: 'api_token' };
   }
 
   // 2. Check active Device/Enrollment token in enroll_tokens
@@ -1040,7 +1317,7 @@ async function authenticateOrg(
       await env.SHIELD_DB.prepare('UPDATE enroll_tokens SET last_used_at = ? WHERE id = ?')
         .bind(new Date().toISOString(), enrollRow.id)
         .run();
-      return { org: orgRow, role: 'agent', tokenId: enrollRow.id };
+      return { org: orgRow, role: 'agent', tokenId: enrollRow.id, authProvider: 'device_token' };
     }
   }
 
@@ -1054,7 +1331,7 @@ async function authenticateOrg(
         .first<OrgRow>();
 
   if (legacyAgentOrg) {
-    return { org: legacyAgentOrg, role: 'agent' };
+    return { org: legacyAgentOrg, role: 'agent', authProvider: 'device_token' };
   }
 
   return { error: 'Invalid organization credentials or token mismatch', status: 401 };
@@ -1065,12 +1342,53 @@ function requireAdminRole(
   origin: string | null,
   env: Env,
 ): Response | null {
-  if (auth.role !== 'admin') {
+  if (!auth.role || !SECURITY_ADMIN_ROLES.has(auth.role)) {
     return jsonResponse(
       {
         success: false,
-        error: 'Forbidden: Admin token required. Read-only agent enrollment tokens cannot perform administrative actions.',
-        requiredRole: 'admin',
+        error: 'Forbidden: Owner or Security Admin role required for administrative configuration.',
+        requiredRole: 'owner | security_admin',
+        currentRole: auth.role || 'unknown',
+      },
+      403,
+      origin,
+      env,
+    );
+  }
+  return null;
+}
+
+function requireApproverRole(
+  auth: { role?: AuthRole },
+  origin: string | null,
+  env: Env,
+): Response | null {
+  if (!auth.role || !APPROVER_ROLES.has(auth.role)) {
+    return jsonResponse(
+      {
+        success: false,
+        error: 'Forbidden: Approver, Security Admin, or Owner role required to approve/reject queries.',
+        requiredRole: 'approver | security_admin | owner',
+        currentRole: auth.role || 'unknown',
+      },
+      403,
+      origin,
+      env,
+    );
+  }
+  return null;
+}
+
+function requireHumanMember(
+  auth: { role?: AuthRole },
+  origin: string | null,
+  env: Env,
+): Response | null {
+  if (!auth.role || !SAAS_HUMAN_ROLES.has(auth.role)) {
+    return jsonResponse(
+      {
+        success: false,
+        error: 'Forbidden: SaaS user session required (device tokens are restricted to telemetry & policy read).',
         currentRole: auth.role || 'unknown',
       },
       403,
@@ -1171,7 +1489,7 @@ export default {
         );
       }
 
-      // 2. Self-serve Free Workspace Signup
+      // 2. Self-serve Free Workspace Signup (+ Owner Member + Initial Session)
       if (pathname === '/api/v1/orgs/register' && request.method === 'POST') {
         const body = await readJsonBody(request, 16 * 1024);
         const name = String(body.name || body.orgName || '').trim().slice(0, 80);
@@ -1180,71 +1498,37 @@ export default {
           return jsonResponse({ success: false, error: 'Valid workspace name and work email are required.' }, 400, origin, env);
         }
 
-        const requestedSlug = sanitizeSlug(String(body.orgId || name)) || 'workspace';
-        const orgId = `${requestedSlug}-${randomHex(3)}`;
-        const apiToken = `shld_live_${randomHex(20)}`;
-        const tokenHash = await sha256Hex(apiToken);
-        const enrollToken = `shld_dev_${randomHex(20)}`;
-        const enrollTokenHash = await sha256Hex(enrollToken);
-        const enrollTokenId = `enr_${randomHex(8)}`;
-        const now = new Date().toISOString();
-        const freeQuota = Number(env.FREE_PLAN_EVENT_QUOTA || 500);
-
-        await env.SHIELD_DB.prepare(
-          'INSERT INTO orgs (org_id, name, email, plan, token_hash, agent_token_hash, event_quota, events_used, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)',
-        )
-          .bind(orgId, name, email, 'free', tokenHash, enrollTokenHash, freeQuota, now, now)
-          .run();
-
-        await env.SHIELD_DB.prepare(
-          'INSERT INTO enroll_tokens (id, org_id, label, token_hash, scope, revoked, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
-        )
-          .bind(enrollTokenId, orgId, 'default-device-token', enrollTokenHash, 'agent', now)
-          .run();
-
-        const aPolicy = defaultAgentPolicy(orgId, name);
-        await env.SHIELD_DB.prepare(
-          'INSERT INTO agent_policies (org_id, policy_json, policy_version, updated_at) VALUES (?, ?, ?, ?)',
-        )
-          .bind(orgId, JSON.stringify(aPolicy), aPolicy.policyVersion, now)
-          .run();
-        await env.SHIELD_KV.put(`policy:agentshield:${orgId}`, JSON.stringify(aPolicy));
-
-        const dPolicy = defaultDbShieldPolicy(orgId);
-        await env.SHIELD_DB.prepare(
-          'INSERT INTO dbshield_policies (org_id, safety_tier, blocked_operations_json, protected_tables_json, require_approval_for_ddl, max_rows_unfiltered, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        )
-          .bind(
-            orgId,
-            dPolicy.safetyTier,
-            JSON.stringify(dPolicy.blockedOperations),
-            JSON.stringify(dPolicy.protectedTables),
-            1,
-            dPolicy.maxRowsUnfiltered,
-            now,
-          )
-          .run();
-        await env.SHIELD_KV.put(`policy:dbshield:${orgId}`, JSON.stringify(dPolicy));
-
+        const prov = await provisionOrgWorkspace(env, name, email, String(body.orgId || name));
+        const session = await createMemberSession(env, {
+          orgId: prov.orgId,
+          memberId: prov.ownerMemberId,
+          email,
+          role: 'owner',
+          authProvider: 'signup',
+        });
         const signingKeys = await getOrCreatePolicySigningKeys(env);
 
         return jsonResponse(
           {
             success: true,
-            orgId,
+            orgId: prov.orgId,
             name,
             email,
             plan: 'free',
-            eventQuota: freeQuota,
-            apiToken,
-            enrollToken,
-            enrollTokenId,
+            seatLimit: prov.seatLimit,
+            eventQuota: prov.freeQuota,
+            sessionToken: session.sessionToken,
+            sessionExpiresAt: session.expiresAt,
+            role: 'owner',
+            apiToken: prov.apiToken,
+            enrollToken: prov.enrollToken,
+            enrollTokenId: prov.enrollTokenId,
             policyPublicKeyPem: signingKeys.publicKeyPem,
             policyKeyId: signingKeys.keyId,
             agentShieldEndpoint: 'https://shield.ritualdev.in',
             dbShieldEndpoint: 'https://shield.ritualdev.in',
-            upgradeUrls: upgradeLinksForOrg(orgId, email),
-            notice: 'Keep apiToken (admin) secret; deploy enrollToken (read-only agent) to developer laptops & CI.',
+            upgradeUrls: upgradeLinksForOrg(prov.orgId, email, 5),
+            notice: 'Deploy enrollToken (read-only agent) to developer laptops & CI; team humans sign in via Magic Link or OIDC SSO.',
           },
           201,
           origin,
@@ -1303,17 +1587,26 @@ export default {
 
         const now = new Date().toISOString();
         if (eventType === 'payment.succeeded' || eventType === 'subscription.active' || eventType === 'subscription.renewed') {
-          const newQuota =
+          const parsedQty = Number(data.quantity ?? meta.seats ?? custMeta.seats ?? 0);
+          const purchasedSeats =
+            Number.isFinite(parsedQty) && parsedQty >= 1
+              ? Math.floor(parsedQty)
+              : plan === 'enterprise'
+                ? 50
+                : 5;
+          const baseQuota =
             plan === 'enterprise'
               ? Number(env.ENTERPRISE_PLAN_EVENT_QUOTA || 1000000)
               : Number(env.TEAM_PLAN_EVENT_QUOTA || 50000);
+          const newQuota = baseQuota * Math.max(1, Math.ceil(purchasedSeats / 5));
+          const vpcTier = plan === 'enterprise' ? String(meta.vpcTier || 'dedicated-eligible') : 'shared';
           await env.SHIELD_DB.prepare(
-            'UPDATE orgs SET plan = ?, event_quota = ?, dodo_payment_id = ?, updated_at = ? WHERE org_id = ?',
+            'UPDATE orgs SET plan = ?, event_quota = ?, seat_limit = ?, vpc_tier = ?, dodo_payment_id = ?, updated_at = ? WHERE org_id = ?',
           )
-            .bind(plan, newQuota, String(data.payment_id || data.subscription_id || ''), now, targetOrg.org_id)
+            .bind(plan, newQuota, purchasedSeats, vpcTier, String(data.payment_id || data.subscription_id || ''), now, targetOrg.org_id)
             .run();
           return jsonResponse(
-            { success: true, eventType, orgId: targetOrg.org_id, plan, eventQuota: newQuota },
+            { success: true, eventType, orgId: targetOrg.org_id, plan, seatLimit: purchasedSeats, eventQuota: newQuota },
             200,
             origin,
             env,
@@ -1327,26 +1620,27 @@ export default {
           eventType === 'payment.refunded'
         ) {
           const freeQuota = Number(env.FREE_PLAN_EVENT_QUOTA || 500);
-          await env.SHIELD_DB.prepare('UPDATE orgs SET plan = ?, event_quota = ?, updated_at = ? WHERE org_id = ?')
+          await env.SHIELD_DB.prepare("UPDATE orgs SET plan = ?, event_quota = ?, seat_limit = 3, vpc_tier = 'shared', updated_at = ? WHERE org_id = ?")
             .bind('free', freeQuota, now, targetOrg.org_id)
             .run();
-          return jsonResponse({ success: true, eventType, orgId: targetOrg.org_id, plan: 'free', eventQuota: freeQuota }, 200, origin, env);
+          return jsonResponse({ success: true, eventType, orgId: targetOrg.org_id, plan: 'free', seatLimit: 3, eventQuota: freeQuota }, 200, origin, env);
         }
 
         return jsonResponse({ success: true, eventType, message: 'Acknowledged' }, 200, origin, env);
       }
 
-      // 4. Org Profile, Role & Usage Quota
+      // 4. Org Profile, Role, Seat Usage & Quota
       if (pathname === '/api/v1/orgs/me' && request.method === 'GET') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const [archivesRes, tokensRes, signingKeys, breakGlass] = await Promise.all([
+        const isSecurityAdmin = SECURITY_ADMIN_ROLES.has(auth.role || '');
+        const [archivesRes, tokensRes, signingKeys, breakGlass, seatUsage, ssoRow] = await Promise.all([
           env.SHIELD_DB.prepare(
             'SELECT archive_key, product, record_count, size_bytes, created_at FROM r2_archives WHERE org_id = ? ORDER BY created_at DESC LIMIT 20',
           )
             .bind(auth.org.org_id)
             .all(),
-          auth.role === 'admin'
+          isSecurityAdmin
             ? env.SHIELD_DB.prepare(
                 'SELECT id, label, scope, revoked, created_at, last_used_at FROM enroll_tokens WHERE org_id = ? ORDER BY created_at DESC LIMIT 20',
               )
@@ -1355,6 +1649,10 @@ export default {
             : Promise.resolve({ results: [] }),
           getOrCreatePolicySigningKeys(env),
           getActiveBreakGlass(env, auth.org.org_id),
+          getSeatUsage(env, auth.org),
+          env.SHIELD_DB.prepare('SELECT provider, issuer_url, enabled FROM org_sso_configs WHERE org_id = ? LIMIT 1')
+            .bind(auth.org.org_id)
+            .first<{ provider: string; issuer_url: string; enabled: number }>(),
         ]);
         return jsonResponse(
           {
@@ -1362,15 +1660,23 @@ export default {
             orgId: auth.org.org_id,
             name: auth.org.name,
             email: auth.org.email,
+            userEmail: auth.userEmail || auth.org.email,
+            authProvider: auth.authProvider || 'api_token',
             role: auth.role || 'admin',
             plan: auth.org.plan,
+            vpcTier: auth.org.vpc_tier || 'shared',
+            seatUsage,
             eventsUsed: auth.org.events_used,
             eventQuota: auth.org.event_quota,
             policyPublicKeyPem: signingKeys.publicKeyPem,
             policyKeyId: signingKeys.keyId,
             breakGlass,
-            enrollTokens: auth.role === 'admin' ? tokensRes.results || [] : undefined,
-            upgradeUrls: auth.role === 'admin' ? upgradeLinksForOrg(auth.org.org_id, auth.org.email) : undefined,
+            ssoConfigured: Boolean(ssoRow && ssoRow.enabled),
+            ssoProvider: ssoRow?.provider || null,
+            enrollTokens: isSecurityAdmin ? tokensRes.results || [] : undefined,
+            upgradeUrls: isSecurityAdmin
+              ? upgradeLinksForOrg(auth.org.org_id, auth.org.email, Math.max(5, seatUsage.used + 1))
+              : undefined,
             archives: archivesRes.results || [],
           },
           200,
@@ -1538,7 +1844,7 @@ export default {
         }
       }
 
-      // 6. AgentShield Heartbeat
+      // 6. AgentShield Heartbeat (+ Active Device Seat Limit Gate)
       if (pathname === '/api/v1/telemetry/heartbeat' && request.method === 'POST') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
@@ -1556,6 +1862,27 @@ export default {
         const quarantined = body.quarantined ? 1 : 0;
         const now = new Date().toISOString();
 
+        const existingDevice = await env.SHIELD_DB.prepare(
+          'SELECT agent_id FROM agent_heartbeats WHERE org_id = ? AND agent_id = ? LIMIT 1',
+        )
+          .bind(auth.org.org_id, agentId)
+          .first<{ agent_id: string }>();
+
+        const seatUsage = await getSeatUsage(env, auth.org);
+        if (!existingDevice && seatUsage.used >= seatUsage.limit) {
+          return jsonResponse(
+            {
+              success: false,
+              error: `Active device seat limit reached (${seatUsage.used}/${seatUsage.limit} seats on ${auth.org.plan} plan). Upgrade per-seat Team billing ($19/seat/mo) to enroll additional laptops.`,
+              seatUsage,
+              upgradeUrls: upgradeLinksForOrg(auth.org.org_id, auth.org.email, seatUsage.used + 1),
+            },
+            402,
+            origin,
+            env,
+          );
+        }
+
         await env.SHIELD_DB.prepare(
           `INSERT OR REPLACE INTO agent_heartbeats
            (org_id, agent_id, runtime, hostname, compliance_score, commands_blocked, secrets_redacted, quarantined, last_seen_at)
@@ -1564,7 +1891,7 @@ export default {
           .bind(auth.org.org_id, agentId, runtime, hostname, score, blocked, redacted, quarantined, now)
           .run();
 
-        return jsonResponse({ success: true, orgId: auth.org.org_id, agentId, timestamp: now }, 200, origin, env);
+        return jsonResponse({ success: true, orgId: auth.org.org_id, agentId, seatUsage, timestamp: now }, 200, origin, env);
       }
 
       // 7. AgentShield Incident Ingest (Hash-Chained + Attribution + R2 Archive + SIEM)
@@ -1752,7 +2079,7 @@ export default {
       if (pathname === '/api/v1/overview' && request.method === 'GET') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const [agents, incidentsCount, pendingApprovals, archivesCount, ctxSummary, breakGlass] = await Promise.all([
+        const [agents, incidentsCount, pendingApprovals, archivesCount, ctxSummary, breakGlass, seatUsage] = await Promise.all([
           env.SHIELD_DB.prepare('SELECT * FROM agent_heartbeats WHERE org_id = ? ORDER BY last_seen_at DESC LIMIT 50')
             .bind(auth.org.org_id)
             .all(),
@@ -1771,6 +2098,7 @@ export default {
             .bind(auth.org.org_id)
             .first<{ cnt: number; saved_tokens: number; usd_saved: number }>(),
           getActiveBreakGlass(env, auth.org.org_id),
+          getSeatUsage(env, auth.org),
         ]);
 
         return jsonResponse(
@@ -1778,6 +2106,7 @@ export default {
             success: true,
             orgId: auth.org.org_id,
             plan: auth.org.plan,
+            seatUsage,
             eventsUsed: auth.org.events_used,
             eventQuota: auth.org.event_quota,
             breakGlass,
@@ -1979,7 +2308,7 @@ export default {
       if (approvalDecisionMatch && request.method === 'POST') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const denied = requireAdminRole(auth, origin, env);
+        const denied = requireApproverRole(auth, origin, env);
         if (denied) return denied;
         const approvalId = decodeURIComponent(approvalDecisionMatch[1]);
         const body = await readJsonBody(request);
@@ -1987,7 +2316,7 @@ export default {
         if (decision !== 'approved' && decision !== 'rejected') {
           return jsonResponse({ success: false, error: 'decision must be "approved" or "rejected"' }, 400, origin, env);
         }
-        const decidedBy = String(body.decidedBy || auth.org.email).slice(0, 120);
+        const decidedBy = sanitizeAuditText(body.decidedBy || auth.userEmail || auth.org.email, 120);
         const now = new Date().toISOString();
         await env.SHIELD_DB.prepare(
           'UPDATE dbshield_approvals SET status = ?, decided_by = ?, decided_at = ? WHERE id = ? AND org_id = ?',
@@ -2572,10 +2901,595 @@ export default {
           title: '✅ RitualDev P1 & SQL Approval Alert Test',
           summary: `Live connectivity verified for organization ${auth.org.org_id}.`,
           severity: 'medium',
-          actor: auth.org.email,
+          actor: auth.userEmail || auth.org.email,
           actionUrl: `https://ritualdev.in/cloud/?orgId=${encodeURIComponent(auth.org.org_id)}`,
         });
         return jsonResponse({ success: true, delivered: sent }, sent ? 200 : 400, origin, env);
+      }
+
+      // 16. Passwordless Email Magic-Link Auth
+      if (pathname === '/api/v1/auth/magic-link' && request.method === 'POST') {
+        const body = await readJsonBody(request, 8 * 1024);
+        const email = String(body.email || '').trim().toLowerCase().slice(0, 140);
+        const orgIdHint = body.orgId ? String(body.orgId).trim().slice(0, 80) : null;
+        const orgName = body.orgName ? String(body.orgName).trim().slice(0, 80) : null;
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return jsonResponse({ success: false, error: 'Valid work email is required' }, 400, origin, env);
+        }
+
+        const magicToken = `ml_${randomHex(24)}`;
+        const tokenHash = await sha256Hex(magicToken);
+        const nowMs = Date.now();
+        const now = new Date(nowMs).toISOString();
+        const expiresAt = new Date(nowMs + 15 * 60_000).toISOString();
+
+        await env.SHIELD_DB.prepare(
+          `INSERT INTO magic_links (token_hash, email, org_id, org_name, role, expires_at, used_at, created_at)
+           VALUES (?, ?, ?, ?, 'owner', ?, NULL, ?)`,
+        )
+          .bind(tokenHash, email, orgIdHint, orgName, expiresAt, now)
+          .run();
+
+        const verifyUrl = `https://ritualdev.in/cloud/?magic=${encodeURIComponent(magicToken)}`;
+        let delivery: 'email' | 'preview' = 'preview';
+        if (env.RESEND_API_KEY) {
+          try {
+            const resendRes = await fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${env.RESEND_API_KEY}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                from: env.MAGIC_LINK_FROM_EMAIL || 'RitualDev Cloud <auth@ritualdev.in>',
+                to: [email],
+                subject: 'Sign in to RitualDev Cloud Control Plane',
+                html: `<p>Click to sign in to RitualDev Cloud (expires in 15 minutes):</p><p><a href="${verifyUrl}">Open RitualDev Cloud Console</a></p>`,
+              }),
+              signal: AbortSignal.timeout(4000),
+            });
+            if (resendRes.ok) delivery = 'email';
+          } catch {
+            delivery = 'preview';
+          }
+        }
+
+        return jsonResponse(
+          {
+            success: true,
+            email,
+            delivery,
+            expiresAt,
+            ...(delivery === 'preview' ? { magicToken, verifyUrl } : {}),
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      if (pathname === '/api/v1/auth/magic-link/verify' && request.method === 'POST') {
+        const body = await readJsonBody(request, 8 * 1024);
+        const rawToken = String(body.token || '').trim();
+        if (!rawToken) return jsonResponse({ success: false, error: 'Missing magic token' }, 400, origin, env);
+        const tokenHash = await sha256Hex(rawToken);
+        const link = await env.SHIELD_DB.prepare(
+          'SELECT token_hash, email, org_id, org_name, role, expires_at, used_at FROM magic_links WHERE token_hash = ? LIMIT 1',
+        )
+          .bind(tokenHash)
+          .first<{
+            token_hash: string;
+            email: string;
+            org_id: string | null;
+            org_name: string | null;
+            role: SaaSRole;
+            expires_at: string;
+            used_at: string | null;
+          }>();
+
+        if (!link) return jsonResponse({ success: false, error: 'Invalid or unknown magic link token' }, 401, origin, env);
+        if (link.used_at) return jsonResponse({ success: false, error: 'Magic link has already been used' }, 401, origin, env);
+        if (Date.parse(link.expires_at) <= Date.now()) {
+          return jsonResponse({ success: false, error: 'Magic link expired' }, 401, origin, env);
+        }
+
+        const now = new Date().toISOString();
+        await env.SHIELD_DB.prepare('UPDATE magic_links SET used_at = ? WHERE token_hash = ?').bind(now, tokenHash).run();
+
+        let member = link.org_id
+          ? await env.SHIELD_DB.prepare('SELECT id, org_id, email, role, status FROM org_members WHERE org_id = ? AND email = ? LIMIT 1')
+              .bind(link.org_id, link.email)
+              .first<{ id: string; org_id: string; email: string; role: SaaSRole; status: string }>()
+          : await env.SHIELD_DB.prepare('SELECT id, org_id, email, role, status FROM org_members WHERE email = ? ORDER BY created_at DESC LIMIT 1')
+              .bind(link.email)
+              .first<{ id: string; org_id: string; email: string; role: SaaSRole; status: string }>();
+
+        let provisionedOrgId: string | null = null;
+        if (!member) {
+          const fallbackName = link.org_name || `${link.email.split('@')[1]?.split('.')[0] || 'team'} Workspace`;
+          const prov = await provisionOrgWorkspace(env, fallbackName, link.email);
+          provisionedOrgId = prov.orgId;
+          member = {
+            id: prov.ownerMemberId,
+            org_id: prov.orgId,
+            email: link.email,
+            role: 'owner',
+            status: 'active',
+          };
+        } else if (member.status !== 'active') {
+          await env.SHIELD_DB.prepare("UPDATE org_members SET status = 'active', last_login_at = ?, updated_at = ? WHERE id = ?")
+            .bind(now, now, member.id)
+            .run();
+        } else {
+          await env.SHIELD_DB.prepare('UPDATE org_members SET last_login_at = ?, updated_at = ? WHERE id = ?')
+            .bind(now, now, member.id)
+            .run();
+        }
+
+        const session = await createMemberSession(env, {
+          orgId: member.org_id,
+          memberId: member.id,
+          email: member.email,
+          role: member.role,
+          authProvider: 'magic_link',
+        });
+
+        await appendChainedAuditRecord(env, {
+          id: `aud_auth_${Date.now()}_${randomHex(3)}`,
+          orgId: member.org_id,
+          product: 'agentshield',
+          agentId: 'cloud-console',
+          actorEmail: member.email,
+          hostname: 'ritualdev.in',
+          repoName: member.org_id,
+          cliVersion: 'saas-auth',
+          ruleId: 'AUTH_MAGIC_LINK_LOGIN',
+          commandHash: await sha256Hex(`${member.email}:${now}`),
+          severity: 'low',
+          category: 'auth-login',
+          summary: `Passwordless magic-link sign-in by ${member.email} (role=${member.role})`,
+          metadata: { role: member.role, provisionedOrg: Boolean(provisionedOrgId) },
+          r2Key: `orgs/${member.org_id}/auth/${now.slice(0, 10)}/${member.id}-${Date.now()}.json`,
+          createdAt: now,
+        });
+
+        return jsonResponse(
+          {
+            success: true,
+            orgId: member.org_id,
+            email: member.email,
+            role: member.role,
+            sessionToken: session.sessionToken,
+            expiresAt: session.expiresAt,
+            newlyProvisioned: Boolean(provisionedOrgId),
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      if (pathname === '/api/v1/auth/logout' && request.method === 'POST') {
+        const auth = request.headers.get('Authorization') || '';
+        const tok = auth.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+        if (tok) {
+          const h = await sha256Hex(tok);
+          await env.SHIELD_DB.prepare('DELETE FROM user_sessions WHERE token_hash = ?').bind(h).run();
+        }
+        return jsonResponse({ success: true }, 200, origin, env);
+      }
+
+      // 17. OIDC SSO Configuration & Authorization Code / JWKS Callback (Okta, Entra, Google Workspace)
+      if (pathname === '/api/v1/auth/sso/config') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+
+        if (request.method === 'GET') {
+          const denied = requireHumanMember(auth, origin, env);
+          if (denied) return denied;
+          const row = await env.SHIELD_DB.prepare(
+            'SELECT provider, issuer_url, client_id, allowed_domains_json, default_role, enabled, updated_at, (CASE WHEN client_secret IS NOT NULL AND client_secret != "" THEN 1 ELSE 0 END) as has_secret FROM org_sso_configs WHERE org_id = ? LIMIT 1',
+          )
+            .bind(auth.org.org_id)
+            .first<Record<string, any>>();
+          return jsonResponse(
+            {
+              success: true,
+              config: row
+                ? {
+                    provider: row.provider,
+                    issuerUrl: row.issuer_url,
+                    clientId: row.client_id,
+                    hasClientSecret: Boolean(row.has_secret),
+                    allowedDomains: JSON.parse(row.allowed_domains_json || '[]'),
+                    defaultRole: row.default_role || 'viewer',
+                    enabled: Boolean(row.enabled),
+                    updatedAt: row.updated_at,
+                  }
+                : null,
+            },
+            200,
+            origin,
+            env,
+          );
+        }
+
+        if (request.method === 'PUT') {
+          const denied = requireAdminRole(auth, origin, env);
+          if (denied) return denied;
+          const body = await readJsonBody(request);
+          const provider = ['okta', 'entra', 'google', 'oidc'].includes(String(body.provider).toLowerCase())
+            ? String(body.provider).toLowerCase()
+            : 'okta';
+          const defaultIssuer = provider === 'google' ? 'https://accounts.google.com' : '';
+          const issuerUrl = String(body.issuerUrl || body.issuer_url || defaultIssuer).trim().replace(/\/+$/, '');
+          const urlCheck = validateHttpsEndpointUrl(issuerUrl, 'OIDC issuerUrl');
+          if (!urlCheck.valid) return jsonResponse({ success: false, error: urlCheck.reason }, 400, origin, env);
+          const clientId = String(body.clientId || body.client_id || '').trim().slice(0, 200);
+          if (!clientId) return jsonResponse({ success: false, error: 'OIDC clientId is required' }, 400, origin, env);
+          const clientSecret = String(body.clientSecret || body.client_secret || '').trim().slice(0, 300);
+          const allowedDomains = Array.isArray(body.allowedDomains)
+            ? body.allowedDomains.map((d) => String(d).trim().toLowerCase()).filter(Boolean).slice(0, 30)
+            : String(body.allowedDomains || '')
+                .split(',')
+                .map((d) => d.trim().toLowerCase())
+                .filter(Boolean)
+                .slice(0, 30);
+          const defaultRole = ['security_admin', 'approver', 'viewer'].includes(String(body.defaultRole))
+            ? (String(body.defaultRole) as SaaSRole)
+            : 'viewer';
+          const enabled = body.enabled === false ? 0 : 1;
+          const now = new Date().toISOString();
+
+          await env.SHIELD_DB.prepare(
+            `INSERT OR REPLACE INTO org_sso_configs
+             (org_id, provider, issuer_url, client_id, client_secret, allowed_domains_json, default_role, enabled, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+            .bind(auth.org.org_id, provider, issuerUrl, clientId, clientSecret, JSON.stringify(allowedDomains), defaultRole, enabled, now)
+            .run();
+
+          return jsonResponse(
+            {
+              success: true,
+              config: { provider, issuerUrl, clientId, allowedDomains, defaultRole, enabled: Boolean(enabled), updatedAt: now },
+            },
+            200,
+            origin,
+            env,
+          );
+        }
+      }
+
+      if (pathname === '/api/v1/auth/sso/start' && request.method === 'POST') {
+        const body = await readJsonBody(request, 8 * 1024);
+        const orgIdReq = String(body.orgId || '').trim();
+        const emailReq = String(body.email || '').trim().toLowerCase();
+        const domainReq = emailReq.includes('@') ? emailReq.split('@')[1] : '';
+
+        let ssoRow: Record<string, any> | null = null;
+        if (orgIdReq) {
+          ssoRow = await env.SHIELD_DB.prepare('SELECT * FROM org_sso_configs WHERE org_id = ? AND enabled = 1 LIMIT 1')
+            .bind(orgIdReq)
+            .first<Record<string, any>>();
+        } else if (domainReq) {
+          const allEnabled = await env.SHIELD_DB.prepare('SELECT * FROM org_sso_configs WHERE enabled = 1 LIMIT 50').all<Record<string, any>>();
+          ssoRow =
+            (allEnabled.results || []).find((r) => {
+              const domains = JSON.parse(String(r.allowed_domains_json || '[]')) as string[];
+              return domains.includes(domainReq);
+            }) || null;
+        }
+        if (!ssoRow) {
+          return jsonResponse({ success: false, error: 'No enabled OIDC SSO configuration found for organization/domain' }, 404, origin, env);
+        }
+
+        const issuer = String(ssoRow.issuer_url).replace(/\/+$/, '');
+        let authEndpoint = `${issuer}/v1/authorize`;
+        let tokenEndpoint = `${issuer}/v1/token`;
+        let jwksUri = `${issuer}/v1/keys`;
+        try {
+          const discRes = await fetch(`${issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(2500) });
+          if (discRes.ok) {
+            const disc = (await discRes.json()) as Record<string, string>;
+            if (disc.authorization_endpoint) authEndpoint = disc.authorization_endpoint;
+            if (disc.token_endpoint) tokenEndpoint = disc.token_endpoint;
+            if (disc.jwks_uri) jwksUri = disc.jwks_uri;
+          }
+        } catch {
+          // keep issuer-derived endpoints
+        }
+
+        const state = `sso_${randomHex(16)}`;
+        const nonce = randomHex(12);
+        const codeVerifier = randomHex(32);
+        const codeChallenge = await sha256Base64Url(codeVerifier);
+        const redirectUri = String(body.redirectUri || 'https://ritualdev.in/cloud/');
+
+        await env.SHIELD_KV.put(
+          `sso_state:${state}`,
+          JSON.stringify({
+            orgId: ssoRow.org_id,
+            provider: ssoRow.provider,
+            issuer,
+            clientId: ssoRow.client_id,
+            clientSecret: ssoRow.client_secret || '',
+            tokenEndpoint,
+            jwksUri,
+            redirectUri,
+            nonce,
+            codeVerifier,
+            allowedDomains: JSON.parse(String(ssoRow.allowed_domains_json || '[]')),
+            defaultRole: ssoRow.default_role || 'viewer',
+          }),
+          { expirationTtl: 600 },
+        );
+
+        const authorizeParams = new URLSearchParams({
+          client_id: String(ssoRow.client_id),
+          response_type: 'code',
+          scope: 'openid email profile',
+          redirect_uri: redirectUri,
+          state,
+          nonce,
+          code_challenge: codeChallenge,
+          code_challenge_method: 'S256',
+          ...(emailReq ? { login_hint: emailReq } : {}),
+        });
+
+        return jsonResponse(
+          {
+            success: true,
+            orgId: ssoRow.org_id,
+            provider: ssoRow.provider,
+            state,
+            redirectUri,
+            authorizeUrl: `${authEndpoint}?${authorizeParams.toString()}`,
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      if (pathname === '/api/v1/auth/sso/callback' && request.method === 'POST') {
+        const body = await readJsonBody(request, 32 * 1024);
+        const state = String(body.state || '').trim();
+        if (!state) return jsonResponse({ success: false, error: 'Missing OIDC state parameter' }, 400, origin, env);
+        const storedRaw = await env.SHIELD_KV.get(`sso_state:${state}`, 'text');
+        if (!storedRaw) return jsonResponse({ success: false, error: 'Invalid or expired OIDC state' }, 401, origin, env);
+        await env.SHIELD_KV.delete(`sso_state:${state}`);
+
+        const ssoTx = JSON.parse(storedRaw) as {
+          orgId: string;
+          provider: string;
+          issuer: string;
+          clientId: string;
+          clientSecret: string;
+          tokenEndpoint: string;
+          jwksUri: string;
+          redirectUri: string;
+          nonce: string;
+          codeVerifier: string;
+          allowedDomains: string[];
+          defaultRole: SaaSRole;
+        };
+
+        let idToken = String(body.idToken || body.id_token || '').trim();
+        if (!idToken && body.code) {
+          const tokenForm = new URLSearchParams({
+            grant_type: 'authorization_code',
+            code: String(body.code),
+            redirect_uri: ssoTx.redirectUri,
+            client_id: ssoTx.clientId,
+            code_verifier: ssoTx.codeVerifier,
+            ...(ssoTx.clientSecret ? { client_secret: ssoTx.clientSecret } : {}),
+          });
+          const tokRes = await fetch(ssoTx.tokenEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+            body: tokenForm.toString(),
+            signal: AbortSignal.timeout(4000),
+          });
+          if (!tokRes.ok) {
+            return jsonResponse({ success: false, error: `IdP token exchange failed (${tokRes.status})` }, 401, origin, env);
+          }
+          const tokJson = (await tokRes.json()) as Record<string, any>;
+          idToken = String(tokJson.id_token || '');
+        }
+        if (!idToken) return jsonResponse({ success: false, error: 'OIDC id_token missing from callback response' }, 400, origin, env);
+
+        const verified = await verifyOidcIdToken(idToken, ssoTx.issuer, ssoTx.clientId, ssoTx.jwksUri, ssoTx.nonce);
+        if (!verified.valid || !verified.claims) {
+          return jsonResponse({ success: false, error: verified.error || 'OIDC token rejected' }, 401, origin, env);
+        }
+
+        const email = String(verified.claims.email || '').trim().toLowerCase();
+        if (!email || !email.includes('@')) {
+          return jsonResponse({ success: false, error: 'OIDC id_token missing email claim' }, 400, origin, env);
+        }
+        const domain = email.split('@')[1];
+        if (ssoTx.allowedDomains.length > 0 && !ssoTx.allowedDomains.includes(domain)) {
+          return jsonResponse({ success: false, error: `Email domain @${domain} is not permitted for this org SSO` }, 403, origin, env);
+        }
+
+        const now = new Date().toISOString();
+        let member = await env.SHIELD_DB.prepare('SELECT id, role, status FROM org_members WHERE org_id = ? AND email = ? LIMIT 1')
+          .bind(ssoTx.orgId, email)
+          .first<{ id: string; role: SaaSRole; status: string }>();
+
+        if (!member) {
+          const newId = `mbr_${randomHex(8)}`;
+          await env.SHIELD_DB.prepare(
+            `INSERT INTO org_members (id, org_id, email, role, status, invited_by, last_login_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 'active', 'oidc-sso', ?, ?, ?)`,
+          )
+            .bind(newId, ssoTx.orgId, email, ssoTx.defaultRole || 'viewer', now, now, now)
+            .run();
+          member = { id: newId, role: ssoTx.defaultRole || 'viewer', status: 'active' };
+        } else {
+          if (member.status !== 'active') {
+            return jsonResponse({ success: false, error: 'Member account suspended by organization admin' }, 403, origin, env);
+          }
+          await env.SHIELD_DB.prepare('UPDATE org_members SET last_login_at = ?, updated_at = ? WHERE id = ?')
+            .bind(now, now, member.id)
+            .run();
+        }
+
+        const session = await createMemberSession(env, {
+          orgId: ssoTx.orgId,
+          memberId: member.id,
+          email,
+          role: member.role,
+          authProvider: `oidc:${ssoTx.provider}`,
+        });
+
+        await appendChainedAuditRecord(env, {
+          id: `aud_sso_${Date.now()}_${randomHex(3)}`,
+          orgId: ssoTx.orgId,
+          product: 'agentshield',
+          agentId: 'cloud-console',
+          actorEmail: email,
+          hostname: 'ritualdev.in',
+          repoName: ssoTx.orgId,
+          cliVersion: 'oidc-sso',
+          ruleId: 'AUTH_OIDC_SSO_LOGIN',
+          commandHash: await sha256Hex(`${ssoTx.provider}:${email}:${now}`),
+          severity: 'low',
+          category: 'auth-sso',
+          summary: `OIDC SSO (${ssoTx.provider}) login by ${email} (role=${member.role})`,
+          metadata: { provider: ssoTx.provider, role: member.role },
+          r2Key: `orgs/${ssoTx.orgId}/auth/${now.slice(0, 10)}/${member.id}-sso.json`,
+          createdAt: now,
+        });
+
+        return jsonResponse(
+          {
+            success: true,
+            orgId: ssoTx.orgId,
+            email,
+            role: member.role,
+            provider: ssoTx.provider,
+            sessionToken: session.sessionToken,
+            expiresAt: session.expiresAt,
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      // 18. Multi-User Org Members & Role Invites (Owner / Security Admin / Approver / Viewer)
+      if (pathname === '/api/v1/orgs/members') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+
+        if (request.method === 'GET') {
+          const denied = requireHumanMember(auth, origin, env);
+          if (denied) return denied;
+          const rows = await env.SHIELD_DB.prepare(
+            'SELECT id, org_id, email, role, status, invited_by, last_login_at, created_at FROM org_members WHERE org_id = ? ORDER BY created_at ASC LIMIT 100',
+          )
+            .bind(auth.org.org_id)
+            .all();
+          return jsonResponse({ success: true, members: rows.results || [] }, 200, origin, env);
+        }
+
+        if (request.method === 'POST') {
+          const denied = requireAdminRole(auth, origin, env);
+          if (denied) return denied;
+          const body = await readJsonBody(request, 8 * 1024);
+          const email = String(body.email || '').trim().toLowerCase().slice(0, 140);
+          const reqRole = String(body.role || 'viewer').toLowerCase() as SaaSRole;
+          if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return jsonResponse({ success: false, error: 'Valid member email is required' }, 400, origin, env);
+          }
+          if (!['owner', 'security_admin', 'approver', 'viewer'].includes(reqRole)) {
+            return jsonResponse({ success: false, error: 'role must be owner, security_admin, approver, or viewer' }, 400, origin, env);
+          }
+          if (reqRole === 'owner' && !OWNER_ROLES.has(auth.role || '')) {
+            return jsonResponse({ success: false, error: 'Only an Owner can assign the owner role' }, 403, origin, env);
+          }
+
+          const now = new Date().toISOString();
+          const existing = await env.SHIELD_DB.prepare('SELECT id FROM org_members WHERE org_id = ? AND email = ? LIMIT 1')
+            .bind(auth.org.org_id, email)
+            .first<{ id: string }>();
+          const memberId = existing?.id || `mbr_${randomHex(8)}`;
+          await env.SHIELD_DB.prepare(
+            `INSERT OR REPLACE INTO org_members (id, org_id, email, role, status, invited_by, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 'active', ?, ?, ?)`,
+          )
+            .bind(memberId, auth.org.org_id, email, reqRole, auth.userEmail || auth.org.email, now, now)
+            .run();
+
+          await appendChainedAuditRecord(env, {
+            id: `aud_mbr_${Date.now()}_${randomHex(3)}`,
+            orgId: auth.org.org_id,
+            product: 'agentshield',
+            agentId: 'cloud-console',
+            actorEmail: auth.userEmail || auth.org.email,
+            hostname: 'ritualdev.in',
+            repoName: auth.org.org_id,
+            cliVersion: 'saas-rbac',
+            ruleId: 'MEMBER_INVITED',
+            commandHash: await sha256Hex(`${memberId}:${email}:${reqRole}`),
+            severity: 'medium',
+            category: 'rbac-change',
+            summary: `${auth.userEmail || auth.org.email} invited/set ${email} as ${reqRole}`,
+            metadata: { memberId, email, role: reqRole },
+            r2Key: `orgs/${auth.org.org_id}/rbac/${now.slice(0, 10)}/${memberId}.json`,
+            createdAt: now,
+          });
+
+          return jsonResponse(
+            {
+              success: true,
+              member: { id: memberId, org_id: auth.org.org_id, email, role: reqRole, status: 'active' },
+            },
+            201,
+            origin,
+            env,
+          );
+        }
+      }
+
+      const memberMatch = pathname.match(/^\/api\/v1\/orgs\/members\/([^/]+)$/);
+      if (memberMatch) {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
+        const memberId = decodeURIComponent(memberMatch[1]);
+        const existing = await env.SHIELD_DB.prepare('SELECT id, email, role FROM org_members WHERE id = ? AND org_id = ? LIMIT 1')
+          .bind(memberId, auth.org.org_id)
+          .first<{ id: string; email: string; role: SaaSRole }>();
+        if (!existing) return jsonResponse({ success: false, error: 'Member not found' }, 404, origin, env);
+        if (existing.role === 'owner' && !OWNER_ROLES.has(auth.role || '')) {
+          return jsonResponse({ success: false, error: 'Only an Owner can modify another Owner' }, 403, origin, env);
+        }
+
+        if (request.method === 'PUT' || request.method === 'PATCH') {
+          const body = await readJsonBody(request, 8 * 1024);
+          const nextRole = String(body.role || existing.role).toLowerCase() as SaaSRole;
+          if (!['owner', 'security_admin', 'approver', 'viewer'].includes(nextRole)) {
+            return jsonResponse({ success: false, error: 'Invalid role' }, 400, origin, env);
+          }
+          if (nextRole === 'owner' && !OWNER_ROLES.has(auth.role || '')) {
+            return jsonResponse({ success: false, error: 'Only an Owner can promote to owner' }, 403, origin, env);
+          }
+          const now = new Date().toISOString();
+          await env.SHIELD_DB.prepare('UPDATE org_members SET role = ?, updated_at = ? WHERE id = ? AND org_id = ?')
+            .bind(nextRole, now, memberId, auth.org.org_id)
+            .run();
+          return jsonResponse({ success: true, id: memberId, role: nextRole }, 200, origin, env);
+        }
+
+        if (request.method === 'DELETE') {
+          await env.SHIELD_DB.prepare('DELETE FROM org_members WHERE id = ? AND org_id = ?').bind(memberId, auth.org.org_id).run();
+          await env.SHIELD_DB.prepare('DELETE FROM user_sessions WHERE member_id = ? AND org_id = ?').bind(memberId, auth.org.org_id).run();
+          return jsonResponse({ success: true, removed: memberId }, 200, origin, env);
+        }
       }
 
       return jsonResponse({ success: false, error: `Not found: ${request.method} ${pathname}` }, 404, origin, env);
