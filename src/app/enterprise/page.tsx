@@ -22,7 +22,8 @@ import {
   Users,
   Database,
   Zap,
-  Globe
+  Globe,
+  Calendar
 } from "lucide-react";
 
 export default function EnterprisePage() {
@@ -35,7 +36,7 @@ export default function EnterprisePage() {
   const [selectedNeeds, setSelectedNeeds] = useState<string[]>([
     "Custom eBPF Kernel Rules",
     "Air-Gapped Egress & Offline Audit",
-    "1-Hour P0 Dedicated SLA"
+    "24/7 <1h P1 Enterprise SLA"
   ]);
   const [notes, setNotes] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -48,7 +49,7 @@ export default function EnterprisePage() {
     "DBShield Wire Proxy & Virtual Schema Masking",
     "SkillPrism Redis VPC Cache Clustering",
     "Air-Gapped Egress & Offline Audit",
-    "1-Hour P0 Dedicated SLA",
+    "24/7 <1h P1 Enterprise SLA",
     "SOC 2 & ISO 27001 Control Alignment & CPA Roadmap",
     "Cryptographic Signed Audit Ledger Exports"
   ];
@@ -143,7 +144,7 @@ export default function EnterprisePage() {
           </span>
           <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
-            <span>1-Hour P0 Critical SLA</span>
+            <span>24/7 &lt;1h P1 Enterprise SLA</span>
           </span>
           <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30 flex items-center gap-1.5">
             <Cpu className="w-3.5 h-3.5" />
@@ -163,22 +164,39 @@ export default function EnterprisePage() {
         </p>
 
         {/* Quick CTA Anchors */}
-        <div className="flex flex-wrap items-center gap-4 pt-2">
-          <a
-            href="#inquiry-form"
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-cyan to-blue-500 text-slate-950 font-bold text-xs font-mono flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(56,189,248,0.3)] hover:opacity-95"
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <Link
+            href="/cloud"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-neon to-emerald-400 text-slate-950 font-extrabold text-xs font-mono flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:opacity-95"
           >
-            <Mail className="w-4 h-4" />
-            <span>Request Inbound Enterprise Review</span>
+            <Globe className="w-4 h-4" />
+            <span>Start Free in Cloud (Magic-Link &amp; OIDC SSO)</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+
+          <a
+            href="mailto:enterprise@ritualdev.in?subject=30-Min%20Enterprise%20Architecture%20Walkthrough"
+            className="px-5 py-3 rounded-xl bg-gradient-to-r from-brand-cyan to-blue-500 text-slate-950 font-bold text-xs font-mono flex items-center gap-2 transition-all hover:opacity-95"
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Book 30-Min Architecture Walkthrough</span>
           </a>
 
           <a
-            href="#sla-matrix"
+            href="#inquiry-form"
             className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 text-xs font-mono font-bold flex items-center gap-2 transition-colors"
           >
-            <span>Compare Enterprise SLA Terms</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <Mail className="w-3.5 h-3.5 text-brand-cyan" />
+            <span>Request Dedicated VPC Review</span>
           </a>
+
+          <Link
+            href="/enterprise/pilot"
+            className="px-4 py-3 rounded-xl bg-slate-950 hover:bg-slate-900 text-slate-300 border border-slate-800 text-xs font-mono font-bold flex items-center gap-2 transition-colors"
+          >
+            <span>60-Day VPC Pilot</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
 
@@ -216,9 +234,9 @@ export default function EnterprisePage() {
           <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-mono text-sm font-bold">
             03
           </div>
-          <h2 className="text-lg font-bold text-white">Guaranteed 1-Hour P0 SLA</h2>
+          <h2 className="text-lg font-bold text-white">Guaranteed 24/7 &lt;1h P1 SLA</h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Direct access to senior security engineers over private Slack/Teams connect channels. 1-hour critical response SLA for agent sandbox bypasses, zero-day CVE patches, and wire proxy rule updates.
+            Direct access to senior security engineers over private Slack/Teams connect channels. Under-1-hour P1 critical response SLA (Enterprise MSA) and &lt;4h business-day P2 SLA for Cloud Team ($19/seat/mo).
           </p>
           <div className="text-[11px] font-mono text-emerald-400 flex items-center gap-1 pt-2">
             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -271,6 +289,172 @@ export default function EnterprisePage() {
         </div>
       </section>
 
+      {/* Managed Cloud vs Dedicated Single-Tenant VPC Comparison */}
+      <section id="deployment-models" className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div className="text-xs font-mono text-brand-neon uppercase tracking-wider mb-1 font-bold">
+              Two Paths to Fleet Governance
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+              Managed Shared Cloud (/cloud) vs. Dedicated Single-Tenant VPC
+            </h2>
+          </div>
+          <Link href="/sla" className="text-xs font-mono font-bold text-brand-cyan hover:text-white inline-flex items-center gap-1 shrink-0">
+            <span>Inspect Full SLA Terms (/sla)</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="glass-panel rounded-3xl p-7 border-2 border-brand-neon/50 bg-slate-900/80 space-y-5 flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-brand-green/15 border border-brand-green/40 text-brand-neon text-[11px] font-mono font-bold">
+                  SELF-SERVE IN &lt;5 MINUTES
+                </span>
+                <span className="text-xs font-mono text-slate-400">Free 3 Seats &rarr; $19/seat/mo</span>
+              </div>
+              <h3 className="text-xl font-extrabold text-white">
+                RitualDev Managed Cloud Control Plane
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Start immediately in our global edge control plane without provisioning servers. Built for CTOs managing 10 to 500 developer laptops with zero ops overhead.
+              </p>
+              <ul className="space-y-2 text-xs text-slate-300 pt-1">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
+                  <span>Passwordless Magic-Link + Okta, Microsoft Entra ID &amp; Google OIDC SSO</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
+                  <span>4-Role RBAC (Owner, Security Admin, Approver, Viewer) &amp; visual guardrail editor</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
+                  <span>1-click Break-Glass Audit-Only override (1h / 4h / 24h) + Slack/Teams SQL approvals</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
+                  <span>Zero-touch Jamf / Intune MDM enroll.json + SHA-256 hash-chained CSV/JSONL audit exports</span>
+                </li>
+              </ul>
+            </div>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href="/cloud"
+                className="flex-1 min-w-[200px] py-3 px-4 rounded-xl bg-brand-neon hover:bg-emerald-400 text-slate-950 font-mono text-xs font-black uppercase tracking-wider text-center transition-colors"
+              >
+                Start Free in Cloud (/cloud)
+              </Link>
+              <Link
+                href="/pricing"
+                className="py-3 px-4 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-700 text-slate-200 font-mono text-xs font-bold text-center transition-colors"
+              >
+                View $19/seat Pricing
+              </Link>
+            </div>
+          </div>
+
+          <div className="glass-panel rounded-3xl p-7 border border-purple-500/40 bg-slate-950/70 space-y-5 flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/40 text-purple-300 text-[11px] font-mono font-bold">
+                  ANNUAL CONTRACT &middot; ISOLATED VPC
+                </span>
+                <span className="text-xs font-mono text-slate-400">Custom MSA / From $49/seat</span>
+              </div>
+              <h3 className="text-xl font-extrabold text-white">
+                Dedicated Single-Tenant VPC Deployment
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                For regulated fintech, healthcare, and defense orgs requiring isolated compute, customer-managed encryption keys (BYOK KMS), and air-gapped registry mirrors.
+              </p>
+              <ul className="space-y-2 text-xs text-slate-300 pt-1">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                  <span>Single-tenant Kubernetes / OCI / AWS / Azure VPC via agentshield-helm &amp; Terraform</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                  <span>Private R2 / S3 immutable WORM ledger retention + direct Splunk HEC / Datadog SIEM sink</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                  <span>24/7 &lt;1-hour P1 critical SLA, private Slack Connect engineering channel &amp; custom eBPF rules</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                  <span>Independent CPA Type I/II SOC 2 audit automation (Vanta/Drata trigger on annual contract)</span>
+                </li>
+              </ul>
+            </div>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a
+                href="mailto:enterprise@ritualdev.in?subject=30-Min%20Dedicated%20VPC%20Architecture%20Walkthrough"
+                className="flex-1 min-w-[200px] py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-mono text-xs font-black uppercase tracking-wider text-center transition-colors"
+              >
+                Book Dedicated VPC Walkthrough
+              </a>
+              <a
+                href="#inquiry-form"
+                className="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-mono text-xs font-bold text-center transition-colors"
+              >
+                Request MSA Terms
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* End-to-End Architecture Walkthrough */}
+      <section id="architecture-walkthrough" className="glass-panel rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6 bg-gradient-to-b from-slate-900/70 to-slate-950">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div className="text-xs font-mono text-brand-cyan uppercase tracking-wider font-bold mb-1">
+              Architecture Walkthrough &middot; Production Reference Blueprint
+            </div>
+            <h2 className="text-2xl font-extrabold text-white">
+              How a 50-Engineer Org Runs AgentShield + DBShield + ctxguard
+            </h2>
+          </div>
+          <a
+            href="mailto:enterprise@ritualdev.in?subject=Live%20Architecture%20Walkthrough%20Request"
+            className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-brand-cyan/40 text-brand-cyan font-mono text-xs font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Schedule Live 30-Min Walkthrough</span>
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <div className="font-mono text-brand-neon font-bold">01. Zero-Touch MDM Rollout</div>
+            <p className="text-slate-300 leading-relaxed">
+              IT deploys <code className="text-brand-cyan">/etc/ritualdev/enroll.json</code> via Jamf or Intune. Every developer&apos;s first <code className="text-slate-200">agentshield</code>, <code className="text-slate-200">dbshield</code>, or <code className="text-slate-200">ctxguard</code> command enforces org policy immediately with zero manual login.
+            </p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <div className="font-mono text-brand-cyan font-bold">02. Okta SSO &amp; Locked Policies</div>
+            <p className="text-slate-300 leading-relaxed">
+              The CTO signs into <Link href="/cloud" className="text-brand-cyan underline">/cloud</Link> as <strong className="text-white">Owner</strong>, assigns DBA leads as <strong className="text-white">Approver</strong>, and enables <code className="text-slate-200">locked: true</code> with Ed25519 <code className="text-slate-200">X-Shield-Signature</code> so laptop configs cannot weaken rules.
+            </p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <div className="font-mono text-amber-300 font-bold">03. SQL Paging &amp; Break-Glass</div>
+            <p className="text-slate-300 leading-relaxed">
+              Destructive agent SQL halts in <code className="text-slate-200">dbshield</code> and pages Slack for 1-click <strong className="text-white">Approver</strong> sign-off. If a strict rule blocks a deploy, <strong className="text-white">Security Admin</strong> toggles 1h Audit-Only Break-Glass from <Link href="/cloud" className="text-brand-cyan underline">/cloud</Link>.
+            </p>
+          </div>
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <div className="font-mono text-purple-300 font-bold">04. Tamper-Proof Audit Export</div>
+            <p className="text-slate-300 leading-relaxed">
+              Every block, Break-Glass toggle, and approval chains via SHA-256 (<code className="text-slate-200">prev_hash</code>) into R2 and streams to Splunk HEC / Datadog Logs. Security verifies integrity anytime with <code className="text-slate-200">POST /api/v1/compliance/verify</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Enterprise SLA Comparison Matrix */}
       <section id="sla-matrix" className="space-y-6">
         <div>
@@ -306,7 +490,7 @@ export default function EnterprisePage() {
                   <td className="py-4 px-6 text-slate-400">Best-effort community GitHub Issues</td>
                   <td className="py-4 px-6 text-emerald-300 font-bold flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>1-Hour P0 Response / 4-Hour P1 SLA</span>
+                    <span>24/7 &lt;1h P1 Enterprise SLA (&lt;4h P2 Team)</span>
                   </td>
                 </tr>
 

@@ -116,7 +116,7 @@ export default function PricingPage() {
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-brand-neon shrink-0 mt-0.5" />
-                <span>Local tamper-evident audit ledger &amp; VS Code / Open VSX extension</span>
+                <span>Local tamper-evident audit ledger, VS Code extension &amp; Free Cloud trial (up to 3 seats / 500 events/mo on <Link href="/cloud" className="text-brand-cyan underline">/cloud</Link>)</span>
               </li>
             </ul>
           </div>
@@ -136,13 +136,13 @@ export default function PricingPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="px-3 py-1 rounded-full bg-brand-green/15 border border-brand-green/40 text-xs font-mono text-brand-neon font-bold">
-                Team Gate + Relay
+                Cloud Team &amp; Policy Gate
               </span>
               <Shield className="w-5 h-5 text-brand-neon" />
             </div>
             <div>
               <div className="text-4xl font-black text-white font-mono">
-                $29<span className="text-sm font-normal text-slate-400"> / seat / mo</span>
+                $19<span className="text-sm font-normal text-slate-400"> / seat / mo</span>
               </div>
               <p className="text-xs text-emerald-300 mt-1.5 font-mono">
                 Offline-Verifiable Ed25519 License Key &middot; Cancel Anytime
@@ -174,22 +174,30 @@ export default function PricingPage() {
               </li>
             </ul>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              openExternalCheckout(
-                buildCloudOrPrivateCheckoutUrl({
-                  tier: "team_relay_29",
-                  customerEmail: workEmail,
-                  githubUsername,
-                })
-              )
-            }
-            className="w-full py-3.5 px-4 rounded-xl bg-brand-neon hover:bg-emerald-400 text-slate-950 font-mono text-xs font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
-          >
-            <KeyRound className="w-4 h-4" />
-            <span>Subscribe Team Gate ($29/mo)</span>
-          </button>
+          <div className="space-y-2.5">
+            <Link
+              href="/cloud"
+              className="w-full py-3.5 px-4 rounded-xl bg-brand-neon hover:bg-emerald-400 text-slate-950 font-mono text-xs font-black uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>Start Free in Cloud (3 Seats Free)</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() =>
+                openExternalCheckout(
+                  buildTeamProductCheckoutUrl({
+                    tier: "agentshield_team_19",
+                    customerEmail: workEmail,
+                    githubUsername,
+                  })
+                )
+              }
+              className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-mono text-xs font-semibold transition-colors"
+            >
+              Direct Team Checkout ($19/seat/mo)
+            </button>
+          </div>
         </div>
 
         {/* Tier 3: Enterprise Air-Gapped VPC */}
@@ -219,7 +227,7 @@ export default function PricingPage() {
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                <span>Okta / Microsoft Entra ID SAML 2.0 &amp; OIDC SSO + 3-role RBAC</span>
+                <span>Okta / Microsoft Entra ID / Google OIDC SSO + 4-role RBAC (Owner, Security Admin, Approver, Viewer)</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
@@ -231,7 +239,7 @@ export default function PricingPage() {
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-                <span>1-hour P0 response SLA &amp; private Slack Connect channel</span>
+                <span>24/7 &lt;1h P1 response SLA, Break-Glass override &amp; private Slack Connect channel</span>
               </li>
             </ul>
           </div>
