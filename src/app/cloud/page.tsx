@@ -58,11 +58,26 @@ interface IncidentRow {
   id: string;
   product: "agentshield" | "dbshield";
   agent_id: string;
+  actor_email?: string;
+  hostname?: string;
+  repo_name?: string;
+  cli_version?: string;
+  seq?: number;
+  entry_hash?: string;
   severity: string;
   category: string;
   summary: string;
   r2_key?: string;
   created_at: string;
+}
+
+interface ChainVerifyResult {
+  valid: boolean;
+  status: "VERIFIED" | "TAMPERED";
+  totalEntries: number;
+  headHash?: string;
+  brokenAtSeq?: number;
+  reason?: string;
 }
 
 interface ApprovalRow {
@@ -127,6 +142,14 @@ export default function CloudConsolePage() {
   const [dbMaxRows, setDbMaxRows] = useState(1000);
   const [dbRequireDdl, setDbRequireDdl] = useState(true);
 
+  // Compliance Verify & SIEM config
+  const [chainVerify, setChainVerify] = useState<ChainVerifyResult | null>(null);
+  const [siemProvider, setSiemProvider] = useState<"splunk" | "datadog" | "webhook">("webhook");
+  const [siemEndpoint, setSiemEndpoint] = useState("");
+  const [siemToken, setSiemToken] = useState("");
+  const [siemEnabled, setSiemEnabled] = useState(true);
+  const [siemHasToken, setSiemHasToken] = useState(false);
+
   const authHeaders = useCallback(
     (o = orgId, t = token): Record<string, string> => ({
       Authorization: `Bearer ${t}`,
@@ -144,7 +167,7 @@ export default function CloudConsolePage() {
       setErrorMsg("");
       try {
         const hdrs = authHeaders(o, t);
-        const [meRes, ovRes, incRes, apRes, aPolRes, dbPolRes, archRes] = await Promise.all([
+        const [meRes, ovRes, incRes, apRes, aPolRes, dbPolRes, archRes, siemRes] = await Promise.all([
           fetch(`${CONTROL_PLANE_URL}/api/v1/orgs/me`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/overview`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/incidents`, { headers: hdrs }),
@@ -152,6 +175,7 @@ export default function CloudConsolePage() {
           fetch(`${CONTROL_PLANE_URL}/api/v1/policies/${encodeURIComponent(o)}`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/dbshield/policies/${encodeURIComponent(o)}`, { headers: hdrs }),
           fetch(`${CONTROL_PLANE_URL}/api/v1/compliance/archives`, { headers: hdrs }),
+          fetch(`${CONTROL_PLANE_URL}/api/v1/siem`, { headers: hdrs }).catch(() => null),
         ]);
 
         if (!meRes.ok) {
@@ -205,6 +229,16 @@ export default function CloudConsolePage() {
         if (Array.isArray(dbPol.protectedTables)) setDbProtectedTables(dbPol.protectedTables.join(", "));
         if (typeof dbPol.maxRowsUnfiltered === "number") setDbMaxRows(dbPol.maxRowsUnfiltered);
         if (typeof dbPol.requireApprovalForDdl === "boolean") setDbRequireDdl(dbPol.requireApprovalForDdl);
+
+        if (siemRes?.ok) {
+          const siemData = await siemRes.json().catch(() => null);
+          if (siemData?.config) {
+            setSiemProvider(siemData.config.provider || "webhook");
+            setSiemEndpoint(siemData.config.endpointUrl || "");
+            setSiemEnabled(Boolean(siemData.config.enabled));
+            setSiemHasToken(Boolean(siemData.config.hasToken));
+          }
+        }
 
         setConnected(true);
       } catch (err: unknown) {
@@ -421,6 +455,83 @@ export default function CloudConsolePage() {
       await refreshAll();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Archive failed");
+      setLoading(false);
+    }
+  }
+
+  async function verifyAuditChain() {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/compliance/verify`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Chain verification failed");
+      setChainVerify(data as ChainVerifyResult);
+      setStatusMsg(
+        data.valid
+          ? `Cryptographic audit ledger verified (${data.totalEntries} chained entries).`
+          : `Audit chain verification detected tampering at seq #${data.brokenAtSeq}: ${data.reason}`,
+      );
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Verify failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function exportAuditLogs(format: "csv" | "jsonl") {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/compliance/export?format=${format}`, {
+        method: "GET",
+        headers: authHeaders(),
+      });
+      if (!res.ok) throw new Error(`Export failed (${res.status})`);
+      const blob = await res.blob();
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = `ritualdev-audit-${orgId}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(dlUrl);
+      setStatusMsg(`Downloaded signed ${format.toUpperCase()} compliance audit bundle.`);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Export failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveSiemConfig() {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(`${CONTROL_PLANE_URL}/api/v1/siem`, {
+        method: "PUT",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          provider: siemProvider,
+          endpointUrl: siemEndpoint.trim(),
+          ...(siemToken.trim() ? { secretOrToken: siemToken.trim() } : {}),
+          enabled: siemEnabled,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `SIEM config failed (${res.status})`);
+      setSiemToken("");
+      setStatusMsg(`Outbound ${siemProvider.toUpperCase()} SIEM forwarding updated.`);
+      await refreshAll();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed saving SIEM config");
       setLoading(false);
     }
   }
@@ -986,57 +1097,151 @@ export default function CloudConsolePage() {
             )}
 
             {activeTab === "archives" && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                      <Archive className="text-emerald-400" size={18} /> R2 Compliance Snapshots
-                    </h3>
+              <div className="space-y-6">
+                <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-base font-bold text-white">Tamper-Proof Hash-Chained Audit Ledger</h3>
+                    <p className="text-xs text-slate-400">
+                      Every incident &amp; DBShield audit event is linked via sequential SHA-256 hash chaining and stored in R2.
+                    </p>
+                    {chainVerify && (
+                      <div
+                        className={`mt-2 inline-flex items-center gap-2 text-xs font-mono px-2.5 py-1 rounded-lg border ${
+                          chainVerify.valid
+                            ? "bg-emerald-950/60 border-emerald-500/40 text-emerald-300"
+                            : "bg-rose-950/60 border-rose-500/40 text-rose-300"
+                        }`}
+                      >
+                        {chainVerify.status} · {chainVerify.totalEntries} entries
+                        {chainVerify.headHash ? ` · head ${chainVerify.headHash.slice(0, 12)}...` : ""}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={verifyAuditChain}
+                      disabled={loading}
+                      className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-bold text-xs"
+                    >
+                      Verify Hash Chain
+                    </button>
+                    <button
+                      onClick={() => exportAuditLogs("csv")}
+                      disabled={loading}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs"
+                    >
+                      Export CSV
+                    </button>
+                    <button
+                      onClick={() => exportAuditLogs("jsonl")}
+                      disabled={loading}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs"
+                    >
+                      Export JSONL
+                    </button>
                     <button
                       onClick={createR2Snapshot}
-                      disabled={loading}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs"
+                      disabled={loading || profile.role === "agent"}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-bold text-xs"
                     >
                       + Create R2 Snapshot
                     </button>
                   </div>
-                  {archives.length === 0 ? (
-                    <p className="text-xs text-slate-400">
-                      Click Create R2 Snapshot to write a signed compliance bundle into <code className="text-slate-200">ritualdev-shield-archive</code>.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {archives.map((ar) => (
-                        <div key={ar.archive_key} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-2">
-                          <span className="font-mono text-emerald-300 truncate">{ar.archive_key}</span>
-                          <span className="text-slate-400 font-mono whitespace-nowrap">
-                            {ar.record_count} recs · {ar.size_bytes} B
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
-                <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
-                  <h3 className="text-lg font-bold text-white">Recent Guardrail Incidents ({incidents.length})</h3>
-                  {incidents.length === 0 ? (
-                    <p className="text-xs text-slate-400">No incidents ingested yet.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {incidents.map((inc) => (
-                        <div key={inc.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
-                          <div className="flex justify-between">
-                            <span className="font-mono font-bold text-white">
-                              [{inc.product}] {inc.category}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <Archive className="text-emerald-400" size={18} /> R2 Compliance Snapshots ({archives.length})
+                    </h3>
+                    {archives.length === 0 ? (
+                      <p className="text-xs text-slate-400">
+                        Click Create R2 Snapshot to write a compliance bundle into <code className="text-slate-200">ritualdev-shield-archive</code>.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {archives.map((ar) => (
+                          <div key={ar.archive_key} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-2">
+                            <span className="font-mono text-emerald-300 truncate">{ar.archive_key}</span>
+                            <span className="text-slate-400 font-mono whitespace-nowrap">
+                              {ar.record_count} recs · {ar.size_bytes} B
                             </span>
-                            <span className="text-amber-300 font-mono">{inc.severity}</span>
                           </div>
-                          <div className="text-slate-300">{inc.summary}</div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="pt-4 border-t border-slate-800 space-y-3">
+                      <h4 className="text-sm font-bold text-white">Outbound SIEM Forwarding</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select
+                          value={siemProvider}
+                          onChange={(e) => setSiemProvider(e.target.value as "splunk" | "datadog" | "webhook")}
+                          className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                        >
+                          <option value="webhook">Signed HTTPS Webhook</option>
+                          <option value="splunk">Splunk HEC</option>
+                          <option value="datadog">Datadog Logs API</option>
+                        </select>
+                        <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={siemEnabled}
+                            onChange={(e) => setSiemEnabled(e.target.checked)}
+                          />
+                          Enable Live SIEM Forwarding
+                        </label>
+                      </div>
+                      <input
+                        value={siemEndpoint}
+                        onChange={(e) => setSiemEndpoint(e.target.value)}
+                        placeholder="https://http-inputs-acme.splunkcloud.com/services/collector"
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                      />
+                      <input
+                        type="password"
+                        value={siemToken}
+                        onChange={(e) => setSiemToken(e.target.value)}
+                        placeholder={siemHasToken ? "Token saved (leave blank to keep existing)" : "HEC / Datadog API Key / HMAC Secret"}
+                        className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs font-mono"
+                      />
+                      <button
+                        onClick={saveSiemConfig}
+                        disabled={loading || profile.role === "agent"}
+                        className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-bold text-xs"
+                      >
+                        Save SIEM Destination
+                      </button>
                     </div>
-                  )}
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                    <h3 className="text-lg font-bold text-white">Chained Audit Incidents ({incidents.length})</h3>
+                    {incidents.length === 0 ? (
+                      <p className="text-xs text-slate-400">No incidents ingested yet.</p>
+                    ) : (
+                      <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                        {incidents.map((inc) => (
+                          <div key={inc.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+                            <div className="flex justify-between gap-2">
+                              <span className="font-mono font-bold text-white">
+                                {inc.seq ? `#${inc.seq} ` : ""}[{inc.product}] {inc.category}
+                              </span>
+                              <span className="text-amber-300 font-mono">{inc.severity}</span>
+                            </div>
+                            <div className="text-slate-300">{inc.summary}</div>
+                            <div className="text-[11px] font-mono text-slate-500 flex flex-wrap gap-3">
+                              {inc.actor_email && <span>actor: {inc.actor_email}</span>}
+                              {inc.repo_name && <span>repo: {inc.repo_name}</span>}
+                              {inc.hostname && <span>host: {inc.hostname}</span>}
+                              {inc.cli_version && <span>v{inc.cli_version}</span>}
+                              {inc.entry_hash && <span>sha256: {inc.entry_hash.slice(0, 12)}...</span>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}

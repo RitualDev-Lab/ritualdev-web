@@ -80,7 +80,7 @@ function corsHeaders(origin: string | null, env: Env): Record<string, string> {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-AgentShield-Org, X-DBShield-Org',
-    'Access-Control-Expose-Headers': 'X-Shield-Signature, X-Shield-Key-Id',
+    'Access-Control-Expose-Headers': 'X-Shield-Signature, X-Shield-Key-Id, Content-Disposition',
     'Access-Control-Max-Age': '86400',
   };
 }
@@ -274,6 +274,250 @@ async function verifyDodoSignature(
   return { valid: false, statusCode: 401, error: 'Invalid Dodo webhook signature.' };
 }
 
+function sanitizeAuditText(raw: unknown, maxLen = 400): string {
+  const str = String(raw || '').slice(0, maxLen * 2);
+  return str
+    .replace(/\b(sk-[A-Za-z0-9_-]{12,}|[sr]k_(?:live|test)_[A-Za-z0-9]{12,}|gh[psou]_[A-Za-z0-9_]{12,}|AKIA[0-9A-Z]{16}|shld_(?:live|dev)_[A-Fa-f0-9]{12,})\b/g, '[REDACTED_SECRET]')
+    .replace(/\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}/gi, '$1[REDACTED]')
+    .replace(/\b(password|passwd|secret|api_key|token)\s*[:=]\s*['"]?[^\s'",;]{6,}['"]?/gi, '$1=[REDACTED]')
+    .slice(0, maxLen);
+}
+
+function stableSortValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableSortValue);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(value as Record<string, unknown>).sort()) {
+      out[k] = stableSortValue((value as Record<string, unknown>)[k]);
+    }
+    return out;
+  }
+  return value;
+}
+
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(stableSortValue(value));
+}
+
+const GENESIS_HASH = 'GENESIS_0000000000000000000000000000000000000000000000000000000000000000';
+
+interface ChainedAuditFields {
+  seq: number;
+  prevHash: string;
+  id: string;
+  orgId: string;
+  product: string;
+  agentId: string;
+  actorEmail: string;
+  hostname: string;
+  repoName: string;
+  cliVersion: string;
+  ruleId: string;
+  commandHash: string;
+  severity: string;
+  category: string;
+  summary: string;
+  createdAt: string;
+}
+
+async function computeChainEntryHash(prevHash: string, fields: ChainedAuditFields): Promise<string> {
+  return sha256Hex(`${prevHash}|${canonicalJson(fields)}`);
+}
+
+function validateSiemEndpointUrl(rawUrl: string): { valid: boolean; reason?: string } {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') {
+      return { valid: false, reason: 'SIEM endpointUrl must use https://' };
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (
+      !host ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host.startsWith('169.254.') ||
+      host === 'metadata.google.internal' ||
+      host === 'metadata.goog'
+    ) {
+      return { valid: false, reason: 'SIEM endpointUrl cannot target loopback or cloud metadata hosts' };
+    }
+    return { valid: true };
+  } catch {
+    return { valid: false, reason: 'Invalid SIEM endpointUrl' };
+  }
+}
+
+async function hmacSha256Hex(secret: string, body: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(body)));
+  return Array.from(sig)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function forwardToOrgSiem(
+  env: Env,
+  orgId: string,
+  eventPayload: Record<string, unknown>,
+): Promise<boolean> {
+  try {
+    const cfg = await env.SHIELD_DB.prepare(
+      'SELECT provider, endpoint_url, secret_or_token, enabled FROM siem_configs WHERE org_id = ? LIMIT 1',
+    )
+      .bind(orgId)
+      .first<{ provider: string; endpoint_url: string; secret_or_token: string | null; enabled: number }>();
+
+    if (!cfg || !cfg.enabled || !cfg.endpoint_url) return false;
+    const provider = String(cfg.provider || 'webhook').toLowerCase();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    let bodyStr = '';
+
+    if (provider === 'splunk') {
+      if (cfg.secret_or_token) headers.Authorization = `Splunk ${cfg.secret_or_token}`;
+      bodyStr = JSON.stringify({
+        time: Math.floor(Date.now() / 1000),
+        host: eventPayload.hostname || 'unknown',
+        source: 'ritualdev-control-plane',
+        sourcetype: 'ritualdev:audit',
+        event: eventPayload,
+      });
+    } else if (provider === 'datadog') {
+      if (cfg.secret_or_token) headers['DD-API-KEY'] = cfg.secret_or_token;
+      bodyStr = JSON.stringify({
+        ddsource: 'ritualdev',
+        service: eventPayload.product || 'agentshield',
+        hostname: eventPayload.hostname || 'unknown',
+        message: eventPayload.summary || 'Guardrail event',
+        attributes: eventPayload,
+      });
+    } else {
+      bodyStr = JSON.stringify(eventPayload);
+      if (cfg.secret_or_token) {
+        headers['X-Ritual-Signature'] = `sha256=${await hmacSha256Hex(cfg.secret_or_token, bodyStr)}`;
+      }
+    }
+
+    const res = await fetch(cfg.endpoint_url, {
+      method: 'POST',
+      headers,
+      body: bodyStr,
+      signal: AbortSignal.timeout(2500),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function appendChainedAuditRecord(
+  env: Env,
+  input: {
+    id: string;
+    orgId: string;
+    product: 'agentshield' | 'dbshield' | 'ctxguard';
+    agentId: string;
+    actorEmail: string;
+    hostname: string;
+    repoName: string;
+    cliVersion: string;
+    ruleId: string;
+    commandHash: string;
+    severity: string;
+    category: string;
+    summary: string;
+    metadata: Record<string, unknown>;
+    r2Key: string;
+    createdAt: string;
+  },
+): Promise<{ seq: number; prevHash: string; entryHash: string; siemForwarded: boolean }> {
+  const prevRow = await env.SHIELD_DB.prepare(
+    'SELECT seq, entry_hash FROM incidents WHERE org_id = ? AND seq IS NOT NULL ORDER BY seq DESC LIMIT 1',
+  )
+    .bind(input.orgId)
+    .first<{ seq: number; entry_hash: string }>();
+
+  const seq = prevRow && Number.isFinite(Number(prevRow.seq)) ? Number(prevRow.seq) + 1 : 1;
+  const prevHash = prevRow?.entry_hash || GENESIS_HASH;
+
+  const fields: ChainedAuditFields = {
+    seq,
+    prevHash,
+    id: input.id,
+    orgId: input.orgId,
+    product: input.product,
+    agentId: input.agentId,
+    actorEmail: input.actorEmail,
+    hostname: input.hostname,
+    repoName: input.repoName,
+    cliVersion: input.cliVersion,
+    ruleId: input.ruleId,
+    commandHash: input.commandHash,
+    severity: input.severity,
+    category: input.category,
+    summary: input.summary,
+    createdAt: input.createdAt,
+  };
+
+  const entryHash = await computeChainEntryHash(prevHash, fields);
+  const fullRecord = {
+    ...fields,
+    entryHash,
+    r2Key: input.r2Key,
+    metadata: input.metadata,
+  };
+
+  await env.SHIELD_ARCHIVE.put(input.r2Key, JSON.stringify(fullRecord, null, 2), {
+    httpMetadata: { contentType: 'application/json' },
+  });
+
+  await env.SHIELD_DB.prepare(
+    `INSERT INTO incidents
+     (id, org_id, product, agent_id, actor_email, hostname, repo_name, cli_version, command_hash, rule_id, seq, prev_hash, entry_hash, severity, category, summary, metadata_json, r2_key, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      input.id,
+      input.orgId,
+      input.product,
+      input.agentId,
+      input.actorEmail,
+      input.hostname,
+      input.repoName,
+      input.cliVersion,
+      input.commandHash,
+      input.ruleId,
+      seq,
+      prevHash,
+      entryHash,
+      input.severity,
+      input.category,
+      input.summary,
+      JSON.stringify(input.metadata),
+      input.r2Key,
+      input.createdAt,
+    )
+    .run();
+
+  const siemForwarded = await forwardToOrgSiem(env, input.orgId, fullRecord);
+  return { seq, prevHash, entryHash, siemForwarded };
+}
+
+function escapeCsvCell(value: unknown): string {
+  const s = String(value ?? '');
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
 let schemaReady = false;
 async function ensureSchema(db: WorkerD1Database): Promise<void> {
   if (schemaReady) return;
@@ -313,12 +557,29 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
       org_id TEXT NOT NULL,
       product TEXT NOT NULL,
       agent_id TEXT,
+      actor_email TEXT,
+      hostname TEXT,
+      repo_name TEXT,
+      cli_version TEXT,
+      command_hash TEXT,
+      rule_id TEXT,
+      seq INTEGER,
+      prev_hash TEXT,
+      entry_hash TEXT,
       severity TEXT NOT NULL,
       category TEXT NOT NULL,
       summary TEXT NOT NULL,
       metadata_json TEXT,
       r2_key TEXT,
       created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS siem_configs (
+      org_id TEXT PRIMARY KEY,
+      provider TEXT NOT NULL DEFAULT 'webhook',
+      endpoint_url TEXT NOT NULL,
+      secret_or_token TEXT,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS dbshield_policies (
       org_id TEXT PRIMARY KEY,
@@ -386,10 +647,24 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
   for (const sql of statements) {
     await db.prepare(sql).run();
   }
-  try {
-    await db.prepare('ALTER TABLE orgs ADD COLUMN agent_token_hash TEXT').run();
-  } catch {
-    // column already exists
+  const migrations = [
+    'ALTER TABLE orgs ADD COLUMN agent_token_hash TEXT',
+    'ALTER TABLE incidents ADD COLUMN actor_email TEXT',
+    'ALTER TABLE incidents ADD COLUMN hostname TEXT',
+    'ALTER TABLE incidents ADD COLUMN repo_name TEXT',
+    'ALTER TABLE incidents ADD COLUMN cli_version TEXT',
+    'ALTER TABLE incidents ADD COLUMN command_hash TEXT',
+    'ALTER TABLE incidents ADD COLUMN rule_id TEXT',
+    'ALTER TABLE incidents ADD COLUMN seq INTEGER',
+    'ALTER TABLE incidents ADD COLUMN prev_hash TEXT',
+    'ALTER TABLE incidents ADD COLUMN entry_hash TEXT',
+  ];
+  for (const sql of migrations) {
+    try {
+      await db.prepare(sql).run();
+    } catch {
+      // column already exists
+    }
   }
   schemaReady = true;
 }
@@ -663,6 +938,9 @@ export default {
               dbshieldDecision: 'POST /api/v1/dbshield/approvals/:id/decision',
               dbshieldAudit: 'POST /api/v1/dbshield/audit',
               complianceArchive: 'GET|POST /api/v1/compliance/archives',
+              complianceExport: 'GET /api/v1/compliance/export?format=csv|jsonl',
+              complianceVerify: 'POST /api/v1/compliance/verify',
+              siem: 'GET|PUT /api/v1/siem',
               dodoWebhook: 'POST /api/v1/webhooks/dodo',
             },
           },
@@ -1073,7 +1351,7 @@ export default {
         return jsonResponse({ success: true, orgId: auth.org.org_id, agentId, timestamp: now }, 200, origin, env);
       }
 
-      // 7. AgentShield Incident Ingest (+ R2 Immutable Archive)
+      // 7. AgentShield Incident Ingest (Hash-Chained + Attribution + R2 Archive + SIEM)
       if (pathname === '/api/v1/telemetry/incident' && request.method === 'POST') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
@@ -1085,26 +1363,54 @@ export default {
         const id = `inc_${Date.now()}_${randomHex(4)}`;
         const now = new Date().toISOString();
         const r2Key = `orgs/${auth.org.org_id}/agentshield/${now.slice(0, 10)}/${id}.json`;
-        const record = {
+        const actorEmail = sanitizeAuditText(body.actorEmail || body.actor_email || body.userEmail || 'unknown@local', 140);
+        const hostname = sanitizeAuditText(body.hostname || 'unknown', 100);
+        const repoName = sanitizeAuditText(body.repoName || body.repo_name || body.workspace || 'unknown', 140);
+        const cliVersion = sanitizeAuditText(body.cliVersion || body.cli_version || '0.0.0', 40);
+        const ruleId = sanitizeAuditText(body.ruleId || body.rule_id || body.ruleCategory || body.category || 'policy-violation', 80);
+        const commandHash = String(
+          body.commandHash ||
+            body.command_hash ||
+            (await sha256Hex(String(body.command || body.reason || body.summary || id))),
+        ).slice(0, 128);
+        const severity = sanitizeAuditText(body.severity || 'high', 20);
+        const category = sanitizeAuditText(body.ruleCategory || body.category || 'policy-violation', 60);
+        const summary = sanitizeAuditText(body.reason || body.summary || 'Blocked unsafe action', 400);
+
+        const chained = await appendChainedAuditRecord(env, {
           id,
           orgId: auth.org.org_id,
           product: 'agentshield',
-          agentId: String(body.agentId || 'cli').slice(0, 80),
-          severity: String(body.severity || 'high').slice(0, 20),
-          category: String(body.ruleCategory || body.category || 'policy-violation').slice(0, 60),
-          summary: String(body.reason || body.summary || 'Blocked unsafe action').slice(0, 400),
-          metadata: body.metadata || {},
-          timestamp: now,
-        };
-        const recordJson = JSON.stringify(record);
-        await env.SHIELD_ARCHIVE.put(r2Key, recordJson, { httpMetadata: { contentType: 'application/json' } });
-        await env.SHIELD_DB.prepare(
-          'INSERT INTO incidents (id, org_id, product, agent_id, severity, category, summary, metadata_json, r2_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        )
-          .bind(id, auth.org.org_id, 'agentshield', record.agentId, record.severity, record.category, record.summary, JSON.stringify(record.metadata), r2Key, now)
-          .run();
+          agentId: sanitizeAuditText(body.agentId || 'cli', 80),
+          actorEmail,
+          hostname,
+          repoName,
+          cliVersion,
+          ruleId,
+          commandHash,
+          severity,
+          category,
+          summary,
+          metadata: (body.metadata && typeof body.metadata === 'object' ? body.metadata : {}) as Record<string, unknown>,
+          r2Key,
+          createdAt: now,
+        });
 
-        return jsonResponse({ success: true, id, r2Key, timestamp: now }, 201, origin, env);
+        return jsonResponse(
+          {
+            success: true,
+            id,
+            r2Key,
+            seq: chained.seq,
+            prevHash: chained.prevHash,
+            entryHash: chained.entryHash,
+            siemForwarded: chained.siemForwarded,
+            timestamp: now,
+          },
+          201,
+          origin,
+          env,
+        );
       }
 
       // 7b. ctxguard Team Telemetry Ingest (+ Org ctxguard.toml Policy Delivery)
@@ -1449,7 +1755,7 @@ export default {
         return jsonResponse({ success: true, approval: updated }, 200, origin, env);
       }
 
-      // 11. DBShield Audit Event Ingest (+ R2 Archive)
+      // 11. DBShield Audit Event Ingest (Hash-Chained + Attribution + R2 Archive + SIEM)
       if (pathname === '/api/v1/dbshield/audit' && request.method === 'POST') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
@@ -1461,28 +1767,58 @@ export default {
         const id = `db_${Date.now()}_${randomHex(4)}`;
         const now = new Date().toISOString();
         const r2Key = `orgs/${auth.org.org_id}/dbshield/${now.slice(0, 10)}/${id}.json`;
-        const entry = {
+        const actorEmail = sanitizeAuditText(body.actorEmail || body.actor_email || body.userEmail || 'unknown@local', 140);
+        const hostname = sanitizeAuditText(body.hostname || 'unknown', 100);
+        const repoName = sanitizeAuditText(body.repoName || body.repo_name || 'unknown', 140);
+        const cliVersion = sanitizeAuditText(body.cliVersion || body.cli_version || '0.0.0', 40);
+        const ruleId = sanitizeAuditText(body.ruleId || body.rule_id || body.category || 'sql-guardrail', 80);
+        const statementHash = String(
+          body.commandHash ||
+            body.command_hash ||
+            (await sha256Hex(String(body.sql || body.summary || id))),
+        ).slice(0, 128);
+        const severity = sanitizeAuditText(body.severity || 'high', 20);
+        const category = sanitizeAuditText(body.category || 'sql-guardrail', 60);
+        const summary = sanitizeAuditText(body.summary || body.reason || 'SQL statement audited', 400);
+
+        const chained = await appendChainedAuditRecord(env, {
           id,
           orgId: auth.org.org_id,
           product: 'dbshield',
-          severity: String(body.severity || 'high').slice(0, 20),
-          category: String(body.category || 'sql-guardrail').slice(0, 60),
-          summary: String(body.summary || body.reason || 'SQL statement audited').slice(0, 400),
+          agentId: sanitizeAuditText(body.agentId || 'db-proxy', 80),
+          actorEmail,
+          hostname,
+          repoName,
+          cliVersion,
+          ruleId,
+          commandHash: statementHash,
+          severity,
+          category,
+          summary,
           metadata: {
-            database: body.database || 'postgres',
-            action: body.action || 'blocked',
-            statementHash: await sha256Hex(String(body.sql || body.summary || id)),
+            database: String(body.database || 'postgres').slice(0, 80),
+            action: String(body.action || 'blocked').slice(0, 40),
+            statementHash,
           },
-          timestamp: now,
-        };
-        await env.SHIELD_ARCHIVE.put(r2Key, JSON.stringify(entry), { httpMetadata: { contentType: 'application/json' } });
-        await env.SHIELD_DB.prepare(
-          'INSERT INTO incidents (id, org_id, product, agent_id, severity, category, summary, metadata_json, r2_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        )
-          .bind(id, auth.org.org_id, 'dbshield', String(body.agentId || 'db-proxy').slice(0, 80), entry.severity, entry.category, entry.summary, JSON.stringify(entry.metadata), r2Key, now)
-          .run();
+          r2Key,
+          createdAt: now,
+        });
 
-        return jsonResponse({ success: true, id, r2Key, timestamp: now }, 201, origin, env);
+        return jsonResponse(
+          {
+            success: true,
+            id,
+            r2Key,
+            seq: chained.seq,
+            prevHash: chained.prevHash,
+            entryHash: chained.entryHash,
+            siemForwarded: chained.siemForwarded,
+            timestamp: now,
+          },
+          201,
+          origin,
+          env,
+        );
       }
 
       // 12. Compliance Snapshot Archive to R2
@@ -1539,6 +1875,249 @@ export default {
             .run();
 
           return jsonResponse({ success: true, archiveKey, sizeBytes: byteLen, createdAt: now }, 201, origin, env);
+        }
+      }
+
+      // 12b. Auditor Compliance Export (?format=csv|jsonl&from=...&to=...)
+      if (pathname === '/api/v1/compliance/export' && request.method === 'GET') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const format = (url.searchParams.get('format') || 'jsonl').toLowerCase();
+        const fromIso = url.searchParams.get('from')?.trim() || '';
+        const toIso = url.searchParams.get('to')?.trim() || '';
+
+        const res = await env.SHIELD_DB.prepare(
+          'SELECT * FROM incidents WHERE org_id = ? ORDER BY seq ASC, created_at ASC LIMIT 2000',
+        )
+          .bind(auth.org.org_id)
+          .all<Record<string, any>>();
+
+        const rows = (res.results || []).filter((r) => {
+          const ts = String(r.created_at || '');
+          if (fromIso && ts < fromIso) return false;
+          if (toIso && ts > toIso) return false;
+          return true;
+        });
+
+        if (format === 'csv') {
+          const cols = [
+            'id',
+            'seq',
+            'created_at',
+            'product',
+            'severity',
+            'category',
+            'rule_id',
+            'actor_email',
+            'hostname',
+            'repo_name',
+            'cli_version',
+            'command_hash',
+            'summary',
+            'prev_hash',
+            'entry_hash',
+            'r2_key',
+          ];
+          const csvLines = [
+            cols.join(','),
+            ...rows.map((row) => cols.map((col) => escapeCsvCell(row[col])).join(',')),
+          ];
+          const csvBody = `${csvLines.join('\n')}\n`;
+          const signed = await signPolicyBody(csvBody, env);
+          return new Response(csvBody, {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/csv; charset=utf-8',
+              'Content-Disposition': `attachment; filename="ritualdev-audit-${auth.org.org_id}.csv"`,
+              'X-Shield-Signature': signed.signature,
+              'X-Shield-Key-Id': signed.keyId,
+              ...SECURITY_HEADERS,
+              ...corsHeaders(origin, env),
+            },
+          });
+        }
+
+        const jsonlBody = rows.map((row) => JSON.stringify(row)).join('\n') + (rows.length ? '\n' : '');
+        const signed = await signPolicyBody(jsonlBody, env);
+        return new Response(jsonlBody, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Content-Disposition': `attachment; filename="ritualdev-audit-${auth.org.org_id}.jsonl"`,
+            'X-Shield-Signature': signed.signature,
+            'X-Shield-Key-Id': signed.keyId,
+            ...SECURITY_HEADERS,
+            ...corsHeaders(origin, env),
+          },
+        });
+      }
+
+      // 12c. Cryptographic Hash Chain Verification
+      if (pathname === '/api/v1/compliance/verify' && request.method === 'POST') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+
+        const res = await env.SHIELD_DB.prepare(
+          'SELECT * FROM incidents WHERE org_id = ? AND seq IS NOT NULL ORDER BY seq ASC, created_at ASC LIMIT 5000',
+        )
+          .bind(auth.org.org_id)
+          .all<Record<string, any>>();
+        const rows = res.results || [];
+        let expectedPrev = GENESIS_HASH;
+        let expectedSeq = 1;
+
+        for (const row of rows) {
+          const seqNum = Number(row.seq);
+          if (seqNum !== expectedSeq) {
+            return jsonResponse(
+              {
+                success: true,
+                valid: false,
+                status: 'TAMPERED',
+                totalEntries: rows.length,
+                brokenAtSeq: seqNum,
+                brokenId: row.id,
+                reason: `Sequence gap or out-of-order entry (expected seq=${expectedSeq}, got=${seqNum})`,
+              },
+              200,
+              origin,
+              env,
+            );
+          }
+          if (String(row.prev_hash || '') !== expectedPrev) {
+            return jsonResponse(
+              {
+                success: true,
+                valid: false,
+                status: 'TAMPERED',
+                totalEntries: rows.length,
+                brokenAtSeq: seqNum,
+                brokenId: row.id,
+                expectedHash: expectedPrev,
+                actualHash: row.prev_hash,
+                reason: `prev_hash mismatch at seq=${seqNum}`,
+              },
+              200,
+              origin,
+              env,
+            );
+          }
+          const recomputed = await computeChainEntryHash(expectedPrev, {
+            seq: seqNum,
+            prevHash: expectedPrev,
+            id: String(row.id),
+            orgId: String(row.org_id),
+            product: String(row.product),
+            agentId: String(row.agent_id || ''),
+            actorEmail: String(row.actor_email || ''),
+            hostname: String(row.hostname || ''),
+            repoName: String(row.repo_name || ''),
+            cliVersion: String(row.cli_version || ''),
+            ruleId: String(row.rule_id || ''),
+            commandHash: String(row.command_hash || ''),
+            severity: String(row.severity),
+            category: String(row.category),
+            summary: String(row.summary),
+            createdAt: String(row.created_at),
+          });
+          if (recomputed !== String(row.entry_hash || '')) {
+            return jsonResponse(
+              {
+                success: true,
+                valid: false,
+                status: 'TAMPERED',
+                totalEntries: rows.length,
+                brokenAtSeq: seqNum,
+                brokenId: row.id,
+                expectedHash: recomputed,
+                actualHash: row.entry_hash,
+                reason: `entry_hash mismatch at seq=${seqNum} (historical row payload mutated)`,
+              },
+              200,
+              origin,
+              env,
+            );
+          }
+          expectedPrev = recomputed;
+          expectedSeq += 1;
+        }
+
+        return jsonResponse(
+          {
+            success: true,
+            valid: true,
+            status: 'VERIFIED',
+            totalEntries: rows.length,
+            headHash: expectedPrev,
+            verifiedAt: new Date().toISOString(),
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      // 13. Outbound SIEM Forwarding Configuration (Splunk HEC, Datadog Logs, Signed Webhook)
+      if (pathname === '/api/v1/siem') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
+
+        if (request.method === 'GET') {
+          const row = await env.SHIELD_DB.prepare(
+            'SELECT provider, endpoint_url, enabled, updated_at, (CASE WHEN secret_or_token IS NOT NULL AND secret_or_token != "" THEN 1 ELSE 0 END) as has_token FROM siem_configs WHERE org_id = ? LIMIT 1',
+          )
+            .bind(auth.org.org_id)
+            .first<Record<string, unknown>>();
+          return jsonResponse(
+            {
+              success: true,
+              config: row
+                ? {
+                    provider: row.provider,
+                    endpointUrl: row.endpoint_url,
+                    enabled: Boolean(row.enabled),
+                    hasToken: Boolean(row.has_token),
+                    updatedAt: row.updated_at,
+                  }
+                : null,
+            },
+            200,
+            origin,
+            env,
+          );
+        }
+
+        if (request.method === 'PUT') {
+          const body = await readJsonBody(request);
+          const provider = ['splunk', 'datadog', 'webhook'].includes(String(body.provider).toLowerCase())
+            ? String(body.provider).toLowerCase()
+            : 'webhook';
+          const endpointUrl = String(body.endpointUrl || body.endpoint_url || '').trim();
+          const urlCheck = validateSiemEndpointUrl(endpointUrl);
+          if (!urlCheck.valid) {
+            return jsonResponse({ success: false, error: urlCheck.reason }, 400, origin, env);
+          }
+          const secretOrToken = String(body.secretOrToken || body.token || body.secret || '').trim().slice(0, 512);
+          const enabled = body.enabled === false ? 0 : 1;
+          const now = new Date().toISOString();
+
+          await env.SHIELD_DB.prepare(
+            'INSERT OR REPLACE INTO siem_configs (org_id, provider, endpoint_url, secret_or_token, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+          )
+            .bind(auth.org.org_id, provider, endpointUrl, secretOrToken, enabled, now)
+            .run();
+
+          return jsonResponse(
+            {
+              success: true,
+              config: { provider, endpointUrl, enabled: Boolean(enabled), hasToken: Boolean(secretOrToken), updatedAt: now },
+            },
+            200,
+            origin,
+            env,
+          );
         }
       }
 

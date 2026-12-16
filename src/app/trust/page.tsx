@@ -51,7 +51,7 @@ const SIG_QUESTIONS: SigItem[] = [
     category: "Kernel Sandboxing & Isolation",
     question: "What isolation mechanisms prevent autonomous AI coding agents from accessing unauthorized host resources?",
     answer: "AgentShield enforces kernel-level confinement using Linux Landlock and Bubblewrap (bwrap), and macOS Seatbelt (sandbox-exec). Process environments, /proc pseudo-files, SSH keys, AWS credentials, and parent-process memory spaces are mounted read-only, masked, or permanently blocked before process spawn.",
-    evidence: "Verified by 232 automated adversarial bypass test suites."
+    evidence: "Covered by automated adversarial sandbox regression suites in CI (.github/workflows/)."
   },
   {
     id: "SIG-04",
@@ -64,8 +64,8 @@ const SIG_QUESTIONS: SigItem[] = [
     id: "SIG-05",
     category: "Vulnerability Disclosure & SLA",
     question: "What is RitualDev's vulnerability management policy and remediation SLA for security advisories?",
-    answer: "RitualDev maintains a dedicated Security Response Team reachable at security@ritualdev.in. Vulnerability reports receive initial human triage within 4 hours and guaranteed engineering patches within 24–48 hours, synchronized through official GitHub Security Advisories (GHSA).",
-    evidence: "Track record of zero unresolved advisories on GitHub Security Advisories."
+    answer: "RitualDev maintains a Security Response contact at security@ritualdev.in and publishes fixes through official GitHub Security Advisories (GHSA). Enterprise customers under an active annual support agreement receive contractually defined P1 triage and remediation SLAs.",
+    evidence: "Public security policy (SECURITY.md) and GitHub Security Advisories across RitualDev-Lab repositories."
   },
   {
     id: "SIG-06",
@@ -96,23 +96,23 @@ const SOC2_CONTROLS: Soc2Control[] = [
   {
     tsc: "CC2 (Communication)",
     iso: "A.5.24 (Incident Management)",
-    control: "Guaranteed enterprise incident response SLA and public vulnerability disclosure.",
-    status: "Active SLA",
-    evidence: "Guaranteed < 1 hour P1 critical response (24/7/365) via security@ritualdev.in and GHSA security advisories."
+    control: "Enterprise incident response workflow and public vulnerability disclosure policy.",
+    status: "SECURITY.md",
+    evidence: "Vulnerability intake via security@ritualdev.in and GHSA advisories; SLA response windows are governed per executed Enterprise MSA."
   },
   {
     tsc: "CC3 (Risk Assessment)",
     iso: "A.8.8 (Vulnerability Management)",
     control: "Threat modeling covering OWASP Top 10 for LLM Agents and continuous SAST scanning.",
-    status: "Continuous Scan",
-    evidence: "Automated CodeQL AST inspection across all 25 repositories with 0 open security alerts."
+    status: "CodeQL SAST",
+    evidence: "Automated CodeQL workflow inspection across public repositories via GitHub Actions (.github/workflows/codeql.yml)."
   },
   {
     tsc: "CC4 (Monitoring Activities)",
     iso: "A.8.16 (Security Monitoring)",
     control: "Continuous OpenSSF supply chain score evaluation and automated dependency alerting.",
-    status: "Scorecard 10/10",
-    evidence: "Continuous OpenSSF Scorecard automated scanning and Dependabot alerts across all repositories."
+    status: "OpenSSF CI",
+    evidence: "Automated OpenSSF Scorecard workflows and Dependabot dependency alerts across public repositories."
   },
   {
     tsc: "CC5 (Control Activities)",
@@ -145,9 +145,9 @@ const SOC2_CONTROLS: Soc2Control[] = [
   {
     tsc: "A1 & C1 (Availability & Confidentiality)",
     iso: "A.8.11 (Data Masking)",
-    control: "Zero multi-tenant customer data ingestion; local-first 99.95% uptime without cloud dependencies.",
-    status: "Zero Data Custody",
-    evidence: "All regex parsing and database wire proxies run inside customer workstation/VPC perimeters."
+    control: "Local-first execution with optional hash-chained Cloudflare D1/R2 Control Plane.",
+    status: "Zero Secret Custody",
+    evidence: "Regex redaction and SQL proxies run inside customer workstations; opt-in shield.ritualdev.in stores only sanitized metadata and actor attribution, hashed via sequential SHA-256 chain."
   }
 ];
 
@@ -266,7 +266,7 @@ Security Operations Desk (security@ritualdev.in)
             <span>DPDP &amp; GDPR</span>
           </div>
           <p className="text-slate-400 text-[11px] leading-relaxed">
-            Full compliance with India DPDP Act 2023, EU GDPR Article 32, and SOC 2 Type II controls.
+            Designed to align with India DPDP Act 2023, EU GDPR Article 32, and SOC 2 Type II technical controls.
           </p>
         </div>
 
@@ -294,9 +294,9 @@ Security Operations Desk (security@ritualdev.in)
             </h2>
           </div>
           <div className="flex items-center gap-2 text-xs font-mono text-slate-400 bg-slate-950 px-3.5 py-1.5 rounded-xl border border-slate-800">
-            <span className="text-brand-neon font-bold">ALL SYSTEMS VERIFIED</span>
+            <span className="text-brand-neon font-bold">CONTROLS DOCUMENTED</span>
             <span>&middot;</span>
-            <span>Zero Vulnerabilities</span>
+            <span>Automated CI &amp; Hash-Chained Audit</span>
           </div>
         </div>
 
@@ -558,7 +558,7 @@ Security Operations Desk (security@ritualdev.in)
               AgentShield Air-Gapped Execution Model (0-Outbound Telemetry)
             </h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              How AgentShield guarantees complete zero-data leakage for defense, aerospace, financial, and healthcare systems operating in restricted or classified VPCs.
+              How AgentShield minimizes data leakage risk for defense, financial, and healthcare workloads in restricted VPCs — and chains sanitized audit metadata via R2 and SIEM when Control Plane is opted in.
             </p>
           </div>
 
@@ -619,11 +619,11 @@ Security Operations Desk (security@ritualdev.in)
               <div className="text-brand-neon font-bold flex items-center justify-between">
                 <span>India DPDP Act 2023</span>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
-                  Full Compliance
+                  Control Aligned
                 </span>
               </div>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                RitualDev collects zero personal data during agent execution. Invoicing is processed by Dodo Payments per Section 4 &amp; 5 consent and tax compliance standards.
+                Air-gapped runs egress zero personal data. When enrolled in the Control Plane, only sanitized rule attribution and SHA-256 event hashes are logged. Invoicing is processed by Dodo Payments per Section 4 &amp; 5 consent standards.
               </p>
               <Link href="/privacy/dpdp" className="text-brand-cyan hover:underline text-[11px] inline-flex items-center gap-1">
                 <span>View Full DPDP Policy Notice</span>
@@ -636,11 +636,11 @@ Security Operations Desk (security@ritualdev.in)
               <div className="text-brand-cyan font-bold flex items-center justify-between">
                 <span>EU GDPR (Articles 28 &amp; 32)</span>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
-                  Zero Data Transfer
+                  Local-First / Sanitized Metadata
                 </span>
               </div>
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                By processing data purely on local client runtimes, no cross-border personal data transfers occur under Chapter V of GDPR. Technical measures satisfy Article 32 security standards.
+                By scrubbing secrets locally before execution or optional Control Plane reporting, raw credentials never leave the client runtime. Technical safeguards are engineered to support Article 32 security expectations.
               </p>
               <Link href="/privacy" className="text-brand-cyan hover:underline text-[11px] inline-flex items-center gap-1">
                 <span>View Global Privacy Policy</span>
@@ -669,7 +669,7 @@ Security Operations Desk (security@ritualdev.in)
               <div className="text-amber-400 font-bold flex items-center justify-between">
                 <span>HIPAA Security Rule (45 CFR § 164.312)</span>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
-                  Safe for PHI Environments
+                  Air-Gapped Guardrail Support
                 </span>
               </div>
               <p className="text-slate-400 text-[11px] leading-relaxed">
@@ -716,7 +716,7 @@ Security Operations Desk (security@ritualdev.in)
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Because RitualDev operates on a strictly local-first execution model, our codebase and operational controls align with technical SOC 2 requirements (zero external code retention, AES-256-GCM surrogate secret vaults, Landlock kernel sandboxing, and tamper-evident audit ledgers). Formal independent CPA Type I/II reports are not yet issued; when an enterprise prospect executes an annual VPC contract contingent on third-party CPA attestation, we initiate formal continuous compliance observation via an accredited AICPA CPA firm.
+              Because RitualDev operates on a local-first execution model with optional hash-chained Cloudflare D1/R2 archival and customer SIEM forwarding, our technical controls align with SOC 2 criteria (no raw secret custody, AES-256-GCM surrogate vaults, Landlock kernel sandboxing, and tamper-evident sequential SHA-256 ledgers verifiable via /api/v1/compliance/verify). Formal independent CPA Type I/II reports are not yet issued; annual enterprise contracts trigger formal Vanta/Drata continuous observation and an accredited AICPA CPA examination.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs pt-2">

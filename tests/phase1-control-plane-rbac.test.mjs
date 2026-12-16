@@ -17,6 +17,7 @@ function createInMemoryEnv() {
     r2_archives: new Map(),
     ctxguard_telemetry: new Map(),
     ctxguard_policies: new Map(),
+    siem_configs: new Map(),
   };
 
   function makePrepared(query) {
@@ -107,8 +108,51 @@ function createInMemoryEnv() {
             last_seen_at,
           });
         } else if (q.startsWith("INSERT INTO incidents")) {
-          const [id, org_id, product, agent_id, severity, category, summary, metadata_json, r2_key, created_at] = args;
-          tables.incidents.set(id, { id, org_id, product, agent_id, severity, category, summary, metadata_json, r2_key, created_at });
+          const [
+            id,
+            org_id,
+            product,
+            agent_id,
+            actor_email,
+            hostname,
+            repo_name,
+            cli_version,
+            command_hash,
+            rule_id,
+            seq,
+            prev_hash,
+            entry_hash,
+            severity,
+            category,
+            summary,
+            metadata_json,
+            r2_key,
+            created_at,
+          ] = args;
+          tables.incidents.set(id, {
+            id,
+            org_id,
+            product,
+            agent_id,
+            actor_email,
+            hostname,
+            repo_name,
+            cli_version,
+            command_hash,
+            rule_id,
+            seq,
+            prev_hash,
+            entry_hash,
+            severity,
+            category,
+            summary,
+            metadata_json,
+            r2_key,
+            created_at,
+          });
+        } else if (q.startsWith("INSERT INTO siem_configs") || q.startsWith("INSERT OR REPLACE INTO siem_configs")) {
+          const [org_id, provider, endpoint_url, secret_or_token, enabled, updated_at] = args;
+          tables.siem_configs.set(org_id, { org_id, provider, endpoint_url, secret_or_token, enabled, updated_at });
         } else if (q.startsWith("INSERT INTO dbshield_approvals")) {
           const [id, org_id, requested_by, database_name, statement_preview, statement_hash, risk_level, reason, created_at, expires_at] = args;
           tables.dbshield_approvals.set(id, {
@@ -199,6 +243,17 @@ function createInMemoryEnv() {
         if (q.includes("FROM ctxguard_policies WHERE org_id = ?")) {
           return tables.ctxguard_policies.get(args[0]) || null;
         }
+        if (q.includes("FROM siem_configs WHERE org_id = ?")) {
+          const row = tables.siem_configs.get(args[0]);
+          if (!row) return null;
+          return { ...row, has_token: row.secret_or_token ? 1 : 0 };
+        }
+        if (q.includes("SELECT seq, entry_hash FROM incidents WHERE org_id = ?")) {
+          const rows = Array.from(tables.incidents.values())
+            .filter((r) => r.org_id === args[0] && r.seq !== null && r.seq !== undefined)
+            .sort((a, b) => Number(b.seq) - Number(a.seq));
+          return rows[0] ? { seq: rows[0].seq, entry_hash: rows[0].entry_hash } : null;
+        }
         if (q.includes("COUNT(*) as cnt FROM")) {
           return { cnt: 0 };
         }
@@ -209,6 +264,20 @@ function createInMemoryEnv() {
         if (q.includes("FROM enroll_tokens WHERE org_id = ?")) {
           return { results: Array.from(tables.enroll_tokens.values()).filter((r) => r.org_id === args[0]) };
         }
+        if (q.includes("FROM incidents WHERE org_id = ? AND seq IS NOT NULL")) {
+          return {
+            results: Array.from(tables.incidents.values())
+              .filter((r) => r.org_id === args[0] && r.seq !== null && r.seq !== undefined)
+              .sort((a, b) => Number(a.seq) - Number(b.seq)),
+          };
+        }
+        if (q.includes("FROM incidents WHERE org_id = ?")) {
+          return {
+            results: Array.from(tables.incidents.values())
+              .filter((r) => r.org_id === args[0])
+              .sort((a, b) => Number(a.seq || 0) - Number(b.seq || 0)),
+          };
+        }
         return { results: [] };
       },
     };
@@ -216,6 +285,7 @@ function createInMemoryEnv() {
   }
 
   return {
+    __tables: tables,
     SHIELD_DB: { prepare: makePrepared },
     SHIELD_KV: {
       async get(key) {
@@ -491,5 +561,165 @@ describe("Phase 1 Control Plane: Role-Split Tokens, Signed Policies & Rotation",
     assert.equal(ingestBody.accepted, true);
     assert.equal(ingestBody.team, "platform");
     assert.ok(ingestBody.policy_toml.includes("default_max_tokens = 1200"));
+  });
+
+  it("chains incidents/DBShield audit events with attribution, exports CSV/JSONL, detects D1 tampering, and guards SIEM", async () => {
+    const env = createInMemoryEnv();
+    const regRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/orgs/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Regulated FinTech", email: "ciso@fintech.io" }),
+      }),
+      env,
+    );
+    const reg = await regRes.json();
+
+    // 1. SIEM config rejects agent token (403), rejects loopback/SSRF URL (400), accepts HTTPS splunk config (200)
+    const devSiemPut = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/siem", {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "splunk", endpointUrl: "https://splunk.example.com/services/collector" }),
+      }),
+      env,
+    );
+    assert.equal(devSiemPut.status, 403);
+
+    const badSiemPut = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/siem", {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "webhook", endpointUrl: "http://169.254.169.254/latest/meta-data" }),
+      }),
+      env,
+    );
+    assert.equal(badSiemPut.status, 400);
+
+    const okSiemPut = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/siem", {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "splunk",
+          endpointUrl: "https://siem.example.invalid/services/collector",
+          secretOrToken: ["splunk", "hec", "fixture"].join("-"),
+          enabled: false,
+        }),
+      }),
+      env,
+    );
+    assert.equal(okSiemPut.status, 200);
+
+    // 2. Ingest sequential attributed events (AgentShield incident + DBShield SQL audit) with raw secret sanitized
+    const fakeSecretPart = ["sk", "liveexample9999999999"].join("-");
+    const inc1Res = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/incident", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          agentId: "claude-mac-1",
+          actorEmail: "alice@fintech.io",
+          hostname: "alice-mbp",
+          repoName: "payments-core",
+          cliVersion: "0.2.5",
+          ruleId: "ORG_SECRET_BLOCK",
+          command: `export OPENAI_API_KEY=${fakeSecretPart}`,
+          reason: `Blocked secret exposure ${fakeSecretPart}`,
+          severity: "critical",
+        }),
+      }),
+      env,
+    );
+    assert.equal(inc1Res.status, 201);
+    const inc1 = await inc1Res.json();
+    assert.equal(inc1.seq, 1);
+
+    const db1Res = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/dbshield/audit", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          agentId: "dbshield-mcp",
+          actorEmail: "bob@fintech.io",
+          hostname: "bob-linux",
+          repoName: "billing-service",
+          cliVersion: "0.2.4",
+          ruleId: "ORG_POLICY_BLOCKED_OPERATION",
+          sql: "DROP TABLE ledger_entries;",
+          summary: "Blocked destructive DDL on payments schema",
+          severity: "critical",
+        }),
+      }),
+      env,
+    );
+    assert.equal(db1Res.status, 201);
+    const db1 = await db1Res.json();
+    assert.equal(db1.seq, 2);
+    assert.equal(db1.prevHash, inc1.entryHash);
+
+    // Ensure raw secret was redacted before storing in D1 or R2
+    const storedInc1 = env.__tables.incidents.get(inc1.id);
+    assert.equal(storedInc1.summary.includes(fakeSecretPart), false);
+    assert.equal(storedInc1.summary.includes("[REDACTED_SECRET]"), true);
+    assert.equal(storedInc1.actor_email, "alice@fintech.io");
+    assert.equal(storedInc1.repo_name, "payments-core");
+
+    // 3. Verify intact hash chain passes
+    const verifyOkRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/compliance/verify", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${reg.apiToken}` },
+      }),
+      env,
+    );
+    assert.equal(verifyOkRes.status, 200);
+    const verifyOk = await verifyOkRes.json();
+    assert.equal(verifyOk.valid, true);
+    assert.equal(verifyOk.status, "VERIFIED");
+    assert.equal(verifyOk.totalEntries, 2);
+
+    // 4. Export CSV & JSONL bundles with attribution and signature header
+    const csvRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/compliance/export?format=csv", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${reg.apiToken}` },
+      }),
+      env,
+    );
+    assert.equal(csvRes.status, 200);
+    assert.ok(csvRes.headers.get("Content-Disposition")?.includes(".csv"));
+    assert.ok(csvRes.headers.get("X-Shield-Signature")?.startsWith("ecdsa-p256-sha256="));
+    const csvText = await csvRes.text();
+    assert.ok(csvText.includes("actor_email,hostname,repo_name,cli_version,command_hash"));
+    assert.ok(csvText.includes("alice@fintech.io"));
+    assert.ok(csvText.includes("billing-service"));
+
+    const jsonlRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/compliance/export?format=jsonl", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${reg.apiToken}` },
+      }),
+      env,
+    );
+    assert.equal(jsonlRes.status, 200);
+    const lines = (await jsonlRes.text()).trim().split("\n");
+    assert.equal(lines.length, 2);
+
+    // 5. Mutate 1 historical row in D1 -> hash chain verification MUST fail
+    storedInc1.summary = "Tampered summary trying to hide incident";
+    const verifyTamperedRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/compliance/verify", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${reg.apiToken}` },
+      }),
+      env,
+    );
+    assert.equal(verifyTamperedRes.status, 200);
+    const verifyTampered = await verifyTamperedRes.json();
+    assert.equal(verifyTampered.valid, false);
+    assert.equal(verifyTampered.status, "TAMPERED");
+    assert.equal(verifyTampered.brokenAtSeq, 1);
+    assert.equal(verifyTampered.brokenId, inc1.id);
   });
 });
