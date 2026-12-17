@@ -78,6 +78,15 @@ interface OrgProfile {
   upgradeUrls?: { team?: string; enterprise?: string };
 }
 
+interface DiscoveredToolItem {
+  id: string;
+  name: string;
+  scope: string;
+  userProfile?: string;
+  status: "protected" | "unwired" | "error";
+  detail?: string;
+}
+
 interface AgentHeartbeat {
   agent_id: string;
   runtime: string;
@@ -86,7 +95,50 @@ interface AgentHeartbeat {
   commands_blocked: number;
   secrets_redacted: number;
   quarantined: number;
+  os_platform?: string;
+  arch?: string;
+  sandbox_backend?: string;
+  cliVersions?: Record<string, string>;
+  discoveredTools?: DiscoveredToolItem[];
+  coveragePct?: number;
+  healthStatus?: "healthy" | "degraded" | "failing";
+  last_error_code?: string;
+  last_error_summary?: string;
   last_seen_at: string;
+}
+
+interface FleetShadowAiTool {
+  id: string;
+  name: string;
+  protected: number;
+  unwired: number;
+  error: number;
+  devices: number;
+}
+
+interface FleetSummaryState {
+  totalDevices: number;
+  healthyDevices: number;
+  degradedDevices: number;
+  failingDevices: number;
+  avgCoveragePct: number;
+  protectedToolsCount: number;
+  unwiredToolsCount: number;
+  errorToolsCount: number;
+  shadowAiTools: FleetShadowAiTool[];
+}
+
+interface FleetDiagnosticRow {
+  id: string;
+  agent_id: string;
+  hostname: string;
+  product: string;
+  os_platform: string;
+  cli_version?: string;
+  severity: string;
+  error_code: string;
+  summary: string;
+  created_at: string;
 }
 
 interface IncidentRow {
@@ -149,7 +201,8 @@ export default function CloudConsolePage() {
   const [issuedEnrollToken, setIssuedEnrollToken] = useState("");
 
   // Console state
-  const [activeTab, setActiveTab] = useState<"agentshield" | "dbshield" | "archives" | "team">("agentshield");
+  const [activeTab, setActiveTab] = useState<"agentshield" | "fleet" | "dbshield" | "archives" | "team">("agentshield");
+  const [mdmPlatform, setMdmPlatform] = useState<"windows" | "macos" | "linux">("windows");
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -165,6 +218,8 @@ export default function CloudConsolePage() {
 
   const [profile, setProfile] = useState<OrgProfile | null>(null);
   const [agents, setAgents] = useState<AgentHeartbeat[]>([]);
+  const [fleetSummary, setFleetSummary] = useState<FleetSummaryState | null>(null);
+  const [fleetDiagnostics, setFleetDiagnostics] = useState<FleetDiagnosticRow[]>([]);
   const [incidents, setIncidents] = useState<IncidentRow[]>([]);
   const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
   const [archives, setArchives] = useState<ArchiveRow[]>([]);
@@ -290,6 +345,8 @@ export default function CloudConsolePage() {
         setBreakGlass(me.breakGlass || ov.breakGlass || { active: false });
         if (me.seatUsage?.limit) setBillingSeats((prev) => Math.max(prev, me.seatUsage.limit, me.seatUsage.used + 1));
         setAgents(ov.agents || []);
+        setFleetSummary(ov.fleetSummary || null);
+        setFleetDiagnostics(ov.recentDiagnostics || []);
         setIncidents(inc.incidents || []);
         setApprovals(ap.approvals || []);
         setArchives(arch.archives || []);
@@ -1452,6 +1509,25 @@ export default function CloudConsolePage() {
                 <Shield size={15} /> AgentShield Fleet ({agents.length}/{seatLimit} seats)
               </button>
               <button
+                onClick={() => setActiveTab("fleet")}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
+                  activeTab === "fleet"
+                    ? "bg-emerald-500 text-black"
+                    : "bg-slate-900 text-slate-300 border border-slate-800"
+                }`}
+              >
+                <Server size={15} /> Fleet Health &amp; MDM{" "}
+                {fleetSummary && fleetSummary.failingDevices > 0 ? (
+                  <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px]">
+                    {fleetSummary.failingDevices} err
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">
+                    {fleetSummary ? `${fleetSummary.avgCoveragePct}%` : "0%"}
+                  </span>
+                )}
+              </button>
+              <button
                 onClick={() => setActiveTab("dbshield")}
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                   activeTab === "dbshield"
@@ -1731,17 +1807,224 @@ export default function CloudConsolePage() {
                         <div key={a.agent_id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-mono font-bold text-white">{a.hostname || a.agent_id}</span>
-                            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[11px]">
-                              {a.compliance_score}/100
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {a.healthStatus && (
+                                <span
+                                  className={`px-2 py-0.5 rounded font-mono text-[10px] uppercase ${
+                                    a.healthStatus === "failing"
+                                      ? "bg-rose-500/20 text-rose-300"
+                                      : a.healthStatus === "degraded"
+                                        ? "bg-amber-500/20 text-amber-300"
+                                        : "bg-emerald-500/15 text-emerald-300"
+                                  }`}
+                                >
+                                  {a.healthStatus}
+                                </span>
+                              )}
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[11px]">
+                                {a.compliance_score}/100
+                              </span>
+                            </div>
                           </div>
                           <div className="text-slate-400 flex flex-wrap gap-3 font-mono text-[11px]">
                             <span>id: {a.agent_id}</span>
                             <span>runtime: {a.runtime}</span>
+                            {typeof a.coveragePct === "number" && <span>coverage: {a.coveragePct}%</span>}
                             <span>blocked: {a.commands_blocked}</span>
                             <span>redacted: {a.secrets_redacted}</span>
                             <span>seen: {new Date(a.last_seen_at).toLocaleString()}</span>
                           </div>
+                          {a.discoveredTools && a.discoveredTools.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {a.discoveredTools.map((t, idx) => (
+                                <span
+                                  key={`${a.agent_id}-${t.id}-${idx}`}
+                                  className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                                    t.status === "protected"
+                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      : t.status === "error"
+                                        ? "bg-rose-500/20 text-rose-300"
+                                        : "bg-amber-500/20 text-amber-300"
+                                  }`}
+                                >
+                                  {t.name}: {t.status}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "fleet" && (
+              <div className="space-y-6">
+                {/* CTO KPI Summary Strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+                    <div className="text-[11px] font-mono text-slate-400 uppercase">Enrolled Laptops</div>
+                    <div className="text-2xl font-bold text-white mt-1">
+                      {fleetSummary?.totalDevices ?? agents.length}
+                      <span className="text-xs font-mono text-slate-400 ml-1.5">/ {seatLimit} seats</span>
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+                    <div className="text-[11px] font-mono text-slate-400 uppercase">IDE Coverage</div>
+                    <div className="text-2xl font-bold text-emerald-400 mt-1">
+                      {fleetSummary ? `${fleetSummary.avgCoveragePct}%` : "100%"}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {fleetSummary?.protectedToolsCount ?? 0} wired · {fleetSummary?.healthyDevices ?? agents.length} healthy
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+                    <div className="text-[11px] font-mono text-slate-400 uppercase">Unwired Shadow AI</div>
+                    <div className="text-2xl font-bold text-amber-400 mt-1">
+                      {fleetSummary?.unwiredToolsCount ?? 0}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {fleetSummary?.degradedDevices ?? 0} laptop(s) with unwired AI tools
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+                    <div className="text-[11px] font-mono text-slate-400 uppercase">Failing Endpoints</div>
+                    <div className={`text-2xl font-bold mt-1 ${(fleetSummary?.failingDevices ?? 0) > 0 ? "text-rose-400" : "text-slate-200"}`}>
+                      {fleetSummary?.failingDevices ?? 0}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {fleetDiagnostics.length} recent silent error event(s)
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* 1-Click Zero-Touch MDM Rollout Generator */}
+                  <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                        <Zap className="text-emerald-400" size={18} /> 1-Click Zero-Touch MDM Rollout
+                      </h3>
+                      <div className="flex gap-1.5 text-xs font-mono">
+                        {(["windows", "macos", "linux"] as const).map((plat) => (
+                          <button
+                            key={plat}
+                            type="button"
+                            onClick={() => setMdmPlatform(plat)}
+                            className={`px-2.5 py-1 rounded-lg capitalize ${
+                              mdmPlatform === plat
+                                ? "bg-emerald-500 text-black font-bold"
+                                : "bg-slate-950 text-slate-300 border border-slate-800"
+                            }`}
+                          >
+                            {plat === "windows" ? "Intune (Win)" : plat === "macos" ? "Jamf (Mac)" : "Linux Fleet"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-400">
+                      Push this once from Intune, Jamf, or Ansible. Laptops enroll via read-only device token, auto-discover local IDEs across all user accounts, register the 30m background self-heal task, and ship silent install/proxy errors automatically.
+                    </p>
+                    {(() => {
+                      const mdmTok = issuedEnrollToken || "<PASTE_ENROLL_TOKEN_shld_dev_...>";
+                      const mdmCmd =
+                        mdmPlatform === "windows"
+                          ? `.\\windows-intune-enroll.ps1 -OrgId "${profile.orgId}" -EnrollToken "${mdmTok}"`
+                          : mdmPlatform === "macos"
+                            ? `sudo RITUALDEV_ORG_ID="${profile.orgId}" RITUALDEV_ENROLL_TOKEN="${mdmTok}" bash macos-jamf-kandji-enroll.sh`
+                            : `sudo RITUALDEV_ORG_ID="${profile.orgId}" RITUALDEV_ENROLL_TOKEN="${mdmTok}" bash linux-fleet-enroll.sh`;
+                      return (
+                        <div className="space-y-2">
+                          <pre className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap break-all">
+                            {mdmCmd}
+                          </pre>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                            <span>
+                              {issuedEnrollToken
+                                ? "Pre-filled with your current session read-only enroll token."
+                                : "Rotate/mint a read-only Device Enroll Token on the Team/API section if needed."}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => copySnippet("mdm-rollout", mdmCmd)}
+                              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-mono text-xs flex items-center gap-1.5"
+                            >
+                              <Copy size={13} /> {copiedId === "mdm-rollout" ? "Copied!" : "Copy MDM Command"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Org-Wide Shadow AI & Discovered Tool Inventory */}
+                  <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <Activity className="text-cyan-400" size={18} /> Shadow-AI &amp; IDE Discovery Matrix
+                    </h3>
+                    {!fleetSummary || fleetSummary.shadowAiTools.length === 0 ? (
+                      <p className="text-xs text-slate-400">
+                        Waiting for laptops to run <code>agentshield fleet-enroll --all-users</code>. Discovered AI CLIs &amp; IDEs across your organization will roll up here automatically.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+                        {fleetSummary.shadowAiTools.map((tool) => (
+                          <div key={tool.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-white">{tool.name}</span>
+                              <span className="font-mono text-[11px] text-slate-400">{tool.devices} device(s)</span>
+                            </div>
+                            <div className="flex gap-2 font-mono text-[11px]">
+                              <span className="text-emerald-400">✓ {tool.protected}</span>
+                              <span className="text-amber-400">⚠ {tool.unwired} unwired</span>
+                              {tool.error > 0 && <span className="text-rose-400">✕ {tool.error} err</span>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Silent Endpoint Diagnostic & Error Feed */}
+                <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <AlertTriangle className="text-rose-400" size={18} /> Silent Fleet Diagnostic &amp; Error Feed
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-400">POST /api/v1/telemetry/diagnostics</span>
+                  </div>
+                  {fleetDiagnostics.length === 0 ? (
+                    <p className="text-xs text-slate-400">
+                      Zero endpoint install, TLS proxy, or sandbox failures reported.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                      {fleetDiagnostics.map((d) => (
+                        <div key={d.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`px-2 py-0.5 rounded font-mono text-[10px] uppercase ${
+                                  d.severity === "critical" || d.severity === "error"
+                                    ? "bg-rose-500/20 text-rose-300"
+                                    : "bg-amber-500/20 text-amber-300"
+                                }`}
+                              >
+                                {d.error_code}
+                              </span>
+                              <span className="font-mono font-bold text-white">{d.hostname}</span>
+                              <span className="font-mono text-slate-400">
+                                ({d.os_platform} · {d.product} {d.cli_version || ""})
+                              </span>
+                            </div>
+                            <span className="font-mono text-[11px] text-slate-500">
+                              {new Date(d.created_at).toLocaleString()}
+                            </span>
+                          </div>
+                          <p className="text-slate-300 font-mono text-[11px]">{d.summary}</p>
                         </div>
                       ))}
                     </div>
