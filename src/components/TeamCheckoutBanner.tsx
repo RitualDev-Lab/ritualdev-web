@@ -7,6 +7,7 @@ import { buildTeamProductCheckoutUrl, type TeamProductTierId } from "@/lib/check
 
 export interface TeamCheckoutPlan {
   tierKey: TeamProductTierId;
+  href?: string;
   name: string;
   price: string;
   period: string;
@@ -185,18 +186,32 @@ export default function TeamCheckoutBanner({
                 </ul>
               </div>
 
-              <button
-                type="button"
-                onClick={() => launchCheckout(plan.tierKey)}
-                className={`mt-6 w-full py-3 px-4 rounded-xl font-bold text-xs font-mono flex items-center justify-center gap-2 transition ${
-                  plan.featured
-                    ? style.button
-                    : "bg-slate-900 border border-slate-700 text-white hover:bg-slate-800"
-                }`}
-              >
-                <span>{plan.ctaLabel}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              {plan.href ? (
+                <Link
+                  href={plan.href}
+                  className={`mt-6 w-full py-3 px-4 rounded-xl font-bold text-xs font-mono flex items-center justify-center gap-2 transition ${
+                    plan.featured
+                      ? style.button
+                      : "bg-slate-900 border border-slate-700 text-white hover:bg-slate-800"
+                  }`}
+                >
+                  <span>{plan.ctaLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => launchCheckout(plan.tierKey)}
+                  className={`mt-6 w-full py-3 px-4 rounded-xl font-bold text-xs font-mono flex items-center justify-center gap-2 transition ${
+                    plan.featured
+                      ? style.button
+                      : "bg-slate-900 border border-slate-700 text-white hover:bg-slate-800"
+                  }`}
+                >
+                  <span>{plan.ctaLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           );
         })}
