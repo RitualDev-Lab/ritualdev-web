@@ -191,19 +191,20 @@ export default function SkillPrismPage() {
         secondaryLabel="Compare All Cloud Plans"
         plans={[
           {
-            tierKey: "team_relay_29",
-            name: "Policy & Usage Sync Starter",
-            price: "$29",
-            period: "/ month",
-            badge: "Team Starter",
+            tierKey: "agentshield_team_19",
+            href: "/cloud",
+            name: "Cloud Team & Policy Sync",
+            price: "$19",
+            period: "/ seat / mo",
+            badge: "3 Seats Free on /cloud",
             accent: "emerald",
-            description: "Centralized skill index distribution & team policy sync for Cursor, Claude Code & Windsurf.",
+            description: "Centralized skill index distribution & team policy sync across Cursor, Claude Code & Windsurf via ritualdev.in/cloud.",
             features: [
-              "Hosted Policy & Tool Manifest Sync URL (Up to 10 Devs)",
-              "Paired AgentShield & DBShield Approval Webhook Relay",
-              "30-Day Audit Telemetry & Token Savings Reporting",
+              "Free up to 3 seats / 500 events on /cloud",
+              "Magic-Link / OIDC SSO + 4-Role RBAC & Break-Glass",
+              "Paired AgentShield & DBShield Audit Telemetry",
             ],
-            ctaLabel: "Start Team Sync ($29/mo)",
+            ctaLabel: "Start Free in Cloud (/cloud)",
           },
           {
             tierKey: "skillprism_team_99",
