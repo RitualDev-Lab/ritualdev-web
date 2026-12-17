@@ -287,6 +287,163 @@ function sanitizeAuditText(raw: unknown, maxLen = 400): string {
     .slice(0, maxLen);
 }
 
+interface DiscoveredToolReport {
+  id: string;
+  name: string;
+  scope: 'user' | 'project' | 'system';
+  userProfile?: string;
+  status: 'protected' | 'unwired' | 'error';
+  products?: string[];
+  configPath?: string;
+  detail?: string;
+}
+
+function normalizeDiscoveredTools(raw: unknown): DiscoveredToolReport[] {
+  if (!Array.isArray(raw)) return [];
+  const out: DiscoveredToolReport[] = [];
+  for (const item of raw.slice(0, 64)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const id = sanitizeAuditText(obj.id || obj.name || 'unknown', 48)
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, '-');
+    if (!id) continue;
+    const rawStatus = String(obj.status || 'unwired').toLowerCase();
+    const status: 'protected' | 'unwired' | 'error' =
+      rawStatus === 'protected' || rawStatus === 'wired' || rawStatus === 'verified'
+        ? 'protected'
+        : rawStatus === 'error'
+          ? 'error'
+          : 'unwired';
+    const rawScope = String(obj.scope || 'user').toLowerCase();
+    const scope: 'user' | 'project' | 'system' =
+      rawScope === 'project' || rawScope === 'system' ? rawScope : 'user';
+    const products = Array.isArray(obj.products)
+      ? obj.products.slice(0, 8).map((p) => sanitizeAuditText(p, 24)).filter(Boolean)
+      : undefined;
+    out.push({
+      id,
+      name: sanitizeAuditText(obj.name || id, 64),
+      scope,
+      ...(obj.userProfile ? { userProfile: sanitizeAuditText(obj.userProfile, 64) } : {}),
+      status,
+      ...(products && products.length > 0 ? { products } : {}),
+      ...(obj.configPath ? { configPath: sanitizeAuditText(obj.configPath, 200) } : {}),
+      ...(obj.detail ? { detail: sanitizeAuditText(obj.detail, 200) } : {}),
+    });
+  }
+  return out;
+}
+
+function computeDeviceCoverageAndHealth(
+  tools: DiscoveredToolReport[],
+  explicitCoverage?: unknown,
+  explicitHealth?: unknown,
+  lastErrorCode?: string,
+): { coveragePct: number; healthStatus: 'healthy' | 'degraded' | 'failing' } {
+  const numCov = Number(explicitCoverage);
+  let coveragePct = Number.isFinite(numCov) && numCov >= 0 && numCov <= 100 ? Math.round(numCov * 10) / 10 : 100;
+  if (!Number.isFinite(numCov) && tools.length > 0) {
+    const protectedCount = tools.filter((t) => t.status === 'protected').length;
+    coveragePct = Math.round((protectedCount / tools.length) * 1000) / 10;
+  }
+
+  const rawHealth = String(explicitHealth || '').toLowerCase();
+  if (rawHealth === 'healthy' || rawHealth === 'degraded' || rawHealth === 'failing') {
+    return { coveragePct, healthStatus: rawHealth };
+  }
+  if (lastErrorCode || tools.some((t) => t.status === 'error')) {
+    return { coveragePct, healthStatus: 'failing' };
+  }
+  if (tools.some((t) => t.status === 'unwired')) {
+    return { coveragePct, healthStatus: 'degraded' };
+  }
+  return { coveragePct, healthStatus: 'healthy' };
+}
+
+function safeJsonParseObject<T>(raw: unknown, fallback: T): T {
+  if (typeof raw !== 'string' || !raw.trim()) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function aggregateFleetSummary(agentRows: Array<Record<string, any>>) {
+  const shadowAiByTool: Record<string, { id: string; name: string; protected: number; unwired: number; error: number; devices: number }> = {};
+  let healthyDevices = 0;
+  let degradedDevices = 0;
+  let failingDevices = 0;
+  let coverageSum = 0;
+  let protectedToolsCount = 0;
+  let unwiredToolsCount = 0;
+  let errorToolsCount = 0;
+
+  const devices = agentRows.map((row) => {
+    const discoveredTools = safeJsonParseObject<DiscoveredToolReport[]>(row.discovered_tools_json, []);
+    const cliVersions = safeJsonParseObject<Record<string, string>>(row.cli_versions_json, {});
+    const healthStatus = String(
+      row.health_status ||
+        (row.last_error_code ? 'failing' : discoveredTools.some((t) => t.status === 'unwired') ? 'degraded' : 'healthy'),
+    );
+    if (healthStatus === 'failing') failingDevices++;
+    else if (healthStatus === 'degraded') degradedDevices++;
+    else healthyDevices++;
+
+    const cov =
+      typeof row.coverage_pct === 'number' && Number.isFinite(row.coverage_pct)
+        ? row.coverage_pct
+        : computeDeviceCoverageAndHealth(discoveredTools).coveragePct;
+    coverageSum += cov;
+
+    const seenOnDevice = new Set<string>();
+    for (const tool of discoveredTools) {
+      if (!shadowAiByTool[tool.id]) {
+        shadowAiByTool[tool.id] = { id: tool.id, name: tool.name || tool.id, protected: 0, unwired: 0, error: 0, devices: 0 };
+      }
+      if (tool.status === 'protected') {
+        shadowAiByTool[tool.id].protected += 1;
+        protectedToolsCount += 1;
+      } else if (tool.status === 'error') {
+        shadowAiByTool[tool.id].error += 1;
+        errorToolsCount += 1;
+      } else {
+        shadowAiByTool[tool.id].unwired += 1;
+        unwiredToolsCount += 1;
+      }
+      if (!seenOnDevice.has(tool.id)) {
+        seenOnDevice.add(tool.id);
+        shadowAiByTool[tool.id].devices += 1;
+      }
+    }
+
+    return {
+      ...row,
+      cliVersions,
+      discoveredTools,
+      coveragePct: cov,
+      healthStatus,
+    };
+  });
+
+  const totalDevices = devices.length;
+  return {
+    devices,
+    summary: {
+      totalDevices,
+      healthyDevices,
+      degradedDevices,
+      failingDevices,
+      avgCoveragePct: totalDevices > 0 ? Math.round((coverageSum / totalDevices) * 10) / 10 : 100,
+      protectedToolsCount,
+      unwiredToolsCount,
+      errorToolsCount,
+      shadowAiTools: Object.values(shadowAiByTool).sort((a, b) => (b.unwired + b.error) - (a.unwired + a.error) || b.devices - a.devices),
+    },
+  };
+}
+
 function stableSortValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stableSortValue);
   if (value && typeof value === 'object') {
@@ -726,8 +883,33 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
       commands_blocked INTEGER NOT NULL DEFAULT 0,
       secrets_redacted INTEGER NOT NULL DEFAULT 0,
       quarantined INTEGER NOT NULL DEFAULT 0,
+      os_platform TEXT DEFAULT 'unknown',
+      arch TEXT DEFAULT 'unknown',
+      sandbox_backend TEXT DEFAULT 'unknown',
+      cli_versions_json TEXT,
+      discovered_tools_json TEXT,
+      coverage_pct REAL DEFAULT 100,
+      health_status TEXT DEFAULT 'healthy',
+      last_error_code TEXT,
+      last_error_summary TEXT,
       last_seen_at TEXT NOT NULL,
       PRIMARY KEY (org_id, agent_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS fleet_diagnostics (
+      id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      agent_id TEXT NOT NULL,
+      hostname TEXT NOT NULL,
+      actor_email TEXT,
+      product TEXT NOT NULL DEFAULT 'agentshield',
+      os_platform TEXT NOT NULL DEFAULT 'unknown',
+      arch TEXT NOT NULL DEFAULT 'unknown',
+      cli_version TEXT,
+      severity TEXT NOT NULL DEFAULT 'error',
+      error_code TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      details_json TEXT,
+      created_at TEXT NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS incidents (
       id TEXT PRIMARY KEY,
@@ -908,6 +1090,15 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
     'ALTER TABLE incidents ADD COLUMN seq INTEGER',
     'ALTER TABLE incidents ADD COLUMN prev_hash TEXT',
     'ALTER TABLE incidents ADD COLUMN entry_hash TEXT',
+    "ALTER TABLE agent_heartbeats ADD COLUMN os_platform TEXT DEFAULT 'unknown'",
+    "ALTER TABLE agent_heartbeats ADD COLUMN arch TEXT DEFAULT 'unknown'",
+    "ALTER TABLE agent_heartbeats ADD COLUMN sandbox_backend TEXT DEFAULT 'unknown'",
+    'ALTER TABLE agent_heartbeats ADD COLUMN cli_versions_json TEXT',
+    'ALTER TABLE agent_heartbeats ADD COLUMN discovered_tools_json TEXT',
+    'ALTER TABLE agent_heartbeats ADD COLUMN coverage_pct REAL DEFAULT 100',
+    "ALTER TABLE agent_heartbeats ADD COLUMN health_status TEXT DEFAULT 'healthy'",
+    'ALTER TABLE agent_heartbeats ADD COLUMN last_error_code TEXT',
+    'ALTER TABLE agent_heartbeats ADD COLUMN last_error_summary TEXT',
   ];
   for (const sql of migrations) {
     try {
@@ -1449,10 +1640,12 @@ export default {
               policyPublicKey: 'GET /api/v1/policies/public-key',
               agentPolicy: 'GET|PUT /api/v1/policies/:orgId',
               heartbeat: 'POST /api/v1/telemetry/heartbeat',
+              diagnostics: 'POST /api/v1/telemetry/diagnostics',
               incident: 'POST /api/v1/telemetry/incident',
               ctxguardIngest: 'POST /api/v1/telemetry/ingest',
               ctxguardPolicy: 'GET|PUT /api/v1/ctxguard/policies/:orgId',
               overview: 'GET /api/v1/overview',
+              fleetOverview: 'GET /api/v1/fleet/overview',
               incidents: 'GET /api/v1/incidents',
               dbshieldPolicy: 'GET|PUT /api/v1/dbshield/policies/:orgId',
               dbshieldApprovals: 'GET|POST /api/v1/dbshield/approvals',
@@ -1844,7 +2037,7 @@ export default {
         }
       }
 
-      // 6. AgentShield Heartbeat (+ Active Device Seat Limit Gate)
+      // 6. AgentShield Heartbeat (+ Active Device Seat Limit Gate + Fleet Discovery)
       if (pathname === '/api/v1/telemetry/heartbeat' && request.method === 'POST') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
@@ -1853,13 +2046,33 @@ export default {
           return jsonResponse({ success: false, error: 'Monthly free-tier event quota reached', upgradeUrls: quota.upgradeUrls }, 402, origin, env);
         }
         const body = await readJsonBody(request);
-        const agentId = String(body.agentId || 'default-agent').slice(0, 80);
-        const runtime = String(body.agentRuntime || body.runtime || 'cli').slice(0, 40);
-        const hostname = String(body.hostname || 'unknown').slice(0, 80);
+        const agentId = sanitizeAuditText(body.agentId || 'default-agent', 80);
+        const runtime = sanitizeAuditText(body.agentRuntime || body.runtime || 'cli', 40);
+        const hostname = sanitizeAuditText(body.hostname || 'unknown', 80);
         const score = Number(body.complianceScore ?? 100);
         const blocked = Number(body.totalCommandsBlocked ?? 0);
         const redacted = Number(body.totalSecretsRedacted ?? 0);
         const quarantined = body.quarantined ? 1 : 0;
+        const osPlatform = sanitizeAuditText(body.osPlatform || body.platform || 'unknown', 32);
+        const arch = sanitizeAuditText(body.arch || 'unknown', 24);
+        const sandboxBackend = sanitizeAuditText(body.sandboxBackend || 'unknown', 48);
+        const rawVersions =
+          body.cliVersions && typeof body.cliVersions === 'object' && !Array.isArray(body.cliVersions)
+            ? Object.fromEntries(
+                Object.entries(body.cliVersions as Record<string, unknown>)
+                  .slice(0, 10)
+                  .map(([k, v]) => [sanitizeAuditText(k, 32), sanitizeAuditText(v, 32)]),
+              )
+            : {};
+        const discoveredTools = normalizeDiscoveredTools(body.discoveredTools);
+        const lastErrorCode = body.lastErrorCode ? sanitizeAuditText(body.lastErrorCode, 64) : null;
+        const lastErrorSummary = body.lastErrorSummary ? sanitizeAuditText(body.lastErrorSummary, 300) : null;
+        const { coveragePct, healthStatus } = computeDeviceCoverageAndHealth(
+          discoveredTools,
+          body.coveragePct,
+          body.healthStatus,
+          lastErrorCode || undefined,
+        );
         const now = new Date().toISOString();
 
         const existingDevice = await env.SHIELD_DB.prepare(
@@ -1885,13 +2098,124 @@ export default {
 
         await env.SHIELD_DB.prepare(
           `INSERT OR REPLACE INTO agent_heartbeats
-           (org_id, agent_id, runtime, hostname, compliance_score, commands_blocked, secrets_redacted, quarantined, last_seen_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (org_id, agent_id, runtime, hostname, compliance_score, commands_blocked, secrets_redacted, quarantined, os_platform, arch, sandbox_backend, cli_versions_json, discovered_tools_json, coverage_pct, health_status, last_error_code, last_error_summary, last_seen_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-          .bind(auth.org.org_id, agentId, runtime, hostname, score, blocked, redacted, quarantined, now)
+          .bind(
+            auth.org.org_id,
+            agentId,
+            runtime,
+            hostname,
+            score,
+            blocked,
+            redacted,
+            quarantined,
+            osPlatform,
+            arch,
+            sandboxBackend,
+            JSON.stringify(rawVersions),
+            JSON.stringify(discoveredTools),
+            coveragePct,
+            healthStatus,
+            lastErrorCode,
+            lastErrorSummary,
+            now,
+          )
           .run();
 
-        return jsonResponse({ success: true, orgId: auth.org.org_id, agentId, seatUsage, timestamp: now }, 200, origin, env);
+        const updatedSeatUsage = existingDevice ? seatUsage : { ...seatUsage, used: seatUsage.used + 1 };
+        return jsonResponse(
+          {
+            success: true,
+            orgId: auth.org.org_id,
+            agentId,
+            healthStatus,
+            coveragePct,
+            discoveredToolsCount: discoveredTools.length,
+            seatUsage: updatedSeatUsage,
+            timestamp: now,
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      // 6b. Silent Endpoint Diagnostic & Error Telemetry (Install / Proxy / Sandbox / Hook failures)
+      if (pathname === '/api/v1/telemetry/diagnostics' && request.method === 'POST') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const quota = await checkAndIncrementQuota(auth.org, env);
+        if (!quota.allowed) {
+          return jsonResponse({ success: false, error: 'Monthly free-tier event quota reached', upgradeUrls: quota.upgradeUrls }, 402, origin, env);
+        }
+        const body = await readJsonBody(request);
+        const id = `diag_${Date.now()}_${randomHex(4)}`;
+        const now = new Date().toISOString();
+        const agentId = sanitizeAuditText(body.agentId || body.hostname || 'unknown-device', 80);
+        const hostname = sanitizeAuditText(body.hostname || 'unknown', 80);
+        const actorEmail = sanitizeAuditText(body.actorEmail || body.actor_email || 'unknown@local', 140);
+        const product = sanitizeAuditText(body.product || 'agentshield', 32);
+        const osPlatform = sanitizeAuditText(body.osPlatform || body.platform || 'unknown', 32);
+        const arch = sanitizeAuditText(body.arch || 'unknown', 24);
+        const cliVersion = sanitizeAuditText(body.cliVersion || body.cli_version || '0.0.0', 32);
+        const rawSev = String(body.severity || 'error').toLowerCase();
+        const severity = rawSev === 'critical' || rawSev === 'warning' || rawSev === 'info' ? rawSev : 'error';
+        const errorCode = sanitizeAuditText(body.errorCode || body.error_code || 'UNKNOWN_DIAGNOSTIC', 64);
+        const summary = sanitizeAuditText(body.summary || body.message || 'Endpoint diagnostic event', 360);
+        const safeDetails =
+          body.details && typeof body.details === 'object'
+            ? Object.fromEntries(
+                Object.entries(body.details as Record<string, unknown>)
+                  .slice(0, 16)
+                  .map(([k, v]) => [sanitizeAuditText(k, 40), sanitizeAuditText(v, 200)]),
+              )
+            : {};
+
+        await env.SHIELD_DB.prepare(
+          `INSERT INTO fleet_diagnostics
+           (id, org_id, agent_id, hostname, actor_email, product, os_platform, arch, cli_version, severity, error_code, summary, details_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+          .bind(
+            id,
+            auth.org.org_id,
+            agentId,
+            hostname,
+            actorEmail,
+            product,
+            osPlatform,
+            arch,
+            cliVersion,
+            severity,
+            errorCode,
+            summary,
+            JSON.stringify(safeDetails),
+            now,
+          )
+          .run();
+
+        // Update matching enrolled device row with failing/degraded status if already registered
+        const nextHealth = severity === 'critical' || severity === 'error' ? 'failing' : 'degraded';
+        await env.SHIELD_DB.prepare(
+          `UPDATE agent_heartbeats
+           SET health_status = ?, last_error_code = ?, last_error_summary = ?, last_seen_at = ?
+           WHERE org_id = ? AND agent_id = ?`,
+        )
+          .bind(nextHealth, errorCode, summary, now, auth.org.org_id, agentId)
+          .run();
+
+        if (severity === 'critical') {
+          await notifyOrgAlertChannels(env, auth.org.org_id, {
+            kind: 'p1',
+            title: `Fleet Endpoint Error (${product})`,
+            summary: `[${hostname}] ${errorCode}: ${summary}`,
+            severity: 'critical',
+            actor: actorEmail,
+          });
+        }
+
+        return jsonResponse({ success: true, id, orgId: auth.org.org_id, agentId, errorCode, severity, createdAt: now }, 201, origin, env);
       }
 
       // 7. AgentShield Incident Ingest (Hash-Chained + Attribution + R2 Archive + SIEM)
@@ -2076,13 +2400,16 @@ export default {
       }
 
       // 8. Fleet Overview & Incidents List
-      if (pathname === '/api/v1/overview' && request.method === 'GET') {
+      if ((pathname === '/api/v1/overview' || pathname === '/api/v1/fleet/overview') && request.method === 'GET') {
         const auth = await authenticateOrg(request, env);
         if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
-        const [agents, incidentsCount, pendingApprovals, archivesCount, ctxSummary, breakGlass, seatUsage] = await Promise.all([
-          env.SHIELD_DB.prepare('SELECT * FROM agent_heartbeats WHERE org_id = ? ORDER BY last_seen_at DESC LIMIT 50')
+        const [agents, recentDiagnosticsRes, incidentsCount, pendingApprovals, archivesCount, ctxSummary, breakGlass, seatUsage] = await Promise.all([
+          env.SHIELD_DB.prepare('SELECT * FROM agent_heartbeats WHERE org_id = ? ORDER BY last_seen_at DESC LIMIT 200')
             .bind(auth.org.org_id)
-            .all(),
+            .all<Record<string, any>>(),
+          env.SHIELD_DB.prepare('SELECT * FROM fleet_diagnostics WHERE org_id = ? ORDER BY created_at DESC LIMIT 50')
+            .bind(auth.org.org_id)
+            .all<Record<string, any>>(),
           env.SHIELD_DB.prepare('SELECT COUNT(*) as cnt FROM incidents WHERE org_id = ?')
             .bind(auth.org.org_id)
             .first<{ cnt: number }>(),
@@ -2101,6 +2428,12 @@ export default {
           getSeatUsage(env, auth.org),
         ]);
 
+        const aggregated = aggregateFleetSummary(agents.results || []);
+        const recentDiagnostics = (recentDiagnosticsRes.results || []).map((d) => ({
+          ...d,
+          details: safeJsonParseObject<Record<string, unknown>>(d.details_json, {}),
+        }));
+
         return jsonResponse(
           {
             success: true,
@@ -2110,15 +2443,20 @@ export default {
             eventsUsed: auth.org.events_used,
             eventQuota: auth.org.event_quota,
             breakGlass,
-            agents: agents.results || [],
+            agents: aggregated.devices,
+            fleetSummary: aggregated.summary,
+            recentDiagnostics,
             totals: {
-              activeAgents: (agents.results || []).length,
+              activeAgents: aggregated.devices.length,
               incidents: incidentsCount?.cnt || 0,
               pendingApprovals: pendingApprovals?.cnt || 0,
               r2Archives: archivesCount?.cnt || 0,
               ctxguardSyncs: ctxSummary?.cnt || 0,
               ctxguardSavedTokens: ctxSummary?.saved_tokens || 0,
               ctxguardUsdSaved: Number(ctxSummary?.usd_saved || 0),
+              failingDevices: aggregated.summary.failingDevices,
+              degradedDevices: aggregated.summary.degradedDevices,
+              avgCoveragePct: aggregated.summary.avgCoveragePct,
             },
           },
           200,

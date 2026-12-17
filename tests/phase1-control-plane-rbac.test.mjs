@@ -12,6 +12,7 @@ function createInMemoryEnv() {
     agent_policies: new Map(),
     dbshield_policies: new Map(),
     agent_heartbeats: new Map(),
+    fleet_diagnostics: new Map(),
     incidents: new Map(),
     dbshield_approvals: new Map(),
     r2_archives: new Map(),
@@ -125,7 +126,26 @@ function createInMemoryEnv() {
             updated_at,
           });
         } else if (q.startsWith("INSERT OR REPLACE INTO agent_heartbeats")) {
-          const [org_id, agent_id, runtime, hostname, compliance_score, commands_blocked, secrets_redacted, quarantined, last_seen_at] = args;
+          const [
+            org_id,
+            agent_id,
+            runtime,
+            hostname,
+            compliance_score,
+            commands_blocked,
+            secrets_redacted,
+            quarantined,
+            os_platform,
+            arch,
+            sandbox_backend,
+            cli_versions_json,
+            discovered_tools_json,
+            coverage_pct,
+            health_status,
+            last_error_code,
+            last_error_summary,
+            last_seen_at,
+          ] = args;
           tables.agent_heartbeats.set(`${org_id}:${agent_id}`, {
             org_id,
             agent_id,
@@ -135,8 +155,59 @@ function createInMemoryEnv() {
             commands_blocked,
             secrets_redacted,
             quarantined,
+            os_platform,
+            arch,
+            sandbox_backend,
+            cli_versions_json,
+            discovered_tools_json,
+            coverage_pct,
+            health_status,
+            last_error_code,
+            last_error_summary,
             last_seen_at,
           });
+        } else if (q.startsWith("INSERT INTO fleet_diagnostics")) {
+          const [
+            id,
+            org_id,
+            agent_id,
+            hostname,
+            actor_email,
+            product,
+            os_platform,
+            arch,
+            cli_version,
+            severity,
+            error_code,
+            summary,
+            details_json,
+            created_at,
+          ] = args;
+          tables.fleet_diagnostics.set(id, {
+            id,
+            org_id,
+            agent_id,
+            hostname,
+            actor_email,
+            product,
+            os_platform,
+            arch,
+            cli_version,
+            severity,
+            error_code,
+            summary,
+            details_json,
+            created_at,
+          });
+        } else if (q.startsWith("UPDATE agent_heartbeats SET health_status")) {
+          const [health_status, last_error_code, last_error_summary, last_seen_at, org_id, agent_id] = args;
+          const row = tables.agent_heartbeats.get(`${org_id}:${agent_id}`);
+          if (row) {
+            row.health_status = health_status;
+            row.last_error_code = last_error_code;
+            row.last_error_summary = last_error_summary;
+            row.last_seen_at = last_seen_at;
+          }
         } else if (q.startsWith("INSERT INTO incidents")) {
           const [
             id,
@@ -469,6 +540,13 @@ function createInMemoryEnv() {
         }
         if (q.includes("FROM agent_heartbeats WHERE org_id = ?")) {
           return { results: Array.from(tables.agent_heartbeats.values()).filter((r) => r.org_id === args[0]) };
+        }
+        if (q.includes("FROM fleet_diagnostics WHERE org_id = ?")) {
+          return {
+            results: Array.from(tables.fleet_diagnostics.values())
+              .filter((r) => r.org_id === args[0])
+              .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
+          };
         }
         if (q.includes("FROM incidents WHERE org_id = ?")) {
           return {
@@ -1444,5 +1522,109 @@ describe("Phase 1 Control Plane: Role-Split Tokens, Signed Policies & Rotation",
       env,
     );
     assert.equal(exportRes.status, 200);
+  });
+
+  it("aggregates Shadow-AI tool discovery and silent diagnostics across enrolled laptops via /api/v1/fleet/overview", async () => {
+    const env = createInMemoryEnv();
+    const reg = await (
+      await worker.fetch(
+        new Request("https://shield.ritualdev.in/api/v1/orgs/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "FleetZero Co", email: "ciso@fleetzero.io" }),
+        }),
+        env,
+      )
+    ).json();
+
+    const adminHeaders = { Authorization: `Bearer ${reg.apiToken}`, "Content-Type": "application/json" };
+    const enrollHeaders = { Authorization: `Bearer ${reg.enrollToken}`, "Content-Type": "application/json" };
+
+    // Laptop 1 reports full protection on Claude Code + Cursor, but detects unwired local Ollama
+    const hb1Res = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/heartbeat", {
+        method: "POST",
+        headers: enrollHeaders,
+        body: JSON.stringify({
+          agentId: "mac-eng-01",
+          hostname: "mac-eng-01.corp",
+          agentRuntime: "fleet-enroll",
+          osPlatform: "darwin",
+          arch: "arm64",
+          sandboxBackend: "seatbelt",
+          cliVersions: { agentshield: "0.2.7", dbshield: "0.2.6", ctxguard: "0.1.6" },
+          discoveredTools: [
+            { id: "claude-code", name: "Claude Code", scope: "user", userProfile: "alice", status: "protected" },
+            { id: "cursor", name: "Cursor", scope: "user", userProfile: "alice", status: "protected" },
+            { id: "ollama", name: "Ollama Local LLM", scope: "system", status: "unwired", detail: "Local daemon detected on 11434" },
+          ],
+        }),
+      }),
+      env,
+    );
+    assert.equal(hb1Res.status, 200);
+    const hb1Json = await hb1Res.json();
+    assert.equal(hb1Json.healthStatus, "degraded");
+    assert.equal(hb1Json.coveragePct, 66.7);
+
+    // Laptop 2 checks in protected, then hits a corporate TLS/sandbox failure sent silently via /diagnostics
+    const hb2Res = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/heartbeat", {
+        method: "POST",
+        headers: enrollHeaders,
+        body: JSON.stringify({
+          agentId: "win-fin-09",
+          hostname: "win-fin-09.corp",
+          agentRuntime: "fleet-enroll",
+          osPlatform: "win32",
+          arch: "x64",
+          sandboxBackend: "dpapi",
+          discoveredTools: [
+            { id: "claude-code", name: "Claude Code", scope: "user", userProfile: "bob", status: "protected" },
+          ],
+        }),
+      }),
+      env,
+    );
+    assert.equal(hb2Res.status, 200);
+    const hb2Json = await hb2Res.json();
+    assert.equal(hb2Json.healthStatus, "healthy");
+    assert.equal(hb2Json.coveragePct, 100);
+
+    const diagRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/diagnostics", {
+        method: "POST",
+        headers: enrollHeaders,
+        body: JSON.stringify({
+          agentId: "win-fin-09",
+          hostname: "win-fin-09.corp",
+          product: "agentshield",
+          osPlatform: "win32",
+          arch: "x64",
+          cliVersion: "0.2.7",
+          severity: "error",
+          errorCode: "POLICY_SYNC_TLS_INTERCEPT",
+          summary: "Proxy blocked fetch token=shld_dev_0123456789abcdef while syncing shield.ritualdev.in",
+          details: { exitCode: "UNABLE_TO_VERIFY_LEAF_SIGNATURE" },
+        }),
+      }),
+      env,
+    );
+    assert.equal(diagRes.status, 201);
+
+    const fleetRes = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/fleet/overview", { headers: adminHeaders }),
+      env,
+    );
+    assert.equal(fleetRes.status, 200);
+    const fleet = await fleetRes.json();
+    assert.equal(fleet.fleetSummary.totalDevices, 2);
+    assert.equal(fleet.fleetSummary.degradedDevices, 1);
+    assert.equal(fleet.fleetSummary.failingDevices, 1);
+    assert.equal(fleet.fleetSummary.unwiredToolsCount, 1);
+    assert.equal(fleet.recentDiagnostics.length, 1);
+    assert.equal(fleet.recentDiagnostics[0].error_code, "POLICY_SYNC_TLS_INTERCEPT");
+    assert.ok(!fleet.recentDiagnostics[0].summary.includes("shld_dev_0123456789abcdef"));
+    assert.ok(fleet.fleetSummary.shadowAiTools.some((t) => t.id === "ollama" && t.unwired === 1));
   });
 });
