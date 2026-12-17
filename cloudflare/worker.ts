@@ -2076,10 +2076,11 @@ export default {
         const now = new Date().toISOString();
 
         const existingDevice = await env.SHIELD_DB.prepare(
-          'SELECT agent_id FROM agent_heartbeats WHERE org_id = ? AND agent_id = ? LIMIT 1',
+          'SELECT agent_id, quarantined FROM agent_heartbeats WHERE org_id = ? AND agent_id = ? LIMIT 1',
         )
           .bind(auth.org.org_id, agentId)
-          .first<{ agent_id: string }>();
+          .first<{ agent_id: string; quarantined?: number }>();
+        const effectiveQuarantined = existingDevice?.quarantined || quarantined ? 1 : 0;
 
         const seatUsage = await getSeatUsage(env, auth.org);
         if (!existingDevice && seatUsage.used >= seatUsage.limit) {
@@ -2109,7 +2110,7 @@ export default {
             score,
             blocked,
             redacted,
-            quarantined,
+            effectiveQuarantined,
             osPlatform,
             arch,
             sandboxBackend,
@@ -2130,6 +2131,7 @@ export default {
             orgId: auth.org.org_id,
             agentId,
             healthStatus,
+            quarantined: Boolean(effectiveQuarantined),
             coveragePct,
             discoveredToolsCount: discoveredTools.length,
             seatUsage: updatedSeatUsage,
@@ -2458,6 +2460,56 @@ export default {
               degradedDevices: aggregated.summary.degradedDevices,
               avgCoveragePct: aggregated.summary.avgCoveragePct,
             },
+          },
+          200,
+          origin,
+          env,
+        );
+      }
+
+      // 8b. Remote Device Quarantine / Release (Security Admin+)
+      const quarantineMatch = pathname.match(/^\/api\/v1\/fleet\/devices\/([^/]+)\/quarantine$/);
+      if (quarantineMatch && request.method === 'POST') {
+        const auth = await authenticateOrg(request, env);
+        if (!auth.org) return jsonResponse({ success: false, error: auth.error }, auth.status || 401, origin, env);
+        const denied = requireAdminRole(auth, origin, env);
+        if (denied) return denied;
+        const targetAgentId = decodeURIComponent(quarantineMatch[1]).slice(0, 80);
+        const existingDev = await env.SHIELD_DB.prepare(
+          'SELECT agent_id, hostname FROM agent_heartbeats WHERE org_id = ? AND agent_id = ? LIMIT 1',
+        )
+          .bind(auth.org.org_id, targetAgentId)
+          .first<{ agent_id: string; hostname?: string }>();
+        if (!existingDev) {
+          return jsonResponse({ success: false, error: `Enrolled device '${targetAgentId}' not found` }, 404, origin, env);
+        }
+        const body = await readJsonBody(request);
+        const nextQuarantined = body.quarantined === false ? 0 : 1;
+        const reason = sanitizeAuditText(body.reason || (nextQuarantined ? 'Remote CTO quarantine' : 'Admin released quarantine'), 240);
+        const now = new Date().toISOString();
+        await env.SHIELD_DB.prepare(
+          `UPDATE agent_heartbeats SET quarantined = ?, health_status = ?, last_error_code = ?, last_error_summary = ?, last_seen_at = ?
+           WHERE org_id = ? AND agent_id = ?`,
+        )
+          .bind(
+            nextQuarantined,
+            nextQuarantined ? 'failing' : 'healthy',
+            nextQuarantined ? 'DEVICE_QUARANTINED' : null,
+            nextQuarantined ? reason : null,
+            now,
+            auth.org.org_id,
+            targetAgentId,
+          )
+          .run();
+        return jsonResponse(
+          {
+            success: true,
+            orgId: auth.org.org_id,
+            agentId: targetAgentId,
+            hostname: existingDev.hostname || targetAgentId,
+            quarantined: Boolean(nextQuarantined),
+            reason,
+            updatedAt: now,
           },
           200,
           origin,
