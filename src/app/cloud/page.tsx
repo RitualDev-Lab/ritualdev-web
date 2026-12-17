@@ -2348,7 +2348,7 @@ export default function CloudConsolePage() {
                       {`# Single-tenant stack in enterprise-governance-suite/dedicated-vpc/\ndocker compose -f docker-compose.dedicated.yml up -d\nhelm upgrade --install agentshield oci://ghcr.io/ritualdev-lab/charts/agentshield -f values-dedicated-vpc.yaml`}
                     </pre>
                     <a
-                      href="mailto:enterprise@ritualdev.in?subject=Dedicated%20Single-Tenant%20VPC%20Provisioning"
+                      href="mailto:hello@ritualdev.in?subject=Dedicated%20Single-Tenant%20VPC%20Provisioning"
                       className="block w-full py-2.5 text-center rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs transition"
                     >
                       Request Dedicated VPC Deployment (Annual Enterprise) →

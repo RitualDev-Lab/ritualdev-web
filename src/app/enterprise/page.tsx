@@ -175,7 +175,7 @@ export default function EnterprisePage() {
           </Link>
 
           <a
-            href="mailto:enterprise@ritualdev.in?subject=30-Min%20Enterprise%20Architecture%20Walkthrough"
+            href="mailto:hello@ritualdev.in?subject=30-Min%20Enterprise%20Architecture%20Walkthrough"
             className="px-5 py-3 rounded-xl bg-gradient-to-r from-brand-cyan to-blue-500 text-slate-950 font-bold text-xs font-mono flex items-center gap-2 transition-all hover:opacity-95"
           >
             <Calendar className="w-4 h-4" />
@@ -391,7 +391,7 @@ export default function EnterprisePage() {
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
               <a
-                href="mailto:enterprise@ritualdev.in?subject=30-Min%20Dedicated%20VPC%20Architecture%20Walkthrough"
+                href="mailto:hello@ritualdev.in?subject=30-Min%20Dedicated%20VPC%20Architecture%20Walkthrough"
                 className="flex-1 min-w-[200px] py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-mono text-xs font-black uppercase tracking-wider text-center transition-colors"
               >
                 Book Dedicated VPC Walkthrough
@@ -419,7 +419,7 @@ export default function EnterprisePage() {
             </h2>
           </div>
           <a
-            href="mailto:enterprise@ritualdev.in?subject=Live%20Architecture%20Walkthrough%20Request"
+            href="mailto:hello@ritualdev.in?subject=Live%20Architecture%20Walkthrough%20Request"
             className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-brand-cyan/40 text-brand-cyan font-mono text-xs font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
           >
             <Calendar className="w-4 h-4" />
