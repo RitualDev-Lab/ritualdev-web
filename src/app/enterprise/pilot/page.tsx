@@ -192,7 +192,7 @@ export default function EnterprisePilotPage() {
               Thank you, {fullName}. Our enterprise solutions team has dispatched the 60-day Pilot SOW and Trust Package to <span className="text-emerald-400 font-mono">{workEmail}</span>.
             </p>
             <div className="pt-2">
-              <span className="text-xs font-mono text-slate-400">Designated Architect: enterprise@ritualdev.in</span>
+              <span className="text-xs font-mono text-slate-400">Designated Architect: hello@ritualdev.in</span>
             </div>
           </div>
         ) : (
