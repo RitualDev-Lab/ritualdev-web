@@ -203,6 +203,7 @@ export default function CloudConsolePage() {
   // Console state
   const [activeTab, setActiveTab] = useState<"agentshield" | "fleet" | "dbshield" | "archives" | "team">("agentshield");
   const [mdmPlatform, setMdmPlatform] = useState<"windows" | "macos" | "linux">("windows");
+  const [mdmMode, setMdmMode] = useState<"installer" | "script">("installer");
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -778,6 +779,38 @@ export default function CloudConsolePage() {
       await refreshAll();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed saving AgentShield policy");
+      setLoading(false);
+    }
+  }
+
+  async function toggleDeviceQuarantine(agentId: string, nextQuarantined: boolean) {
+    setLoading(true);
+    setStatusMsg("");
+    setErrorMsg("");
+    try {
+      const res = await fetch(
+        `${CONTROL_PLANE_URL}/api/v1/fleet/devices/${encodeURIComponent(agentId)}/quarantine`,
+        {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            quarantined: nextQuarantined,
+            reason: nextQuarantined
+              ? "CTO/Admin quarantined via Fleet Health console"
+              : "Admin released quarantine via Fleet Health console",
+          }),
+        },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Failed (${res.status})`);
+      setStatusMsg(
+        nextQuarantined
+          ? `Quarantined endpoint '${agentId}'. Takes effect on next policy/daemon sync.`
+          : `Released quarantine on endpoint '${agentId}'.`,
+      );
+      await refreshAll();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed updating device quarantine state");
       setLoading(false);
     }
   }
@@ -1857,6 +1890,89 @@ export default function CloudConsolePage() {
                     </div>
                   )}
                 </div>
+
+                {/* Enrolled Endpoints & 1-Click Quarantine Remediation */}
+                <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <Server className="text-indigo-400" size={18} /> Enrolled Endpoints &amp; Quarantine Remediation ({agents.length})
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-400">30m background fleet-daemon sync</span>
+                  </div>
+                  {agents.length === 0 ? (
+                    <p className="text-xs text-slate-400">No endpoints enrolled yet.</p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                      {agents.map((a) => (
+                        <div key={`fleet-${a.agent_id}`} className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-white">{a.hostname || a.agent_id}</span>
+                              <span className="font-mono text-[11px] text-slate-400">
+                                {a.os_platform || "unknown"}/{a.arch || "x64"} · sandbox:{a.sandbox_backend || "unknown"}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded font-mono text-[10px] uppercase ${
+                                  a.quarantined
+                                    ? "bg-rose-500/25 text-rose-300"
+                                    : a.healthStatus === "failing"
+                                      ? "bg-rose-500/20 text-rose-300"
+                                      : a.healthStatus === "degraded"
+                                        ? "bg-amber-500/20 text-amber-300"
+                                        : "bg-emerald-500/15 text-emerald-300"
+                                }`}
+                              >
+                                {a.quarantined ? "quarantined" : a.healthStatus || "healthy"}
+                              </span>
+                              {typeof a.coveragePct === "number" && (
+                                <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">
+                                  {a.coveragePct}% IDE coverage
+                                </span>
+                              )}
+                            </div>
+                            {canManageSecurity && (
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() => toggleDeviceQuarantine(a.agent_id, !Boolean(a.quarantined))}
+                                className={`px-3 py-1 rounded-lg font-mono text-[11px] font-bold transition ${
+                                  a.quarantined
+                                    ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40"
+                                    : "bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40"
+                                }`}
+                              >
+                                {a.quarantined ? "Release Quarantine" : "Quarantine Device"}
+                              </button>
+                            )}
+                          </div>
+                          {a.discoveredTools && a.discoveredTools.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {a.discoveredTools.map((t, idx) => (
+                                <span
+                                  key={`flt-${a.agent_id}-${t.id}-${idx}`}
+                                  className={`px-2 py-0.5 rounded font-mono text-[10px] ${
+                                    t.status === "protected"
+                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      : t.status === "error"
+                                        ? "bg-rose-500/20 text-rose-300"
+                                        : "bg-amber-500/20 text-amber-300"
+                                  }`}
+                                >
+                                  {t.name} ({t.userProfile || t.scope}): {t.status}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {a.last_error_code && (
+                            <div className="p-2 rounded bg-rose-950/40 border border-rose-500/30 text-rose-200 font-mono text-[11px]">
+                              {a.last_error_code}: {a.last_error_summary}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1907,7 +2023,21 @@ export default function CloudConsolePage() {
                       <h3 className="text-lg font-bold text-white flex items-center gap-2">
                         <Zap className="text-emerald-400" size={18} /> 1-Click Zero-Touch MDM Rollout
                       </h3>
-                      <div className="flex gap-1.5 text-xs font-mono">
+                      <div className="flex flex-wrap gap-1.5 text-xs font-mono">
+                        {(["installer", "script"] as const).map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setMdmMode(mode)}
+                            className={`px-2.5 py-1 rounded-lg ${
+                              mdmMode === mode
+                                ? "bg-cyan-500 text-black font-bold"
+                                : "bg-slate-950 text-slate-300 border border-slate-800"
+                            }`}
+                          >
+                            {mode === "installer" ? ".msi / .pkg / .deb (Zero-Node)" : "MDM Script"}
+                          </button>
+                        ))}
                         {(["windows", "macos", "linux"] as const).map((plat) => (
                           <button
                             key={plat}
@@ -1925,16 +2055,24 @@ export default function CloudConsolePage() {
                       </div>
                     </div>
                     <p className="text-xs text-slate-400">
-                      Push this once from Intune, Jamf, or Ansible. Laptops enroll via read-only device token, auto-discover local IDEs across all user accounts, register the 30m background self-heal task, and ship silent install/proxy errors automatically.
+                      {mdmMode === "installer"
+                        ? "Zero Node.js prerequisite: deploy native .msi / .pkg / .deb directly via Intune, Jamf, or APT. Writes enroll.json, auto-wires all local user IDEs, and registers the 30m self-healing background daemon."
+                        : "Runs npm if present or falls back automatically to the SHA-256-verified standalone AgentShield binary, wiring all local user profiles and reporting install failures silently."}
                     </p>
                     {(() => {
                       const mdmTok = issuedEnrollToken || "<PASTE_ENROLL_TOKEN_shld_dev_...>";
                       const mdmCmd =
-                        mdmPlatform === "windows"
-                          ? `.\\windows-intune-enroll.ps1 -OrgId "${profile.orgId}" -EnrollToken "${mdmTok}"`
-                          : mdmPlatform === "macos"
-                            ? `sudo RITUALDEV_ORG_ID="${profile.orgId}" RITUALDEV_ENROLL_TOKEN="${mdmTok}" bash macos-jamf-kandji-enroll.sh`
-                            : `sudo RITUALDEV_ORG_ID="${profile.orgId}" RITUALDEV_ENROLL_TOKEN="${mdmTok}" bash linux-fleet-enroll.sh`;
+                        mdmMode === "installer"
+                          ? mdmPlatform === "windows"
+                            ? `msiexec /i RitualDevShield-latest-windows-x64.msi /qn ORG_ID="${profile.orgId}" ENROLL_TOKEN="${mdmTok}"`
+                            : mdmPlatform === "macos"
+                              ? `sudo installer -pkg RitualDevShield-latest-macos-universal.pkg -target / # (with /etc/ritualdev/enroll.json or Managed Preferences)`
+                              : `sudo dpkg -i ritualdev-agentshield_latest_amd64.deb # (with /etc/ritualdev/enroll.json)`
+                          : mdmPlatform === "windows"
+                            ? `.\\windows-intune-enroll.ps1 -OrgId "${profile.orgId}" -EnrollToken "${mdmTok}"`
+                            : mdmPlatform === "macos"
+                              ? `sudo RITUALDEV_ORG_ID="${profile.orgId}" RITUALDEV_ENROLL_TOKEN="${mdmTok}" bash macos-jamf-kandji-enroll.sh`
+                              : `sudo RITUALDEV_ORG_ID="${profile.orgId}" RITUALDEV_ENROLL_TOKEN="${mdmTok}" bash linux-fleet-enroll.sh`;
                       return (
                         <div className="space-y-2">
                           <pre className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap break-all">
@@ -2025,6 +2163,89 @@ export default function CloudConsolePage() {
                             </span>
                           </div>
                           <p className="text-slate-300 font-mono text-[11px]">{d.summary}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Enrolled Endpoints & 1-Click Quarantine Remediation */}
+                <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <Server className="text-indigo-400" size={18} /> Enrolled Endpoints &amp; Quarantine Remediation ({agents.length})
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-400">30m background fleet-daemon sync</span>
+                  </div>
+                  {agents.length === 0 ? (
+                    <p className="text-xs text-slate-400">No endpoints enrolled yet.</p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                      {agents.map((a) => (
+                        <div key={`fleet-${a.agent_id}`} className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-white">{a.hostname || a.agent_id}</span>
+                              <span className="font-mono text-[11px] text-slate-400">
+                                {a.os_platform || "unknown"}/{a.arch || "x64"} · sandbox:{a.sandbox_backend || "unknown"}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded font-mono text-[10px] uppercase ${
+                                  a.quarantined
+                                    ? "bg-rose-500/25 text-rose-300"
+                                    : a.healthStatus === "failing"
+                                      ? "bg-rose-500/20 text-rose-300"
+                                      : a.healthStatus === "degraded"
+                                        ? "bg-amber-500/20 text-amber-300"
+                                        : "bg-emerald-500/15 text-emerald-300"
+                                }`}
+                              >
+                                {a.quarantined ? "quarantined" : a.healthStatus || "healthy"}
+                              </span>
+                              {typeof a.coveragePct === "number" && (
+                                <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">
+                                  {a.coveragePct}% IDE coverage
+                                </span>
+                              )}
+                            </div>
+                            {canManageSecurity && (
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() => toggleDeviceQuarantine(a.agent_id, !Boolean(a.quarantined))}
+                                className={`px-3 py-1 rounded-lg font-mono text-[11px] font-bold transition ${
+                                  a.quarantined
+                                    ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40"
+                                    : "bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40"
+                                }`}
+                              >
+                                {a.quarantined ? "Release Quarantine" : "Quarantine Device"}
+                              </button>
+                            )}
+                          </div>
+                          {a.discoveredTools && a.discoveredTools.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {a.discoveredTools.map((t, idx) => (
+                                <span
+                                  key={`flt-${a.agent_id}-${t.id}-${idx}`}
+                                  className={`px-2 py-0.5 rounded font-mono text-[10px] ${
+                                    t.status === "protected"
+                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      : t.status === "error"
+                                        ? "bg-rose-500/20 text-rose-300"
+                                        : "bg-amber-500/20 text-amber-300"
+                                  }`}
+                                >
+                                  {t.name} ({t.userProfile || t.scope}): {t.status}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {a.last_error_code && (
+                            <div className="p-2 rounded bg-rose-950/40 border border-rose-500/30 text-rose-200 font-mono text-[11px]">
+                              {a.last_error_code}: {a.last_error_summary}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -2181,6 +2402,89 @@ export default function CloudConsolePage() {
                               >
                                 <XCircle size={13} /> Reject
                               </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Enrolled Endpoints & 1-Click Quarantine Remediation */}
+                <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <Server className="text-indigo-400" size={18} /> Enrolled Endpoints &amp; Quarantine Remediation ({agents.length})
+                    </h3>
+                    <span className="text-[11px] font-mono text-slate-400">30m background fleet-daemon sync</span>
+                  </div>
+                  {agents.length === 0 ? (
+                    <p className="text-xs text-slate-400">No endpoints enrolled yet.</p>
+                  ) : (
+                    <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                      {agents.map((a) => (
+                        <div key={`fleet-${a.agent_id}`} className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-white">{a.hostname || a.agent_id}</span>
+                              <span className="font-mono text-[11px] text-slate-400">
+                                {a.os_platform || "unknown"}/{a.arch || "x64"} · sandbox:{a.sandbox_backend || "unknown"}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded font-mono text-[10px] uppercase ${
+                                  a.quarantined
+                                    ? "bg-rose-500/25 text-rose-300"
+                                    : a.healthStatus === "failing"
+                                      ? "bg-rose-500/20 text-rose-300"
+                                      : a.healthStatus === "degraded"
+                                        ? "bg-amber-500/20 text-amber-300"
+                                        : "bg-emerald-500/15 text-emerald-300"
+                                }`}
+                              >
+                                {a.quarantined ? "quarantined" : a.healthStatus || "healthy"}
+                              </span>
+                              {typeof a.coveragePct === "number" && (
+                                <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px]">
+                                  {a.coveragePct}% IDE coverage
+                                </span>
+                              )}
+                            </div>
+                            {canManageSecurity && (
+                              <button
+                                type="button"
+                                disabled={loading}
+                                onClick={() => toggleDeviceQuarantine(a.agent_id, !Boolean(a.quarantined))}
+                                className={`px-3 py-1 rounded-lg font-mono text-[11px] font-bold transition ${
+                                  a.quarantined
+                                    ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40"
+                                    : "bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40"
+                                }`}
+                              >
+                                {a.quarantined ? "Release Quarantine" : "Quarantine Device"}
+                              </button>
+                            )}
+                          </div>
+                          {a.discoveredTools && a.discoveredTools.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {a.discoveredTools.map((t, idx) => (
+                                <span
+                                  key={`flt-${a.agent_id}-${t.id}-${idx}`}
+                                  className={`px-2 py-0.5 rounded font-mono text-[10px] ${
+                                    t.status === "protected"
+                                      ? "bg-emerald-500/15 text-emerald-300"
+                                      : t.status === "error"
+                                        ? "bg-rose-500/20 text-rose-300"
+                                        : "bg-amber-500/20 text-amber-300"
+                                  }`}
+                                >
+                                  {t.name} ({t.userProfile || t.scope}): {t.status}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {a.last_error_code && (
+                            <div className="p-2 rounded bg-rose-950/40 border border-rose-500/30 text-rose-200 font-mono text-[11px]">
+                              {a.last_error_code}: {a.last_error_summary}
                             </div>
                           )}
                         </div>

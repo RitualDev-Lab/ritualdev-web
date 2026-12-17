@@ -199,6 +199,16 @@ function createInMemoryEnv() {
             details_json,
             created_at,
           });
+        } else if (q.startsWith("UPDATE agent_heartbeats SET quarantined")) {
+          const [quarantined, health_status, last_error_code, last_error_summary, last_seen_at, org_id, agent_id] = args;
+          const row = tables.agent_heartbeats.get(`${org_id}:${agent_id}`);
+          if (row) {
+            row.quarantined = quarantined;
+            row.health_status = health_status;
+            row.last_error_code = last_error_code;
+            row.last_error_summary = last_error_summary;
+            row.last_seen_at = last_seen_at;
+          }
         } else if (q.startsWith("UPDATE agent_heartbeats SET health_status")) {
           const [health_status, last_error_code, last_error_summary, last_seen_at, org_id, agent_id] = args;
           const row = tables.agent_heartbeats.get(`${org_id}:${agent_id}`);
@@ -1626,5 +1636,40 @@ describe("Phase 1 Control Plane: Role-Split Tokens, Signed Policies & Rotation",
     assert.equal(fleet.recentDiagnostics[0].error_code, "POLICY_SYNC_TLS_INTERCEPT");
     assert.ok(!fleet.recentDiagnostics[0].summary.includes("shld_dev_0123456789abcdef"));
     assert.ok(fleet.fleetSummary.shadowAiTools.some((t) => t.id === "ollama" && t.unwired === 1));
+
+    // Device token cannot remotely quarantine endpoints (403); admin token can quarantine & release
+    const qDenied = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/fleet/devices/win-fin-09/quarantine", {
+        method: "POST",
+        headers: enrollHeaders,
+        body: JSON.stringify({ quarantined: true }),
+      }),
+      env,
+    );
+    assert.equal(qDenied.status, 403);
+
+    const qOk = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/fleet/devices/win-fin-09/quarantine", {
+        method: "POST",
+        headers: adminHeaders,
+        body: JSON.stringify({ quarantined: true, reason: "Leaked key triage" }),
+      }),
+      env,
+    );
+    assert.equal(qOk.status, 200);
+    const qJson = await qOk.json();
+    assert.equal(qJson.quarantined, true);
+
+    // Subsequent heartbeat preserves admin quarantine state until released
+    const hbAfterQ = await worker.fetch(
+      new Request("https://shield.ritualdev.in/api/v1/telemetry/heartbeat", {
+        method: "POST",
+        headers: enrollHeaders,
+        body: JSON.stringify({ agentId: "win-fin-09", hostname: "win-fin-09.corp" }),
+      }),
+      env,
+    );
+    assert.equal(hbAfterQ.status, 200);
+    assert.equal((await hbAfterQ.json()).quarantined, true);
   });
 });
