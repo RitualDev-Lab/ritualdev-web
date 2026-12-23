@@ -1114,6 +1114,87 @@ Security Operations Desk (security@ritualdev.in)
               </div>
             </div>
           </div>
+
+          <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-brand-green/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-base font-bold text-white">
+                  Rein
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-[11px] font-bold">
+                  Coordinated Disclosure
+                </span>
+                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[10px]">
+                  Found Dec 2026 · Fixed in ctxguard v0.1.8 &amp; mcp-monetize v0.1.6
+                </span>
+              </div>
+              <p className="text-slate-300 text-xs leading-relaxed">
+                Reported assigned-secret DLP boundary and JSON redaction gaps across TypeScript, Rust, Go, and Python in <code className="text-brand-cyan">ctxguard</code> (<code className="text-slate-200">v0.1.7</code>), plus process-local capability/voucher ledgers and default client-supplied <code className="text-brand-cyan">userId</code> trusting in <code className="text-brand-cyan">@ritualdev-lab/mcp-monetize</code> (<code className="text-slate-200">v0.1.5</code>).
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px]">
+                <a
+                  href="mailto:renakunx@gmail.com"
+                  className="text-brand-cyan hover:underline inline-flex items-center gap-1"
+                >
+                  <span>renakunx@gmail.com</span>
+                </a>
+                <a
+                  href="https://github.com/RitualDev-Lab/ctxguard/pull/82"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
+                >
+                  <span>ctxguard PR #82</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href="https://github.com/RitualDev-Lab/mcp-monetize/pull/32"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
+                >
+                  <span>mcp-monetize PR #32</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-brand-green/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-base font-bold text-white">
+                  Tongzhao Liu
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-[11px] font-bold">
+                  Coordinated Disclosure
+                </span>
+                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[10px]">
+                  Found 2026-12-10 · Fixed in web-sec-auditor v1.1.5
+                </span>
+              </div>
+              <p className="text-slate-300 text-xs leading-relaxed">
+                Responsibly reported workspace path traversal (<code className="text-brand-cyan">CWE-22</code>) across MCP analysis tools and DNS/IPv4-mapped IPv6/redirect SSRF (<code className="text-brand-cyan">CWE-918</code>) in <code className="text-brand-cyan">@ritualdev-lab/web-sec-auditor</code> with reproducible containerized PoCs.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px]">
+                <a
+                  href="mailto:liutongzhao1226@gmail.com"
+                  className="text-brand-cyan hover:underline inline-flex items-center gap-1"
+                >
+                  <span>liutongzhao1226@gmail.com</span>
+                </a>
+                <a
+                  href="https://github.com/RitualDev-Lab/web-sec-auditor/pull/34"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
+                >
+                  <span>web-sec-auditor PR #34</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
