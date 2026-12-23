@@ -128,6 +128,20 @@ interface FleetSummaryState {
   shadowAiTools: FleetShadowAiTool[];
 }
 
+interface RoiSummaryState {
+  secretsBlockedFromReads: number;
+  secretsRedacted: number;
+  outboundExfilBlocked: number;
+  runawayLoopsKilled: number;
+  destructiveSqlBlocked: number;
+  rowsSavedFromDeletion: number;
+  runawayQueriesKilled: number;
+  piiFieldsMasked: number;
+  ctxguardSavedTokens: number;
+  ctxguardUsdSaved: number;
+  estimatedTotalUsdSaved: number;
+}
+
 interface FleetDiagnosticRow {
   id: string;
   agent_id: string;
@@ -220,6 +234,7 @@ export default function CloudConsolePage() {
   const [profile, setProfile] = useState<OrgProfile | null>(null);
   const [agents, setAgents] = useState<AgentHeartbeat[]>([]);
   const [fleetSummary, setFleetSummary] = useState<FleetSummaryState | null>(null);
+  const [roiSummary, setRoiSummary] = useState<RoiSummaryState | null>(null);
   const [fleetDiagnostics, setFleetDiagnostics] = useState<FleetDiagnosticRow[]>([]);
   const [incidents, setIncidents] = useState<IncidentRow[]>([]);
   const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
@@ -347,6 +362,7 @@ export default function CloudConsolePage() {
         if (me.seatUsage?.limit) setBillingSeats((prev) => Math.max(prev, me.seatUsage.limit, me.seatUsage.used + 1));
         setAgents(ov.agents || []);
         setFleetSummary(ov.fleetSummary || null);
+        setRoiSummary(ov.roiSummary || null);
         setFleetDiagnostics(ov.recentDiagnostics || []);
         setIncidents(inc.incidents || []);
         setApprovals(ap.approvals || []);
@@ -1455,6 +1471,54 @@ export default function CloudConsolePage() {
                   >
                     + Send Test Heartbeat &amp; SQL Approval
                   </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Blocked & Saved Verified Security ROI Strip */}
+            <div className="p-5 rounded-2xl bg-slate-900/70 border border-emerald-500/25 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-white">Blocked &amp; Saved — Verified Security &amp; Cost ROI</h3>
+                  <p className="text-xs text-slate-400">
+                    Live prevention counts synced from <code className="text-emerald-300">agentshield stats --sync</code>,{" "}
+                    <code className="text-cyan-300">dbshield stats --sync</code>, and <code className="text-indigo-300">ctxguard sync</code>.
+                  </p>
+                </div>
+                <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold">
+                  Est. Saved: ${(roiSummary?.estimatedTotalUsdSaved ?? 0).toFixed(2)}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[11px] text-slate-400">Secrets Blocked</div>
+                  <div className="text-lg font-bold font-mono text-emerald-300">
+                    {(roiSummary?.secretsBlockedFromReads ?? 0) + (roiSummary?.outboundExfilBlocked ?? 0)}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[11px] text-slate-400">Destructive SQL Banned</div>
+                  <div className="text-lg font-bold font-mono text-cyan-300">
+                    {roiSummary?.destructiveSqlBlocked ?? incidents.filter((i) => i.product === "dbshield").length}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[11px] text-slate-400">Rows Saved</div>
+                  <div className="text-lg font-bold font-mono text-indigo-300">
+                    {(roiSummary?.rowsSavedFromDeletion ?? 0).toLocaleString()}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[11px] text-slate-400">Loops &amp; Queries Killed</div>
+                  <div className="text-lg font-bold font-mono text-amber-300">
+                    {(roiSummary?.runawayLoopsKilled ?? 0) + (roiSummary?.runawayQueriesKilled ?? 0)}
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                  <div className="text-[11px] text-slate-400">Tokens Saved (ctxguard)</div>
+                  <div className="text-lg font-bold font-mono text-slate-200">
+                    {(roiSummary?.ctxguardSavedTokens ?? 0).toLocaleString()}
+                  </div>
                 </div>
               </div>
             </div>
