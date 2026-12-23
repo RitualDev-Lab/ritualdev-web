@@ -379,10 +379,29 @@ function aggregateFleetSummary(agentRows: Array<Record<string, any>>) {
   let protectedToolsCount = 0;
   let unwiredToolsCount = 0;
   let errorToolsCount = 0;
+  let secretsBlockedFromReads = 0;
+  let secretsRedacted = 0;
+  let outboundExfilBlocked = 0;
+  let runawayLoopsKilled = 0;
+  let destructiveSqlBlocked = 0;
+  let rowsSavedFromDeletion = 0;
+  let runawayQueriesKilled = 0;
+  let piiFieldsMasked = 0;
+  let estimatedDeviceUsdSaved = 0;
 
   const devices = agentRows.map((row) => {
     const discoveredTools = safeJsonParseObject<DiscoveredToolReport[]>(row.discovered_tools_json, []);
     const cliVersions = safeJsonParseObject<Record<string, string>>(row.cli_versions_json, {});
+    const roi = safeJsonParseObject<Record<string, unknown>>(row.roi_metrics_json, {});
+    secretsBlockedFromReads += Number(roi.secretsBlockedFromReads || 0);
+    secretsRedacted += Math.max(Number(roi.secretsRedactedInFlight || 0), Number(row.secrets_redacted || 0));
+    outboundExfilBlocked += Number(roi.outboundExfilBlocked || 0);
+    runawayLoopsKilled += Number(roi.runawayLoopsKilled || 0);
+    destructiveSqlBlocked += Number(roi.destructiveSqlBlocked || 0);
+    rowsSavedFromDeletion += Number(roi.rowsSavedFromDeletion || 0);
+    runawayQueriesKilled += Number(roi.runawayQueriesKilled || 0);
+    piiFieldsMasked += Number(roi.piiFieldsMasked || 0);
+    estimatedDeviceUsdSaved += Number(roi.estimatedUsdSaved || 0);
     const healthStatus = String(
       row.health_status ||
         (row.last_error_code ? 'failing' : discoveredTools.some((t) => t.status === 'unwired') ? 'degraded' : 'healthy'),
@@ -424,12 +443,24 @@ function aggregateFleetSummary(agentRows: Array<Record<string, any>>) {
       discoveredTools,
       coveragePct: cov,
       healthStatus,
+      roiMetrics: roi,
     };
   });
 
   const totalDevices = devices.length;
   return {
     devices,
+    roi: {
+      secretsBlockedFromReads,
+      secretsRedacted,
+      outboundExfilBlocked,
+      runawayLoopsKilled,
+      destructiveSqlBlocked,
+      rowsSavedFromDeletion,
+      runawayQueriesKilled,
+      piiFieldsMasked,
+      estimatedDeviceUsdSaved: Number(estimatedDeviceUsdSaved.toFixed(2)),
+    },
     summary: {
       totalDevices,
       healthyDevices,
@@ -892,6 +923,7 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
       health_status TEXT DEFAULT 'healthy',
       last_error_code TEXT,
       last_error_summary TEXT,
+      roi_metrics_json TEXT,
       last_seen_at TEXT NOT NULL,
       PRIMARY KEY (org_id, agent_id)
     )`,
@@ -1099,6 +1131,7 @@ async function ensureSchema(db: WorkerD1Database): Promise<void> {
     "ALTER TABLE agent_heartbeats ADD COLUMN health_status TEXT DEFAULT 'healthy'",
     'ALTER TABLE agent_heartbeats ADD COLUMN last_error_code TEXT',
     'ALTER TABLE agent_heartbeats ADD COLUMN last_error_summary TEXT',
+    'ALTER TABLE agent_heartbeats ADD COLUMN roi_metrics_json TEXT',
   ];
   for (const sql of migrations) {
     try {
@@ -2065,6 +2098,14 @@ export default {
               )
             : {};
         const discoveredTools = normalizeDiscoveredTools(body.discoveredTools);
+        const roiMetrics =
+          body.roiMetrics && typeof body.roiMetrics === 'object' && !Array.isArray(body.roiMetrics)
+            ? Object.fromEntries(
+                Object.entries(body.roiMetrics as Record<string, unknown>)
+                  .slice(0, 15)
+                  .map(([k, v]) => [sanitizeAuditText(k, 40), Number(v) || 0]),
+              )
+            : {};
         const lastErrorCode = body.lastErrorCode ? sanitizeAuditText(body.lastErrorCode, 64) : null;
         const lastErrorSummary = body.lastErrorSummary ? sanitizeAuditText(body.lastErrorSummary, 300) : null;
         const { coveragePct, healthStatus } = computeDeviceCoverageAndHealth(
@@ -2099,8 +2140,8 @@ export default {
 
         await env.SHIELD_DB.prepare(
           `INSERT OR REPLACE INTO agent_heartbeats
-           (org_id, agent_id, runtime, hostname, compliance_score, commands_blocked, secrets_redacted, quarantined, os_platform, arch, sandbox_backend, cli_versions_json, discovered_tools_json, coverage_pct, health_status, last_error_code, last_error_summary, last_seen_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (org_id, agent_id, runtime, hostname, compliance_score, commands_blocked, secrets_redacted, quarantined, os_platform, arch, sandbox_backend, cli_versions_json, discovered_tools_json, coverage_pct, health_status, last_error_code, last_error_summary, roi_metrics_json, last_seen_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
           .bind(
             auth.org.org_id,
@@ -2120,6 +2161,7 @@ export default {
             healthStatus,
             lastErrorCode,
             lastErrorSummary,
+            JSON.stringify(roiMetrics),
             now,
           )
           .run();
@@ -2447,6 +2489,20 @@ export default {
             breakGlass,
             agents: aggregated.devices,
             fleetSummary: aggregated.summary,
+            roiSummary: {
+              ...aggregated.roi,
+              ctxguardSavedTokens: ctxSummary?.saved_tokens || 0,
+              ctxguardUsdSaved: Number(ctxSummary?.usd_saved || 0),
+              totalBlockedEvents:
+                aggregated.roi.secretsBlockedFromReads +
+                aggregated.roi.outboundExfilBlocked +
+                aggregated.roi.destructiveSqlBlocked +
+                aggregated.roi.runawayLoopsKilled +
+                aggregated.roi.runawayQueriesKilled || incidentsCount?.cnt || 0,
+              estimatedTotalUsdSaved: Number(
+                (aggregated.roi.estimatedDeviceUsdSaved + Number(ctxSummary?.usd_saved || 0)).toFixed(2),
+              ),
+            },
             recentDiagnostics,
             totals: {
               activeAgents: aggregated.devices.length,
