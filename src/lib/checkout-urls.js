@@ -486,6 +486,9 @@ export function buildDonateCheckoutUrl({
   currency = "USD",
   donorName = "",
   donorEmail = "",
+  donorMessage = "",
+  donationId = "",
+  showOnWall = true,
   inrPerUsd = DEFAULT_DODO_INR_PER_USD,
 }) {
   const numericAmount = Number(amount);
@@ -507,6 +510,7 @@ export function buildDonateCheckoutUrl({
 
   const params = new URLSearchParams();
   const cleanName = String(donorName || "").trim() || "RitualDev Open Source Backer";
+  const cleanMessage = String(donorMessage || "").trim().slice(0, 280);
   params.set("fullName", cleanName);
   params.set("name", cleanName);
   if (donorEmail && String(donorEmail).trim()) {
@@ -526,6 +530,13 @@ export function buildDonateCheckoutUrl({
   params.set("metadata_displayCurrency", normalizedCurrency);
   params.set("metadata_displayAmount", String(numericAmount));
   params.set("metadata_usdEquivalent", paymentAmountStr);
+  params.set("metadata_showOnWall", String(Boolean(showOnWall)));
+  if (donationId) {
+    params.set("metadata_donationId", String(donationId).trim().slice(0, 64));
+  }
+  if (cleanMessage) {
+    params.set("metadata_message", cleanMessage);
+  }
 
   return `https://checkout.dodopayments.com/buy/${DODO_SERVICE_FLEX}?${params.toString()}`;
 }

@@ -512,7 +512,15 @@ export default function Navbar() {
           </nav>
 
           {/* Right Action Buttons */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2.5">
+            <Link
+              href="/donate"
+              className="px-3 py-1.5 text-xs font-mono font-bold rounded-lg bg-gradient-to-r from-rose-600/90 to-pink-600/90 hover:from-rose-500 hover:to-pink-500 text-white flex items-center gap-1.5 transition-all shadow-[0_0_14px_rgba(244,63,94,0.3)] border border-rose-400/40"
+            >
+              <Heart className="w-3.5 h-3.5 fill-white" />
+              <span>Donate</span>
+            </Link>
+
             <Link
               href="https://marketplace.visualstudio.com/items?itemName=ritualdev.agentshield-defense"
               target="_blank"
@@ -534,8 +542,15 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden">
+          {/* Mobile Menu Button + Quick Donate */}
+          <div className="flex items-center gap-2 md:hidden">
+            <Link
+              href="/donate"
+              className="px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-1 sm:hidden"
+            >
+              <Heart className="w-3 h-3 fill-white" />
+              <span>Donate</span>
+            </Link>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"

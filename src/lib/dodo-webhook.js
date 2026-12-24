@@ -430,6 +430,50 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
       fulfillmentNote += ` | Auto-approved RFC 8628 device session for code ${userCode}`;
     }
 
+    if (metadata?.type === "donation_community_grant") {
+      fulfillmentNote = `Verified donation from ${metadata?.donorName || customerEmail} (${amount} ${currency})`;
+      const kv = env?.LICENSES_KV;
+      if (kv && metadata?.showOnWall !== "false") {
+        try {
+          let messageText = String(metadata?.message || "").trim().slice(0, 280);
+          let displayName = String(metadata?.donorName || data?.customer?.name || "Anonymous Backer").trim().slice(0, 80);
+          let displayAmount = metadata?.displayAmount
+            ? `${metadata.displayCurrency === "INR" ? "₹" : "$"}${metadata.displayAmount}`
+            : `${amount} ${currency}`;
+          const donationId = String(metadata?.donationId || "").trim();
+          if (!messageText && donationId) {
+            const pendingRaw = await kv.get(`donate_pending:${donationId}`);
+            if (pendingRaw) {
+              const pending = JSON.parse(pendingRaw);
+              messageText = String(pending?.message || "").trim().slice(0, 280);
+              if (pending?.donorName) displayName = String(pending.donorName).trim().slice(0, 80);
+            }
+          }
+          if (messageText) {
+            const wallRaw = await kv.get("supporter_messages_v1");
+            const existing = wallRaw ? JSON.parse(wallRaw) : [];
+            const list = Array.isArray(existing) ? existing : [];
+            if (!list.some((item) => item?.id === String(paymentId))) {
+              const updated = [
+                {
+                  id: String(paymentId),
+                  name: displayName || "Anonymous Backer",
+                  amountLabel: displayAmount,
+                  message: messageText,
+                  createdAt: new Date().toISOString(),
+                },
+                ...list,
+              ].slice(0, 24);
+              await kv.put("supporter_messages_v1", JSON.stringify(updated));
+              fulfillmentNote += " | Published donor message to Supporter Wall";
+            }
+          }
+        } catch (wallErr) {
+          console.warn("Supporter wall persistence warning:", wallErr);
+        }
+      }
+    }
+
     await dispatchOrderWebhook(
       env,
       [
