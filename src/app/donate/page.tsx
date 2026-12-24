@@ -538,12 +538,12 @@ export default function DonatePage() {
         </div>
       </div>
 
-      {/* Community Messages & Backer Wall */}
+      {/* Recent Supporters & Community Messages */}
       <div className="glass-panel rounded-3xl p-8 border border-slate-800 max-w-4xl mx-auto mb-12">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-rose-400" />
-            <span>Recent Supporter Messages</span>
+            <span>Recent Supporters &amp; Messages</span>
           </h2>
           <span className="text-[11px] font-mono text-slate-400">
             Verified via Dodo Payments webhook
@@ -551,7 +551,7 @@ export default function DonatePage() {
         </div>
         {supporterMessages.length === 0 ? (
           <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800/80 text-xs font-mono text-slate-400">
-            Be the first supporter to leave a public note! Leave a message in the box above before clicking Proceed to Dodo Checkout.
+            Recent verified supporters appear here automatically with a thank-you badge (with or without a message).
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -561,12 +561,23 @@ export default function DonatePage() {
                 className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800/90 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                  <span className="font-bold text-white truncate">{msg.name}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-bold text-white truncate">{msg.name}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] shrink-0">
+                      Thank You
+                    </span>
+                  </div>
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] shrink-0">
                     {msg.amountLabel}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed">&ldquo;{msg.message}&rdquo;</p>
+                {msg.message ? (
+                  <p className="text-xs text-slate-300 leading-relaxed">&ldquo;{msg.message}&rdquo;</p>
+                ) : (
+                  <p className="text-xs text-slate-400 italic leading-relaxed">
+                    Thank you for supporting open-source AI tooling!
+                  </p>
+                )}
               </div>
             ))}
           </div>
