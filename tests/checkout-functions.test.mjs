@@ -562,5 +562,41 @@ describe("Storefront Checkout URL Builders & Cloudflare Pages Functions", () => 
     assert.equal(wallJson.messages[0].name, "Aarav");
     assert.equal(wallJson.messages[0].amountLabel, "₹400");
     assert.equal(wallJson.messages[0].message, "Love AgentShield and DBShield!");
+
+    // Supporter without a message is still recorded on the Recent Supporters wall
+    const noMsgBody = JSON.stringify({
+      type: "payment.succeeded",
+      data: {
+        payment_id: "pay_don_nomsg",
+        total_amount: 500,
+        currency: "USD",
+        customer: { email: "quiet@example.com", name: "Quiet Backer" },
+        metadata: {
+          type: "donation_community_grant",
+          donorName: "Quiet Backer",
+          displayCurrency: "USD",
+          displayAmount: "5",
+          showOnWall: "true",
+        },
+      },
+    });
+    const noMsgSig = nodeCrypto.createHmac("sha256", rawSecret).update(`msg_donate_2.${ts}.${noMsgBody}`).digest("base64");
+    const whNoMsgRes = await handleDodoWebhookEvent({
+      rawBody: noMsgBody,
+      headers: new Headers({
+        "webhook-id": "msg_donate_2",
+        "webhook-timestamp": ts,
+        "webhook-signature": `v1,${noMsgSig}`,
+      }),
+      env: { DODO_WEBHOOK_SECRET: secretB64, LICENSES_KV: mockKv },
+    });
+    assert.equal(whNoMsgRes.ok, true);
+
+    const wallRes2 = await donateMessagesGet({ env: { LICENSES_KV: mockKv } });
+    const wallJson2 = await wallRes2.json();
+    assert.equal(wallJson2.messages.length, 2);
+    assert.equal(wallJson2.messages[0].name, "Quiet Backer");
+    assert.equal(wallJson2.messages[0].amountLabel, "$5");
+    assert.equal(wallJson2.messages[0].message, "");
   });
 });

@@ -449,24 +449,24 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
               if (pending?.donorName) displayName = String(pending.donorName).trim().slice(0, 80);
             }
           }
-          if (messageText) {
-            const wallRaw = await kv.get("supporter_messages_v1");
-            const existing = wallRaw ? JSON.parse(wallRaw) : [];
-            const list = Array.isArray(existing) ? existing : [];
-            if (!list.some((item) => item?.id === String(paymentId))) {
-              const updated = [
-                {
-                  id: String(paymentId),
-                  name: displayName || "Anonymous Backer",
-                  amountLabel: displayAmount,
-                  message: messageText,
-                  createdAt: new Date().toISOString(),
-                },
-                ...list,
-              ].slice(0, 24);
-              await kv.put("supporter_messages_v1", JSON.stringify(updated));
-              fulfillmentNote += " | Published donor message to Supporter Wall";
-            }
+          const wallRaw = await kv.get("supporter_messages_v1");
+          const existing = wallRaw ? JSON.parse(wallRaw) : [];
+          const list = Array.isArray(existing) ? existing : [];
+          if (!list.some((item) => item?.id === String(paymentId))) {
+            const updated = [
+              {
+                id: String(paymentId),
+                name: displayName || "Anonymous Backer",
+                amountLabel: displayAmount,
+                message: messageText || "",
+                createdAt: new Date().toISOString(),
+              },
+              ...list,
+            ].slice(0, 24);
+            await kv.put("supporter_messages_v1", JSON.stringify(updated));
+            fulfillmentNote += messageText
+              ? " | Published donor message to Supporter Wall"
+              : " | Published supporter with thanks to Supporter Wall";
           }
         } catch (wallErr) {
           console.warn("Supporter wall persistence warning:", wallErr);
