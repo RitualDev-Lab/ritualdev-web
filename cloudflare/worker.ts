@@ -58,6 +58,9 @@ const DODO_UPGRADE_URLS = {
   enterprise: 'https://checkout.dodopayments.com/buy/pdt_0NpjONNytUpW7gzjoDlYW', // $49/mo Enterprise
 };
 
+const APPLE_PAY_DOMAIN_ASSOCIATION =
+  '7b2276657273696f6e223a312c227073704964223a2243373135454146313845454544444535453039333135433836343534323530313846374442423431324242324631363943323132314246363830363541323339222c22637265617465644f6e223a313736373137303631313131357d';
+
 const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'X-Content-Type-Options': 'nosniff',
@@ -1653,6 +1656,16 @@ export default {
 
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
+
+    if (pathname === '/.well-known/apple-developer-merchantid-domain-association' && request.method === 'GET') {
+      return new Response(APPLE_PAY_DOMAIN_ASSOCIATION, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
 
     try {
       await ensureSchema(env.SHIELD_DB);
