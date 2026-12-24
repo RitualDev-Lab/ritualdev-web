@@ -479,6 +479,57 @@ export function buildTeamProductCheckoutUrl({
   return `https://checkout.dodopayments.com/buy/${cfg.productId}?${params.toString()}`;
 }
 
+export const DEFAULT_DODO_INR_PER_USD = 96.72;
+
+export function buildDonateCheckoutUrl({
+  amount,
+  currency = "USD",
+  donorName = "",
+  donorEmail = "",
+  inrPerUsd = DEFAULT_DODO_INR_PER_USD,
+}) {
+  const numericAmount = Number(amount);
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    return null;
+  }
+
+  const normalizedCurrency = String(currency || "USD").toUpperCase() === "INR" ? "INR" : "USD";
+  const rate =
+    Number.isFinite(Number(inrPerUsd)) && Number(inrPerUsd) > 10
+      ? Number(inrPerUsd)
+      : DEFAULT_DODO_INR_PER_USD;
+
+  // Dodo PWYW payment links (pdt_0NpjONGugY5QkrFDUaPva) always evaluate paymentAmount in USD
+  // (product base currency, min $1.00) and then convert to INR when paymentCurrency=INR.
+  const rawUsdAmount = normalizedCurrency === "INR" ? numericAmount / rate : numericAmount;
+  const clampedUsd = Math.max(1, Math.round(rawUsdAmount * 100) / 100);
+  const paymentAmountStr = Number.isInteger(clampedUsd) ? String(clampedUsd) : clampedUsd.toFixed(2);
+
+  const params = new URLSearchParams();
+  const cleanName = String(donorName || "").trim() || "RitualDev Open Source Backer";
+  params.set("fullName", cleanName);
+  params.set("name", cleanName);
+  if (donorEmail && String(donorEmail).trim()) {
+    const cleanEmail = String(donorEmail).trim().toLowerCase();
+    params.set("email", cleanEmail);
+    params.set("customer_email", cleanEmail);
+  }
+  params.set("paymentAmount", paymentAmountStr);
+  params.set("paymentCurrency", normalizedCurrency);
+  params.set("showCurrencySelector", "true");
+  params.set("singlePage", "true");
+  params.set("product_type", "digital");
+  params.set("shipping_required", "false");
+  params.set("redirect_url", "https://ritualdev.in/donate?status=thankyou");
+  params.set("metadata_donorName", String(donorName || "").trim() || "Anonymous Backer");
+  params.set("metadata_type", "donation_community_grant");
+  params.set("metadata_displayCurrency", normalizedCurrency);
+  params.set("metadata_displayAmount", String(numericAmount));
+  params.set("metadata_usdEquivalent", paymentAmountStr);
+
+  return `https://checkout.dodopayments.com/buy/${DODO_SERVICE_FLEX}?${params.toString()}`;
+}
+
 export function buildCloudOrPrivateCheckoutUrl({
   tier = "team_relay_29",
   customerEmail = "",

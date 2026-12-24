@@ -87,6 +87,15 @@ export interface CloudOrPrivateCheckoutInput {
   githubUsername?: string;
 }
 
+export interface DonateCheckoutInput {
+  amount: number;
+  currency?: "USD" | "INR";
+  donorName?: string;
+  donorEmail?: string;
+  inrPerUsd?: number;
+}
+
+export const DEFAULT_DODO_INR_PER_USD: number;
 export const DODO_PRODUCT_IDS: Record<string, string>;
 export const TEAM_PRODUCT_CONFIG: Record<
   string,
@@ -102,4 +111,5 @@ export function buildAuditCheckoutUrl(input: AuditCheckoutInput): string;
 export function buildMcpCheckoutUrl(input: McpCheckoutInput): string;
 export function buildPartnerCheckoutUrl(input: PartnerCheckoutInput): string;
 export function buildTeamProductCheckoutUrl(input: TeamProductCheckoutInput): string;
+export function buildDonateCheckoutUrl(input: DonateCheckoutInput): string | null;
 export function buildCloudOrPrivateCheckoutUrl(input: CloudOrPrivateCheckoutInput): string;
