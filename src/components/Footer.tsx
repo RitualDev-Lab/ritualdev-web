@@ -276,9 +276,9 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/donate" className="hover:text-rose-400 transition-colors flex items-center gap-1 text-rose-300">
-                  <Heart className="w-3.5 h-3.5 fill-rose-400" />
-                  <span>Sponsorship &amp; Backers</span>
+                <Link href="/donate" className="hover:text-rose-300 transition-colors flex items-center gap-1.5 text-rose-300 font-semibold">
+                  <Heart className="w-3.5 h-3.5 fill-rose-400 text-rose-400" />
+                  <span>Donate &amp; Backers</span>
                 </Link>
               </li>
             </ul>
@@ -391,13 +391,22 @@ export default function Footer() {
             </Link>
             <span>&middot;</span>
             <span className="text-slate-400">developer@ritualdev.in</span>
-            <iframe
-              src="https://github.com/sponsors/RitualDev-Lab/button"
-              title="Sponsor RitualDev-Lab"
-              height={32}
-              width={114}
-              style={{ border: 0, borderRadius: "6px" }}
-            />
+            <Link
+              href="/donate"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 hover:text-white text-xs font-mono font-bold transition-colors"
+            >
+              <Heart className="w-3 h-3 fill-rose-400 text-rose-400" />
+              <span>Donate</span>
+            </Link>
+            <a
+              href="https://github.com/sponsors/RitualDev-Lab"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white text-xs font-mono font-semibold transition-colors"
+            >
+              <Heart className="w-3 h-3 text-pink-400" />
+              <span>Sponsor on GitHub</span>
+            </a>
           </div>
         </div>
       </div>

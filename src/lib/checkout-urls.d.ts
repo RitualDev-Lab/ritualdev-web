@@ -92,6 +92,9 @@ export interface DonateCheckoutInput {
   currency?: "USD" | "INR";
   donorName?: string;
   donorEmail?: string;
+  donorMessage?: string;
+  donationId?: string;
+  showOnWall?: boolean;
   inrPerUsd?: number;
 }
 

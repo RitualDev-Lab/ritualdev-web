@@ -185,6 +185,13 @@ export default function HomePage() {
             <span>DevPulse Telemetry HQ</span>
             <ExternalLink className="w-3.5 h-3.5 text-indigo-300" />
           </a>
+          <Link
+            href="/donate"
+            className="px-5 py-3 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/40 hover:border-rose-400 text-rose-200 hover:text-white font-semibold text-sm transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(244,63,94,0.18)]"
+          >
+            <Heart className="w-4 h-4 fill-rose-400 text-rose-400" />
+            <span>Donate (UPI / Cards)</span>
+          </Link>
         </div>
 
         {/* Authentic Verifiable Trust & Engineering Strip */}

@@ -31,11 +31,23 @@ export default function DonatePage() {
   const [customAmount, setCustomAmount] = useState<string>("");
   const [donorName, setDonorName] = useState<string>("");
   const [donorEmail, setDonorEmail] = useState<string>("");
+  const [donorMessage, setDonorMessage] = useState<string>("");
+  const [showOnWall, setShowOnWall] = useState<boolean>(true);
+  const [thankYouBanner, setThankYouBanner] = useState<boolean>(false);
+  const [supporterMessages, setSupporterMessages] = useState<
+    Array<{ id: string; name: string; amountLabel: string; message: string; createdAt: string }>
+  >([]);
   const [copiedLink, setCopiedLink] = useState(false);
   const [inrPerUsd, setInrPerUsd] = useState<number>(DEFAULT_DODO_INR_PER_USD);
   const [amountError, setAmountError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("status") === "thankyou") {
+        setThankYouBanner(true);
+      }
+    }
     let active = true;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2500);
@@ -51,6 +63,16 @@ export default function DonatePage() {
       })
       .catch(() => {})
       .finally(() => clearTimeout(timer));
+
+    fetch("/api/donate-messages")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.messages)) {
+          setSupporterMessages(data.messages);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
       clearTimeout(timer);
@@ -87,14 +109,35 @@ export default function DonatePage() {
     }
     setAmountError(null);
 
+    const donationId = `DON-${Date.now().toString(36).toUpperCase()}`;
     const checkoutUrl = buildDonateCheckoutUrl({
       amount: activeAmount,
       currency,
       donorName,
       donorEmail,
+      donorMessage,
+      donationId,
+      showOnWall,
       inrPerUsd,
     });
     if (!checkoutUrl) return;
+
+    fetch("/api/donate-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        amount: activeAmount,
+        currency,
+        donorName,
+        donorEmail,
+        donorMessage,
+        donationId,
+        showOnWall,
+        inrPerUsd,
+      }),
+    }).catch(() => {});
+
     window.open(checkoutUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -188,6 +231,17 @@ export default function DonatePage() {
           RitualDev builds 100% offline-first software, kernel sandboxes (AgentShield, DBShield), and the DevShelf catalog with zero telemetry and zero paywalls. Your donations keep open-source developer infrastructure independent, safe, and free.
         </p>
       </div>
+
+      {/* Thank-you confirmation banner after Dodo Checkout */}
+      {thankYouBanner && (
+        <div className="max-w-3xl mx-auto mb-8 p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs sm:text-sm font-mono flex items-center gap-3">
+          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+          <div>
+            <span className="font-bold text-white">Thank you for supporting RitualDev!</span>{" "}
+            Your Dodo receipt is on the way, and any message you left is sent to the maintainers (and added to the Supporter Wall once confirmed).
+          </div>
+        </div>
+      )}
 
       {/* Interactive Dodo Payments Donation Card */}
       <div className="glass-panel rounded-3xl p-6 sm:p-10 border border-rose-500/30 bg-gradient-to-b from-rose-950/20 via-slate-900/60 to-slate-950 max-w-3xl mx-auto mb-16 shadow-2xl">
@@ -320,6 +374,31 @@ export default function DonatePage() {
             </div>
           </div>
 
+          {/* Message / Shoutout Box */}
+          <div className="space-y-2 text-xs font-mono">
+            <div className="flex items-center justify-between">
+              <label className="text-slate-300 font-semibold">Leave a Message or Shoutout (Optional)</label>
+              <span className="text-[10px] text-slate-500">{donorMessage.length}/280</span>
+            </div>
+            <textarea
+              rows={3}
+              maxLength={280}
+              placeholder="Say hi, share which tool helps you most (AgentShield, DBShield, DevShelf, Poly...), or leave feedback for the maintainers..."
+              value={donorMessage}
+              onChange={(e) => setDonorMessage(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 resize-none"
+            />
+            <label className="flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={showOnWall}
+                onChange={(e) => setShowOnWall(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-900 text-rose-500"
+              />
+              <span>Feature my name &amp; message on the public Supporter Wall after checkout</span>
+            </label>
+          </div>
+
           {/* Submit Button */}
           <div className="space-y-3 pt-2">
             <button
@@ -362,21 +441,33 @@ export default function DonatePage() {
         </div>
 
         <div className="flex flex-col items-center justify-center gap-4 mb-10">
-          <iframe
-            src="https://github.com/sponsors/RitualDev-Lab/button"
-            title="Sponsor RitualDev-Lab"
-            height="32"
-            width="114"
-            style={{ border: 0, borderRadius: "6px" }}
-          />
-          <div className="w-full max-w-[600px] overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/80 p-1 flex justify-center">
-            <iframe
-              src="https://github.com/sponsors/RitualDev-Lab/card"
-              title="Sponsor RitualDev-Lab"
-              height="225"
-              width="600"
-              style={{ border: 0, maxWidth: "100%" }}
-            />
+          <div className="w-full max-w-xl rounded-2xl border border-pink-500/30 bg-gradient-to-br from-pink-950/25 via-slate-900/90 to-slate-950 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-pink-500/15 border border-pink-400/30 flex items-center justify-center shrink-0">
+                <Heart className="w-5 h-5 text-pink-400 fill-pink-400" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-white flex items-center gap-2">
+                  <span>Sponsor @RitualDev-Lab on GitHub</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    0% Platform Fee
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Monthly tiers or one-time sponsorship with an automatic GitHub Sponsors profile badge and contributor ledger credit.
+                </p>
+              </div>
+            </div>
+            <a
+              href="https://github.com/sponsors/RitualDev-Lab"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-mono text-xs font-bold transition-colors shadow-lg shadow-pink-600/25"
+            >
+              <Heart className="w-3.5 h-3.5 fill-white" />
+              <span>Sponsor on GitHub</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
 
@@ -445,6 +536,41 @@ export default function DonatePage() {
             );
           })}
         </div>
+      </div>
+
+      {/* Community Messages & Backer Wall */}
+      <div className="glass-panel rounded-3xl p-8 border border-slate-800 max-w-4xl mx-auto mb-12">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-rose-400" />
+            <span>Recent Supporter Messages</span>
+          </h2>
+          <span className="text-[11px] font-mono text-slate-400">
+            Verified via Dodo Payments webhook
+          </span>
+        </div>
+        {supporterMessages.length === 0 ? (
+          <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800/80 text-xs font-mono text-slate-400">
+            Be the first supporter to leave a public note! Leave a message in the box above before clicking Proceed to Dodo Checkout.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {supporterMessages.map((msg) => (
+              <div
+                key={msg.id}
+                className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800/90 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                  <span className="font-bold text-white truncate">{msg.name}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] shrink-0">
+                    {msg.amountLabel}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">&ldquo;{msg.message}&rdquo;</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Transparent Grant Allocation */}

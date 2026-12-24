@@ -6,6 +6,8 @@ import { onRequestPost as mcpOrderPost } from "../functions/api/mcp-order.js";
 import { onRequestPost as auditOrderPost } from "../functions/api/audit-order.js";
 import { onRequestPost as enterprisePost } from "../functions/api/enterprise.js";
 import { onRequestPost as partnerOrderPost } from "../functions/api/partner-order.js";
+import { onRequestPost as donateOrderPost } from "../functions/api/donate-order.js";
+import { onRequestGet as donateMessagesGet } from "../functions/api/donate-messages.js";
 import { onRequest as middlewareRequest } from "../functions/_middleware.js";
 import affiliatesData from "../src/data/affiliates.json" with { type: "json" };
 
@@ -462,6 +464,8 @@ describe("Storefront Checkout URL Builders & Cloudflare Pages Functions", () => 
       currency: "INR",
       donorName: "Test Backer",
       donorEmail: "backer@example.com",
+      donorMessage: "Keep shipping local-first tools!",
+      donationId: "DON-TEST1",
     });
     assert.ok(inr400);
     const parsedInr = new URL(inr400);
@@ -469,6 +473,8 @@ describe("Storefront Checkout URL Builders & Cloudflare Pages Functions", () => 
     assert.equal(parsedInr.searchParams.get("paymentAmount"), "4.14");
     assert.equal(parsedInr.searchParams.get("amount"), null);
     assert.equal(parsedInr.searchParams.get("metadata_displayAmount"), "400");
+    assert.equal(parsedInr.searchParams.get("metadata_message"), "Keep shipping local-first tools!");
+    assert.equal(parsedInr.searchParams.get("metadata_donationId"), "DON-TEST1");
 
     const usd15 = buildDonateCheckoutUrl({
       amount: 15,
@@ -482,5 +488,79 @@ describe("Storefront Checkout URL Builders & Cloudflare Pages Functions", () => 
     const belowMin = buildDonateCheckoutUrl({ amount: 20, currency: "INR" });
     assert.equal(new URL(belowMin).searchParams.get("paymentAmount"), "1");
     assert.equal(buildDonateCheckoutUrl({ amount: 0, currency: "INR" }), null);
+  });
+
+  it("records donor messages on donate-order and promotes verified messages to Supporter Wall on webhook", async () => {
+    const kvStore = new Map();
+    const mockKv = {
+      async get(key) {
+        return kvStore.has(key) ? kvStore.get(key) : null;
+      },
+      async put(key, val) {
+        kvStore.set(key, String(val));
+      },
+    };
+
+    const orderRes = await donateOrderPost(
+      makeContext(
+        {
+          amount: 400,
+          currency: "INR",
+          donorName: "Aarav",
+          donorEmail: "aarav@example.in",
+          donorMessage: "Love AgentShield and DBShield!",
+          donationId: "DON-KV1",
+          showOnWall: true,
+        },
+        { LICENSES_KV: mockKv }
+      )
+    );
+    assert.equal(orderRes.status, 200);
+    const orderJson = await orderRes.json();
+    assert.equal(orderJson.success, true);
+    assert.ok(kvStore.has("donate_pending:DON-KV1"));
+
+    // Simulate verified Dodo payment.succeeded webhook promoting the message
+    const nodeCrypto = await import("node:crypto");
+    const rawSecret = nodeCrypto.randomBytes(24);
+    const secretB64 = `whsec_${rawSecret.toString("base64")}`;
+    const webhookId = "msg_donate_1";
+    const ts = String(Math.floor(Date.now() / 1000));
+    const webhookBody = JSON.stringify({
+      type: "payment.succeeded",
+      data: {
+        payment_id: "pay_don_400",
+        total_amount: 40042,
+        currency: "INR",
+        customer: { email: "aarav@example.in", name: "Aarav" },
+        metadata: {
+          type: "donation_community_grant",
+          donorName: "Aarav",
+          displayCurrency: "INR",
+          displayAmount: "400",
+          donationId: "DON-KV1",
+          showOnWall: "true",
+        },
+      },
+    });
+    const sig = nodeCrypto.createHmac("sha256", rawSecret).update(`${webhookId}.${ts}.${webhookBody}`).digest("base64");
+    const whRes = await handleDodoWebhookEvent({
+      rawBody: webhookBody,
+      headers: new Headers({
+        "webhook-id": webhookId,
+        "webhook-timestamp": ts,
+        "webhook-signature": `v1,${sig}`,
+      }),
+      env: { DODO_WEBHOOK_SECRET: secretB64, LICENSES_KV: mockKv },
+    });
+    assert.equal(whRes.ok, true);
+
+    const wallRes = await donateMessagesGet({ env: { LICENSES_KV: mockKv } });
+    assert.equal(wallRes.status, 200);
+    const wallJson = await wallRes.json();
+    assert.equal(wallJson.messages.length, 1);
+    assert.equal(wallJson.messages[0].name, "Aarav");
+    assert.equal(wallJson.messages[0].amountLabel, "₹400");
+    assert.equal(wallJson.messages[0].message, "Love AgentShield and DBShield!");
   });
 });
