@@ -2,7 +2,7 @@
 
 > **Applies to**: All 25 repositories under `@RitualDev-Lab`  
 > **Official Intake**: `security@ritualdev.in`  
-> **PGP Public Key**: [https://ritualdev.in/pgp-key.txt](https://ritualdev.in/pgp-key.txt)  
+> **Private Reporting**: GitHub Private Vulnerability Reporting (`github.com/RitualDev-Lab/<repo>/security/advisories/new`)  
 > **Security Policy (RFC 9116)**: [https://ritualdev.in/.well-known/security.txt](https://ritualdev.in/.well-known/security.txt)  
 > **Trust Center**: [https://ritualdev.in/trust](https://ritualdev.in/trust)  
 > **Effective Date**: November 2026  
@@ -29,9 +29,8 @@ RitualDev Lab provides active security patching and vulnerability mitigation for
 
 If you discover a security vulnerability, zero-day evasion, or sensitive data leakage within any RitualDev Lab repository or utility, please report it through our coordinated disclosure channels:
 
-1. **Email Intake**: Dispatch encrypted details to `security@ritualdev.in`.
-2. **PGP Encryption**: For confidential findings, encrypt communications using our official PGP key at [https://ritualdev.in/pgp-key.txt](https://ritualdev.in/pgp-key.txt).
-3. **GitHub Private Vulnerability Reporting**: You may also utilize GitHub's Private Vulnerability Reporting feature on any individual repository under `RitualDev-Lab`.
+1. **GitHub Private Vulnerability Reporting (Recommended)**: Submit encrypted private advisories directly via the **Security -> Advisories** tab on any repository under `RitualDev-Lab`.
+2. **Email Intake**: Send initial notice or non-sensitive coordination messages to `security@ritualdev.in`.
 
 ### Response & Triage SLA
 - **Initial Response & Human Triage**: **< 1 hour** for P1 critical severity; **< 4 hours** for P2 high severity.
