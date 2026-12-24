@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  buildDonateCheckoutUrl,
+  DEFAULT_DODO_INR_PER_USD,
+} from "@/lib/checkout-urls";
 import { 
   Heart, 
   Coffee, 
@@ -21,10 +25,6 @@ import {
   Cpu
 } from "lucide-react";
 
-// Live Dodo Payments Product ID
-const DODO_PRODUCT_ID = "pdt_0NpjONGugY5QkrFDUaPva";
-const DODO_BASE_URL = `https://checkout.dodopayments.com/buy/${DODO_PRODUCT_ID}`;
-
 export default function DonatePage() {
   const [currency, setCurrency] = useState<"USD" | "INR">("USD");
   const [selectedAmount, setSelectedAmount] = useState<number>(15);
@@ -32,35 +32,69 @@ export default function DonatePage() {
   const [donorName, setDonorName] = useState<string>("");
   const [donorEmail, setDonorEmail] = useState<string>("");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [inrPerUsd, setInrPerUsd] = useState<number>(DEFAULT_DODO_INR_PER_USD);
+  const [amountError, setAmountError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    fetch("https://open.er-api.com/v6/latest/USD", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const spot = Number(data?.rates?.INR);
+        if (Number.isFinite(spot) && spot > 10) {
+          // Dodo INR adaptive checkout includes FX spread + GST breakdown (~1.041x spot)
+          setInrPerUsd(Number((spot * 1.041).toFixed(2)));
+        }
+      })
+      .catch(() => {})
+      .finally(() => clearTimeout(timer));
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
 
   const predefinedAmounts = currency === "USD" 
     ? [5, 15, 50, 100, 250]
     : [400, 1250, 4150, 8300, 20000];
 
+  const activeAmount = customAmount ? parseFloat(customAmount) : selectedAmount;
+  const minAmountForCurrency = currency === "INR" ? Math.ceil(inrPerUsd) : 1;
+  const usdEquivalent =
+    Number.isFinite(activeAmount) && activeAmount > 0
+      ? currency === "INR"
+        ? Math.max(1, Math.round((activeAmount / inrPerUsd) * 100) / 100)
+        : Math.max(1, Math.round(activeAmount * 100) / 100)
+      : 0;
+
   const handleDodoCheckout = (e: React.FormEvent) => {
     e.preventDefault();
-    const finalAmount = customAmount ? parseFloat(customAmount) : selectedAmount;
-    if (isNaN(finalAmount) || finalAmount <= 0) return;
-
-    const dodoParams = new URLSearchParams();
-    dodoParams.set("fullName", donorName || "RitualDev Open Source Backer");
-    dodoParams.set("name", donorName || "RitualDev Open Source Backer");
-    if (donorEmail) {
-      dodoParams.set("email", donorEmail);
-      dodoParams.set("customer_email", donorEmail);
+    if (isNaN(activeAmount) || activeAmount <= 0) {
+      setAmountError("Enter a valid donation amount.");
+      return;
     }
-    dodoParams.set("paymentAmount", String(finalAmount));
-    dodoParams.set("amount", String(finalAmount));
-    dodoParams.set("paymentCurrency", currency);
-    dodoParams.set("currency", currency);
-    dodoParams.set("singlePage", "true");
-    dodoParams.set("product_type", "digital");
-    dodoParams.set("shipping_required", "false");
-    dodoParams.set("redirect_url", "https://ritualdev.in/donate?status=thankyou");
-    dodoParams.set("metadata_donorName", donorName || "Anonymous Backer");
-    dodoParams.set("metadata_type", "donation_community_grant");
+    if (currency === "INR" && activeAmount < minAmountForCurrency) {
+      setAmountError(`Minimum donation for Dodo checkout is ₹${minAmountForCurrency} ($1 USD).`);
+      return;
+    }
+    if (currency === "USD" && activeAmount < 1) {
+      setAmountError("Minimum donation for Dodo checkout is $1 USD.");
+      return;
+    }
+    setAmountError(null);
 
-    const checkoutUrl = `${DODO_BASE_URL}?${dodoParams.toString()}`;
+    const checkoutUrl = buildDonateCheckoutUrl({
+      amount: activeAmount,
+      currency,
+      donorName,
+      donorEmail,
+      inrPerUsd,
+    });
+    if (!checkoutUrl) return;
     window.open(checkoutUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -176,6 +210,7 @@ export default function DonatePage() {
                 setCurrency("USD");
                 setSelectedAmount(15);
                 setCustomAmount("");
+                setAmountError(null);
               }}
               className={`px-3 py-1.5 rounded-lg transition-colors font-bold ${
                 currency === "USD" ? "bg-rose-600 text-white" : "text-slate-400 hover:text-white"
@@ -189,6 +224,7 @@ export default function DonatePage() {
                 setCurrency("INR");
                 setSelectedAmount(1250);
                 setCustomAmount("");
+                setAmountError(null);
               }}
               className={`px-3 py-1.5 rounded-lg transition-colors font-bold ${
                 currency === "INR" ? "bg-rose-600 text-white" : "text-slate-400 hover:text-white"
@@ -215,6 +251,7 @@ export default function DonatePage() {
                     onClick={() => {
                       setSelectedAmount(amt);
                       setCustomAmount("");
+                      setAmountError(null);
                     }}
                     className={`py-3 px-2 rounded-2xl border text-sm font-bold font-mono transition-all ${
                       isSelected
@@ -235,16 +272,27 @@ export default function DonatePage() {
               </span>
               <input
                 type="number"
-                min="1"
+                min={currency === "INR" ? minAmountForCurrency : 1}
                 placeholder="Or enter custom amount..."
                 value={customAmount}
                 onChange={(e) => {
                   setCustomAmount(e.target.value);
                   setSelectedAmount(0);
+                  setAmountError(null);
                 }}
                 className="w-full pl-9 pr-4 py-3 rounded-2xl bg-slate-900 border border-slate-700/80 text-white placeholder-slate-500 text-sm font-mono focus:outline-none focus:border-rose-500 transition-all"
               />
             </div>
+            {currency === "INR" && usdEquivalent > 0 && (
+              <p className="mt-2 text-[11px] font-mono text-slate-400">
+                Dodo checks out in INR at <span className="text-slate-200">${usdEquivalent.toFixed(2)} USD</span> base (&approx; ₹{Math.round(usdEquivalent * inrPerUsd).toLocaleString("en-IN")} total incl. GST).
+              </p>
+            )}
+            {amountError && (
+              <p className="mt-2 text-xs font-mono text-rose-400">
+                {amountError}
+              </p>
+            )}
           </div>
 
           {/* Donor Info (Optional) */}
@@ -373,6 +421,8 @@ export default function DonatePage() {
                     type="button"
                     onClick={() => {
                       setSelectedAmount(amountVal);
+                      setCustomAmount("");
+                      setAmountError(null);
                       window.scrollTo({ top: 300, behavior: "smooth" });
                     }}
                     className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs font-mono flex items-center justify-center gap-1.5 transition-colors border border-slate-700"

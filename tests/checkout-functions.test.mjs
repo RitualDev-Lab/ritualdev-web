@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildAuditCheckoutUrl, buildMcpCheckoutUrl, buildPartnerCheckoutUrl, buildCloudOrPrivateCheckoutUrl, buildTeamProductCheckoutUrl } from "../src/lib/checkout-urls.js";
+import { buildAuditCheckoutUrl, buildMcpCheckoutUrl, buildPartnerCheckoutUrl, buildCloudOrPrivateCheckoutUrl, buildTeamProductCheckoutUrl, buildDonateCheckoutUrl } from "../src/lib/checkout-urls.js";
 import { verifyDodoWebhookSignature, handleDodoWebhookEvent } from "../src/lib/dodo-webhook.js";
 import { onRequestPost as mcpOrderPost } from "../functions/api/mcp-order.js";
 import { onRequestPost as auditOrderPost } from "../functions/api/audit-order.js";
@@ -454,5 +454,33 @@ describe("Storefront Checkout URL Builders & Cloudflare Pages Functions", () => 
     } finally {
       globalThis.fetch = origFetch2;
     }
+  });
+
+  it("converts INR donations to USD paymentAmount so Dodo INR checkout does not charge $400 USD", () => {
+    const inr400 = buildDonateCheckoutUrl({
+      amount: 400,
+      currency: "INR",
+      donorName: "Test Backer",
+      donorEmail: "backer@example.com",
+    });
+    assert.ok(inr400);
+    const parsedInr = new URL(inr400);
+    assert.equal(parsedInr.searchParams.get("paymentCurrency"), "INR");
+    assert.equal(parsedInr.searchParams.get("paymentAmount"), "4.14");
+    assert.equal(parsedInr.searchParams.get("amount"), null);
+    assert.equal(parsedInr.searchParams.get("metadata_displayAmount"), "400");
+
+    const usd15 = buildDonateCheckoutUrl({
+      amount: 15,
+      currency: "USD",
+    });
+    assert.ok(usd15);
+    const parsedUsd = new URL(usd15);
+    assert.equal(parsedUsd.searchParams.get("paymentCurrency"), "USD");
+    assert.equal(parsedUsd.searchParams.get("paymentAmount"), "15");
+
+    const belowMin = buildDonateCheckoutUrl({ amount: 20, currency: "INR" });
+    assert.equal(new URL(belowMin).searchParams.get("paymentAmount"), "1");
+    assert.equal(buildDonateCheckoutUrl({ amount: 0, currency: "INR" }), null);
   });
 });
