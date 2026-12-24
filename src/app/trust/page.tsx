@@ -1153,10 +1153,19 @@ Security Operations Desk (security@ritualdev.in)
               </div>
 
               <p className="text-slate-300 text-xs sm:text-[13px] leading-relaxed">
-                Responsibly reported workspace isolation and OIDC verifier gaps in <code className="text-brand-cyan font-mono">poly-cloud-api</code> (<code className="text-slate-200 font-mono">v0.1.0</code>), unauthenticated HTTP/SSE MCP access and wildcard CORS in <code className="text-brand-cyan font-mono">SkillPrism</code> (<code className="text-slate-200 font-mono">v1.2.9</code>), forged SAML sign-in (<code className="text-brand-cyan font-mono">CWE-347</code>) in <code className="text-brand-cyan font-mono">DBShield</code> (<code className="text-slate-200 font-mono">v0.3.0</code>) and <code className="text-brand-cyan font-mono">AgentShield</code> (<code className="text-slate-200 font-mono">v0.3.1</code>), localhost dashboard CSRF (<code className="text-brand-cyan font-mono">CWE-352</code>) in <code className="text-brand-cyan font-mono">DBShield</code>, and a critical <code className="text-brand-cyan font-mono">devpulse</code> SSO risk—plus flagged our broken website PGP key so we could harden disclosure intake.
+                Responsibly reported workspace isolation and OIDC verifier gaps in <code className="text-brand-cyan font-mono">poly-cloud-api</code> (<code className="text-slate-200 font-mono">v0.1.0</code>), unauthenticated HTTP/SSE MCP access and wildcard CORS in <code className="text-brand-cyan font-mono">SkillPrism</code> (<code className="text-slate-200 font-mono">v1.2.9</code>), forged SAML sign-in (<code className="text-brand-cyan font-mono">CWE-347</code>) in <code className="text-brand-cyan font-mono">DBShield</code> (<code className="text-slate-200 font-mono">v0.3.0</code>) and <code className="text-brand-cyan font-mono">AgentShield</code> (<code className="text-slate-200 font-mono">v0.3.1</code>), localhost dashboard CSRF (<code className="text-brand-cyan font-mono">CWE-352</code>) in <code className="text-brand-cyan font-mono">DBShield</code>, and cross-tenant org invite/SCIM/SSO isolation issues in <code className="text-brand-cyan font-mono">devpulse</code>—plus flagged our broken website PGP key so we could harden disclosure intake.
               </p>
 
               <div className="flex flex-wrap gap-2 font-mono text-[11px]">
+                <a
+                  href="https://github.com/RitualDev-Lab/devpulse/security/advisories/GHSA-v892-58cr-mm39"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1 transition-colors"
+                >
+                  <span>GHSA-v892-58cr-mm39</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
                 <a
                   href="https://github.com/RitualDev-Lab/poly-cloud-api/security/advisories/GHSA-5jjf-7v3x-c638"
                   target="_blank"
@@ -1199,7 +1208,7 @@ Security Operations Desk (security@ritualdev.in)
             <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
               <span className="text-emerald-300/90 inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Appreciated for 4+ multi-repo fixes</span>
+                <span>Appreciated for 5+ multi-repo fixes</span>
               </span>
               <div className="flex flex-wrap items-center gap-3">
                 <a
