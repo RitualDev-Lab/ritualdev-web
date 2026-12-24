@@ -2,7 +2,7 @@ export async function onRequest(context) {
   const url = new URL(context.request.url);
   const host = url.hostname.toLowerCase();
 
-  if (host === "donation.ritualdev.in" && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/_next/")) {
+  if (host === "donation.ritualdev.in" && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/_next/") && !url.pathname.startsWith("/.well-known/")) {
     const target =
       url.pathname === "/" || url.pathname === "/index.html"
         ? `https://ritualdev.in/donate/${url.search}`
@@ -10,7 +10,7 @@ export async function onRequest(context) {
     return Response.redirect(target, 302);
   }
 
-  if (host === "www.ritualdev.in") {
+  if (host === "www.ritualdev.in" && !url.pathname.startsWith("/.well-known/")) {
     return Response.redirect(`https://ritualdev.in${url.pathname}${url.search}`, 301);
   }
 
