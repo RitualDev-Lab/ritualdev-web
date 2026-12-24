@@ -3,14 +3,12 @@
 Contact: mailto:security@ritualdev.in
 Contact: https://ritualdev.in/contact/
 
-# Security Operations Encryption Key (ASCII Armored PGP)
-Encryption: https://ritualdev.in/pgp-key.txt
+# Private Vulnerability Reporting (Encrypted / Coordinated GitHub Advisories)
+Policy: https://ritualdev.in/trust/
+Policy: https://github.com/RitualDev-Lab
 
 # Canonical Security URI
 Canonical: https://ritualdev.in/.well-known/security.txt
-
-# Security, Trust & Compliance Center
-Policy: https://ritualdev.in/trust/
 
 # Public Acknowledgments & GitHub Security Advisories
 Acknowledgments: https://ritualdev.in/trust/#hall-of-fame

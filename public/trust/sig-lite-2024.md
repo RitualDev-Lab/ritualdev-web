@@ -6,7 +6,7 @@
 **Assessment Date:** November 2026  
 **Security Operations Contact:** `security@ritualdev.in`  
 **Official RFC 9116 Policy:** `https://ritualdev.in/.well-known/security.txt`  
-**PGP Encryption Key:** `https://ritualdev.in/pgp-key.txt`  
+**Private Vulnerability Reporting:** GitHub Security Advisories enabled across `@RitualDev-Lab` repositories (`https://github.com/RitualDev-Lab`)  
 
 ---
 
