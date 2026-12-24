@@ -20,7 +20,11 @@ import {
   Mail,
   Scale,
   Database,
-  Award
+  Award,
+  Heart,
+  Trophy,
+  Sparkles,
+  GitPullRequest
 } from "lucide-react";
 
 interface SigItem {
@@ -1039,188 +1043,173 @@ Security Operations Desk (security@ritualdev.in)
       {/* Security Hall of Fame */}
       <section
         id="hall-of-fame"
-        className="glass-panel rounded-3xl p-6 sm:p-8 border border-brand-green/30 bg-slate-950/70 space-y-6"
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-10 border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 via-slate-950/95 to-cyan-950/25 shadow-2xl shadow-emerald-950/20 space-y-8"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-xs font-mono font-bold">
-              <Award className="w-3.5 h-3.5" />
-              <span>Coordinated Vulnerability Disclosure · Safe Harbor</span>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -right-28 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -left-24 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl"
+        />
+
+        {/* Header + Thanksgiving Gratitude Banner */}
+        <div className="relative space-y-5 border-b border-slate-800/80 pb-7">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-brand-neon text-xs font-mono font-bold">
+                <Trophy className="w-3.5 h-3.5 text-amber-300" />
+                <span>Security Hall of Fame · Safe Harbor CVD</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight flex flex-wrap items-center gap-3">
+                <span>With Deep Gratitude to Our Security Researchers</span>
+              </h2>
+              <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
+                Every open-source guardrail we ship is stronger because independent researchers generously share their time, skill, and integrity. We sincerely thank each honoree below for testing ethically, keeping sensitive findings private while patches shipped, and protecting developer workflows worldwide.
+              </p>
             </div>
-            <h2 className="text-2xl font-bold text-white tracking-tight">
-              Security Hall of Fame
-            </h2>
-            <p className="text-xs text-slate-400 font-mono max-w-3xl leading-relaxed">
-              Independent security researchers and ethical hackers recognized for responsibly reporting verified vulnerabilities under our Safe Harbor policy.
-            </p>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <a
+                href="https://github.com/RitualDev-Lab/AgentShield/security/advisories/new"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 rounded-xl bg-brand-neon text-slate-950 hover:opacity-90 font-mono text-xs font-bold inline-flex items-center gap-2 transition-opacity shadow-lg shadow-emerald-500/10"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>Report Privately via GHSA</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
-          <a
-            href="https://github.com/RitualDev-Lab/AgentShield/security/advisories/new"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-brand-neon border border-brand-green/30 font-mono text-xs font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Report via GHSA</span>
-            <ExternalLink className="w-3 h-3" />
-          </a>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 font-mono text-xs">
+            <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800/90 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-center shrink-0">
+                <Trophy className="w-4 h-4 text-amber-300" />
+              </div>
+              <div>
+                <div className="text-white font-bold text-sm">4 Honorees</div>
+                <div className="text-slate-400 text-[11px]">Verified Contributors</div>
+              </div>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800/90 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-brand-neon" />
+              </div>
+              <div>
+                <div className="text-white font-bold text-sm">100% Patched</div>
+                <div className="text-slate-400 text-[11px]">Coordinated Fixes</div>
+              </div>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800/90 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center shrink-0">
+                <Heart className="w-4 h-4 text-rose-400" />
+              </div>
+              <div>
+                <div className="text-white font-bold text-sm">Safe Harbor</div>
+                <div className="text-slate-400 text-[11px]">Legal Protection</div>
+              </div>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800/90 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-400/30 flex items-center justify-center shrink-0">
+                <Award className="w-4 h-4 text-purple-300" />
+              </div>
+              <div>
+                <div className="text-white font-bold text-sm">Signed PDFs</div>
+                <div className="text-slate-400 text-[11px]">&amp; Bounties Eligible</div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 font-mono text-xs">
-          <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-brand-green/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-base font-bold text-white">
-                  Muhamad Maulana Zuhad Aditya
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-[11px] font-bold">
-                  @secretsupper
-                </span>
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[10px]">
-                  Found 2026-12-05 · Fixed in PR #104
+        {/* Researcher Spotlight Cards */}
+        <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Card 1: Ahmad Mubarak Alanazi */}
+          <article className="group relative rounded-2xl bg-slate-950/90 border border-emerald-500/30 hover:border-emerald-400/70 transition-all duration-200 p-6 flex flex-col justify-between gap-5 shadow-lg shadow-slate-950/60">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-cyan-500/20 border border-emerald-400/40 flex items-center justify-center font-mono font-bold text-brand-neon text-sm shrink-0">
+                    AA
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white leading-snug">
+                      Ahmad Mubarak Alanazi
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 font-mono text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-brand-neon font-bold">
+                        @0x4161
+                      </span>
+                      <span className="text-slate-400">2026-12-24</span>
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-300 font-mono text-[10px] font-bold shrink-0">
+                  <Heart className="w-3 h-3" />
+                  <span>Thank You!</span>
                 </span>
               </div>
-              <p className="text-slate-300 text-xs leading-relaxed">
-                Reported three bypasses of AgentShield&apos;s own protections (streaming boundary cut, shell reader/path gates, and MCP <code className="text-brand-cyan">resources/read</code> inspection) against commit <code className="text-slate-200">afa0995</code>.
+
+              <p className="text-slate-300 text-xs sm:text-[13px] leading-relaxed">
+                Responsibly reported workspace isolation and OIDC verifier gaps in <code className="text-brand-cyan font-mono">poly-cloud-api</code> (<code className="text-slate-200 font-mono">v0.1.0</code>), unauthenticated HTTP/SSE MCP access and wildcard CORS in <code className="text-brand-cyan font-mono">SkillPrism</code> (<code className="text-slate-200 font-mono">v1.2.9</code>), forged SAML sign-in (<code className="text-brand-cyan font-mono">CWE-347</code>) in <code className="text-brand-cyan font-mono">DBShield</code> (<code className="text-slate-200 font-mono">v0.3.0</code>) and <code className="text-brand-cyan font-mono">AgentShield</code> (<code className="text-slate-200 font-mono">v0.3.1</code>), localhost dashboard CSRF (<code className="text-brand-cyan font-mono">CWE-352</code>) in <code className="text-brand-cyan font-mono">DBShield</code>, and a critical <code className="text-brand-cyan font-mono">devpulse</code> SSO risk—plus flagged our broken website PGP key so we could harden disclosure intake.
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px]">
+
+              <div className="flex flex-wrap gap-2 font-mono text-[11px]">
                 <a
-                  href="https://github.com/maulanadityaa"
+                  href="https://github.com/RitualDev-Lab/poly-cloud-api/security/advisories/GHSA-5jjf-7v3x-c638"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-brand-cyan hover:underline inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1 transition-colors"
                 >
-                  <span>GitHub: @maulanadityaa</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <span>GHSA-5jjf-7v3x-c638</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
                 </a>
                 <a
-                  href="https://maulanadityaa.web.id"
+                  href="https://github.com/RitualDev-Lab/SkillPrism/security/advisories/GHSA-v8q2-64hf-7jqw"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-brand-neon hover:underline inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1 transition-colors"
                 >
-                  <span>maulanadityaa.web.id</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <span>GHSA-v8q2-64hf-7jqw</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
                 </a>
                 <a
-                  href="https://github.com/RitualDev-Lab/AgentShield/pull/104"
+                  href="https://github.com/RitualDev-Lab/DBShield/security/advisories/GHSA-75q9-jxqw-8x63"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1 transition-colors"
                 >
-                  <span>AgentShield PR #104</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <span>GHSA-75q9-jxqw-8x63</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+                <a
+                  href="https://github.com/RitualDev-Lab/AgentShield/security/advisories/GHSA-phjj-r5j9-qrm6"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1 transition-colors"
+                >
+                  <span>GHSA-phjj-r5j9-qrm6</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
                 </a>
               </div>
             </div>
-          </div>
 
-          <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-brand-green/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-base font-bold text-white">
-                  Rein
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-[11px] font-bold">
-                  Coordinated Disclosure
-                </span>
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[10px]">
-                  Found Dec 2026 · Fixed in ctxguard v0.1.8 &amp; mcp-monetize v0.1.6
-                </span>
-              </div>
-              <p className="text-slate-300 text-xs leading-relaxed">
-                Reported assigned-secret DLP boundary and JSON redaction gaps across TypeScript, Rust, Go, and Python in <code className="text-brand-cyan">ctxguard</code> (<code className="text-slate-200">v0.1.7</code>), plus process-local capability/voucher ledgers and default client-supplied <code className="text-brand-cyan">userId</code> trusting in <code className="text-brand-cyan">@ritualdev-lab/mcp-monetize</code> (<code className="text-slate-200">v0.1.5</code>).
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px]">
-                <a
-                  href="mailto:renakunx@gmail.com"
-                  className="text-brand-cyan hover:underline inline-flex items-center gap-1"
-                >
-                  <span>renakunx@gmail.com</span>
-                </a>
-                <a
-                  href="https://github.com/RitualDev-Lab/ctxguard/pull/82"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
-                >
-                  <span>ctxguard PR #82</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href="https://github.com/RitualDev-Lab/mcp-monetize/pull/32"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
-                >
-                  <span>mcp-monetize PR #32</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-brand-green/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-base font-bold text-white">
-                  Tongzhao Liu
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-[11px] font-bold">
-                  Coordinated Disclosure
-                </span>
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[10px]">
-                  Found 2026-12-10 · Fixed in web-sec-auditor v1.1.5
-                </span>
-              </div>
-              <p className="text-slate-300 text-xs leading-relaxed">
-                Responsibly reported workspace path traversal (<code className="text-brand-cyan">CWE-22</code>) across MCP analysis tools and DNS/IPv4-mapped IPv6/redirect SSRF (<code className="text-brand-cyan">CWE-918</code>) in <code className="text-brand-cyan">@ritualdev-lab/web-sec-auditor</code> with reproducible containerized PoCs.
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px]">
-                <a
-                  href="mailto:liutongzhao1226@gmail.com"
-                  className="text-brand-cyan hover:underline inline-flex items-center gap-1"
-                >
-                  <span>liutongzhao1226@gmail.com</span>
-                </a>
-                <a
-                  href="https://github.com/RitualDev-Lab/web-sec-auditor/pull/34"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
-                >
-                  <span>web-sec-auditor PR #34</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-brand-green/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-base font-bold text-white">
-                  Ahmad Mubarak Alanazi
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-[11px] font-bold">
-                  Coordinated Disclosure
-                </span>
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[10px]">
-                  Reported 2026-12-24 · Fixed in poly-cloud-api v0.1.1, SkillPrism v1.2.10, DBShield v0.3.1 &amp; AgentShield v0.3.2
-                </span>
-              </div>
-              <p className="text-slate-300 text-xs leading-relaxed">
-                Responsibly reported workspace isolation and OIDC verifier gaps in <code className="text-brand-cyan">poly-cloud-api</code> (<code className="text-slate-200">v0.1.0</code>), unauthenticated HTTP/SSE tool access and wildcard CORS in <code className="text-brand-cyan">SkillPrism</code> (<code className="text-slate-200">v1.2.9</code>), forged SAML sign-in (<code className="text-brand-cyan">CWE-347</code>) in <code className="text-brand-cyan">DBShield</code> (<code className="text-slate-200">v0.3.0</code>) and <code className="text-brand-cyan">AgentShield</code> (<code className="text-slate-200">v0.3.1</code>), localhost dashboard CSRF (<code className="text-brand-cyan">CWE-352</code>) in <code className="text-brand-cyan">DBShield</code>, and a critical <code className="text-brand-cyan">devpulse</code> SSO issue (containment active), plus flagged the corrupted website PGP key.
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-1 text-[11px]">
+            <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+              <span className="text-emerald-300/90 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Appreciated for 4+ multi-repo fixes</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-3">
                 <a
                   href="https://0x4161.github.io"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-brand-neon hover:underline inline-flex items-center gap-1"
                 >
+                  <Globe className="w-3 h-3" />
                   <span>0x4161.github.io</span>
-                  <ExternalLink className="w-3 h-3" />
                 </a>
                 <a
                   href="https://github.com/0x4161"
@@ -1231,45 +1220,235 @@ Security Operations Desk (security@ritualdev.in)
                   <span>GitHub: @0x4161</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
+              </div>
+            </div>
+          </article>
+
+          {/* Card 2: Muhamad Maulana Zuhad Aditya */}
+          <article className="group relative rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-emerald-400/60 transition-all duration-200 p-6 flex flex-col justify-between gap-5 shadow-lg shadow-slate-950/60">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/25 to-emerald-500/20 border border-cyan-400/40 flex items-center justify-center font-mono font-bold text-brand-cyan text-sm shrink-0">
+                    MZ
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white leading-snug">
+                      Muhamad Maulana Zuhad Aditya
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 font-mono text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon font-bold">
+                        @secretsupper
+                      </span>
+                      <span className="text-slate-400">2026-12-05</span>
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-300 font-mono text-[10px] font-bold shrink-0">
+                  <Heart className="w-3 h-3" />
+                  <span>Thank You!</span>
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-xs sm:text-[13px] leading-relaxed">
+                Reported three subtle bypasses of AgentShield&apos;s core protections—streaming boundary cutovers, shell reader/path gates, and MCP <code className="text-brand-cyan font-mono">resources/read</code> inspection—reproduced cleanly against commit <code className="text-slate-200 font-mono">afa0995</code>. His findings significantly hardened AgentShield&apos;s streaming and MCP redaction boundaries.
+              </p>
+
+              <div className="flex flex-wrap gap-2 font-mono text-[11px]">
                 <a
-                  href="https://github.com/RitualDev-Lab/poly-cloud-api/security/advisories/GHSA-5jjf-7v3x-c638"
+                  href="https://github.com/RitualDev-Lab/AgentShield/pull/104"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <span>GHSA-5jjf-7v3x-c638</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <GitPullRequest className="w-3 h-3 text-brand-neon" />
+                  <span>AgentShield PR #104</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-900/70 border border-slate-800 text-slate-300">
+                  Commit afa0995 Hardened
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+              <span className="text-emerald-300/90 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Appreciated for 3 protection bypass fixes</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href="https://maulanadityaa.web.id"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-neon hover:underline inline-flex items-center gap-1"
+                >
+                  <Globe className="w-3 h-3" />
+                  <span>maulanadityaa.web.id</span>
                 </a>
                 <a
-                  href="https://github.com/RitualDev-Lab/SkillPrism/security/advisories/GHSA-v8q2-64hf-7jqw"
+                  href="https://github.com/maulanadityaa"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
+                  className="text-brand-cyan hover:underline inline-flex items-center gap-1"
                 >
-                  <span>GHSA-v8q2-64hf-7jqw</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href="https://github.com/RitualDev-Lab/DBShield/security/advisories/GHSA-75q9-jxqw-8x63"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
-                >
-                  <span>GHSA-75q9-jxqw-8x63</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href="https://github.com/RitualDev-Lab/AgentShield/security/advisories/GHSA-phjj-r5j9-qrm6"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
-                >
-                  <span>GHSA-phjj-r5j9-qrm6</span>
+                  <span>GitHub: @maulanadityaa</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
             </div>
+          </article>
+
+          {/* Card 3: Rein */}
+          <article className="group relative rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-emerald-400/60 transition-all duration-200 p-6 flex flex-col justify-between gap-5 shadow-lg shadow-slate-950/60">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500/25 to-cyan-500/20 border border-purple-400/40 flex items-center justify-center font-mono font-bold text-purple-200 text-sm shrink-0">
+                    RN
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white leading-snug">
+                      Rein
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 font-mono text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon font-bold">
+                        Coordinated Disclosure
+                      </span>
+                      <span className="text-slate-400">Dec 2026</span>
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-300 font-mono text-[10px] font-bold shrink-0">
+                  <Heart className="w-3 h-3" />
+                  <span>Thank You!</span>
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-xs sm:text-[13px] leading-relaxed">
+                Reported assigned-secret DLP boundary and JSON redaction gaps across TypeScript, Rust, Go, and Python in <code className="text-brand-cyan font-mono">ctxguard</code> (<code className="text-slate-200 font-mono">v0.1.7</code>), plus process-local capability/voucher ledgers and default client-supplied <code className="text-brand-cyan font-mono">userId</code> trusting in <code className="text-brand-cyan font-mono">@ritualdev-lab/mcp-monetize</code> (<code className="text-slate-200 font-mono">v0.1.5</code>).
+              </p>
+
+              <div className="flex flex-wrap gap-2 font-mono text-[11px]">
+                <a
+                  href="https://github.com/RitualDev-Lab/ctxguard/pull/82"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <GitPullRequest className="w-3 h-3 text-brand-neon" />
+                  <span>ctxguard PR #82 (v0.1.8)</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+                <a
+                  href="https://github.com/RitualDev-Lab/mcp-monetize/pull/32"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <GitPullRequest className="w-3 h-3 text-brand-neon" />
+                  <span>mcp-monetize PR #32 (v0.1.6)</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+              <span className="text-emerald-300/90 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Appreciated for cross-SDK DLP &amp; billing fixes</span>
+              </span>
+              <a
+                href="mailto:renakunx@gmail.com"
+                className="text-brand-cyan hover:underline inline-flex items-center gap-1"
+              >
+                <Mail className="w-3 h-3" />
+                <span>renakunx@gmail.com</span>
+              </a>
+            </div>
+          </article>
+
+          {/* Card 4: Tongzhao Liu */}
+          <article className="group relative rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-emerald-400/60 transition-all duration-200 p-6 flex flex-col justify-between gap-5 shadow-lg shadow-slate-950/60">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-emerald-500/20 border border-amber-400/40 flex items-center justify-center font-mono font-bold text-amber-200 text-sm shrink-0">
+                    TL
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white leading-snug">
+                      Tongzhao Liu
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 font-mono text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon font-bold">
+                        Coordinated Disclosure
+                      </span>
+                      <span className="text-slate-400">2026-12-10</span>
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-300 font-mono text-[10px] font-bold shrink-0">
+                  <Heart className="w-3 h-3" />
+                  <span>Thank You!</span>
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-xs sm:text-[13px] leading-relaxed">
+                Responsibly reported workspace path traversal (<code className="text-brand-cyan font-mono">CWE-22</code>) across MCP analysis tools and DNS/IPv4-mapped IPv6/redirect SSRF (<code className="text-brand-cyan font-mono">CWE-918</code>) in <code className="text-brand-cyan font-mono">@ritualdev-lab/web-sec-auditor</code> with clean, reproducible containerized PoCs.
+              </p>
+
+              <div className="flex flex-wrap gap-2 font-mono text-[11px]">
+                <a
+                  href="https://github.com/RitualDev-Lab/web-sec-auditor/pull/34"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <GitPullRequest className="w-3 h-3 text-brand-neon" />
+                  <span>web-sec-auditor PR #34 (v1.1.5)</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-900/70 border border-slate-800 text-slate-300">
+                  CWE-22 &amp; CWE-918 Resolved
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+              <span className="text-emerald-300/90 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Appreciated for containerized SSRF &amp; path hardening</span>
+              </span>
+              <a
+                href="mailto:liutongzhao1226@gmail.com"
+                className="text-brand-cyan hover:underline inline-flex items-center gap-1"
+              >
+                <Mail className="w-3 h-3" />
+                <span>liutongzhao1226@gmail.com</span>
+              </a>
+            </div>
+          </article>
+        </div>
+
+        {/* Bottom Gratitude & Safe Harbor Invitation */}
+        <div className="relative rounded-2xl bg-slate-900/60 border border-emerald-500/20 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-white font-bold text-sm flex items-center gap-2">
+              <Heart className="w-4 h-4 text-rose-400" />
+              <span>A Personal Thank You from RitualDev Lab</span>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
+              To Ahmad, Muhamad, Rein, and Tongzhao—your care makes defensive tooling trustworthy for real engineering teams. Spot a vulnerability? Reach us anytime via GitHub Private Vulnerability Reporting or <code className="text-brand-neon font-mono">security@ritualdev.in</code> with Safe Harbor protection, advisory credit, and signed recognition letters.
+            </p>
           </div>
+          <a
+            href="mailto:security@ritualdev.in"
+            className="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-900 border border-emerald-500/30 text-brand-neon font-mono text-xs font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>security@ritualdev.in</span>
+          </a>
         </div>
       </section>
 
