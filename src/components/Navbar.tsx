@@ -54,10 +54,24 @@ export default function Navbar() {
   const runtimeTools = [
     {
       name: "AgentShield",
-      desc: "Zero-leak secret defense & kernel sandbox",
+      desc: "Zero-leak secret defense & OS kernel sandbox",
       href: "/agentshield",
       icon: Shield,
       badge: "Core"
+    },
+    {
+      name: "DBShield",
+      desc: "Database guardrail proxy, dry-run rollback & Slack approvals",
+      href: "/dbshield",
+      icon: Database,
+      badge: "SQL Proxy"
+    },
+    {
+      name: "SkillPrism",
+      desc: "Progressive JIT skill disclosure & Redis VPC cache",
+      href: "/skillprism",
+      icon: Zap,
+      badge: "98%+ Cut"
     },
     {
       name: "ctxguard",
@@ -67,91 +81,49 @@ export default function Navbar() {
       badge: "70%+ Cut"
     },
     {
-      name: "DBShield",
-      desc: "Database guardrail proxy & Slack approval bot",
-      href: "/dbshield",
-      icon: Database,
-      badge: "Proxy"
-    },
-    {
       name: "PromptShield",
       desc: "In-browser AI DLP & prompt firewall (MV3)",
       href: "/promptshield",
       icon: ShieldAlert,
-      badge: "DLP Firewall"
+      badge: "Browser DLP"
     },
     {
       name: "WebSecAuditor",
       desc: "AST taint analysis & GitHub PR security review bot",
       href: "/web-sec-auditor",
       icon: Lock,
-      badge: "AST Bot"
-    },
-    {
-      name: "MockForge AI",
-      desc: "Deterministic Wasm relational data & PII masking",
-      href: "/mockforge",
-      icon: Terminal,
-      badge: "Wasm DB"
-    },
-    {
-      name: "FinePrint AI",
-      desc: "Local AST/clause contract, SLA & NDA redline scanner",
-      href: "/fineprint",
-      icon: FileText,
-      badge: "Redline"
+      badge: "SAST/DAST"
     }
   ];
 
   const toolchainTools = [
     {
-      name: "Poly CLI & MCP",
-      desc: "Universal PURL orchestrator across 60 package ecosystems",
-      href: "https://poly.ritualdev.in",
-      icon: Code2,
-      badge: "60 Eco ↗"
-    },
-    {
-      name: "DevPulse",
-      desc: "Multi-Git PRs, 41+ registries, OTLP traces, crash replay & MRR",
-      href: "https://devpulse.ritualdev.in",
-      icon: Activity,
-      badge: "Cloud HQ ↗"
-    },
-    {
-      name: "SkillPrism",
-      desc: "JIT context compactor & Redis VPC cache",
-      href: "/skillprism",
-      icon: Zap,
-      badge: "98%+ Cut"
-    },
-    {
-      name: "DevShelf",
-      desc: "650+ verified developer tools & MCP catalog",
-      href: "https://devshelf.ritualdev.in",
+      name: "Cloud Control Plane",
+      desc: "MDM fleet health, signed policy sync & SIEM telemetry",
+      href: "/cloud",
       icon: Layers,
-      badge: "Directory ↗"
+      badge: "3 Seats Free"
     },
     {
-      name: "MCPShelf",
-      desc: "Open-source MCP registry, analytics & telemetry hub",
-      href: "https://github.com/RitualDev-Lab/MCPShelf",
-      icon: Layers,
-      badge: "MCP Registry ↗"
+      name: "Interactive Playground",
+      desc: "Test secret redaction, SQL bans & DLP rules in-browser",
+      href: "/playground",
+      icon: Terminal,
+      badge: "Live Demo"
     },
     {
       name: "MCP Builder Kit",
-      desc: "OpenAPI 3.1 to Zod/FastMCP scaffolder + billing middleware",
+      desc: "OpenAPI 3.1 to Zod/FastMCP scaffolder + security checks",
       href: "/mcp-builder",
       icon: Code2,
       badge: "Scaffolder"
     },
     {
-      name: "LocalRAG-Kit",
-      desc: "100% offline SQLite FTS5 + local vector codebase RAG",
-      href: "https://github.com/RitualDev-Lab/localrag-kit",
-      icon: Terminal,
-      badge: "Offline PyPI ↗"
+      name: "IDE Integrations",
+      desc: "Claude Code, Cursor, Windsurf, LangGraph & K8s Helm",
+      href: "/integrations",
+      icon: Download,
+      badge: "Hooks"
     },
     {
       name: "Security Benchmarks",
@@ -159,6 +131,13 @@ export default function Navbar() {
       href: "/benchmarks",
       icon: Shield,
       badge: "500 Vectors"
+    },
+    {
+      name: "Security Advisories",
+      desc: "Published GHSAs, CVEs & responsible disclosure Hall of Fame",
+      href: "/advisories",
+      icon: FileText,
+      badge: "GHSA"
     }
   ];
 
@@ -231,11 +210,11 @@ export default function Navbar() {
                   <div className="bg-[#0b101e] rounded-2xl shadow-[0_25px_60px_-10px_rgba(0,0,0,0.98),0_0_20px_rgba(0,245,155,0.08)] border border-slate-700 p-4">
                     <div className="grid grid-cols-2 gap-4">
                       
-                      {/* Column 1: Autonomous Runtime Defense */}
+                      {/* Column 1: Core AI Security Suite */}
                       <div>
                         <div className="px-2 pb-2 text-[10px] font-mono uppercase tracking-wider text-brand-neon flex items-center gap-1.5 border-b border-slate-800 mb-2 font-bold">
                           <Shield className="w-3.5 h-3.5 text-brand-neon" />
-                          <span>Runtime Defense</span>
+                          <span>Core Security Suite</span>
                         </div>
                         <div className="space-y-1">
                           {runtimeTools.map((tool) => {
@@ -269,11 +248,11 @@ export default function Navbar() {
                         </div>
                       </div>
 
-                      {/* Column 2: Developer Toolchain & Directory */}
+                      {/* Column 2: Security Platform & Verification */}
                       <div>
                         <div className="px-2 pb-2 text-[10px] font-mono uppercase tracking-wider text-brand-cyan flex items-center gap-1.5 border-b border-slate-800 mb-2 font-bold">
                           <Code2 className="w-3.5 h-3.5 text-brand-cyan" />
-                          <span>Toolchain & Catalog</span>
+                          <span>Platform &amp; Verification</span>
                         </div>
                         <div className="space-y-1">
                           {toolchainTools.map((tool) => {
@@ -350,13 +329,6 @@ export default function Navbar() {
             </div>
 
             <Link
-              href="/cloud"
-              className="px-3 py-2 text-sm font-medium text-emerald-300 hover:text-white rounded-lg hover:bg-emerald-500/10 transition-colors whitespace-nowrap"
-            >
-              Cloud
-            </Link>
-
-            <Link
               href="/pricing"
               className="px-3 py-2 text-sm font-medium text-brand-neon hover:text-white rounded-lg hover:bg-brand-green/10 transition-colors whitespace-nowrap"
             >
@@ -391,16 +363,10 @@ export default function Navbar() {
               Docs
             </Link>
 
-            <Link
-              href="/about"
-              className="px-3 py-2 text-sm font-medium text-slate-200 hover:text-white rounded-lg hover:bg-slate-800/50 transition-colors whitespace-nowrap"
-            >
-              About
-            </Link>
-
-            {/* Ecosystem & Resources Dropdown */}
+            {/* Resources & Open-Source Ecosystem Dropdown */}
             <div className="relative">
               <button
+                type="button"
                 onClick={() => {
                   setEcosystemOpen(!ecosystemOpen);
                   setSuiteOpen(false);
@@ -409,34 +375,29 @@ export default function Navbar() {
                 aria-haspopup="true"
                 className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-200 hover:text-white rounded-lg hover:bg-slate-800/50 transition-colors whitespace-nowrap"
               >
-                <span>Ecosystem</span>
+                <span>Resources</span>
                 <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${ecosystemOpen ? "rotate-180" : ""}`} />
               </button>
 
               {ecosystemOpen && (
                 <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#0c1222] border border-slate-700/80 shadow-2xl p-2 z-50 space-y-1">
+                  <div className="px-3 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-brand-neon font-bold">
+                    Company &amp; Security Services
+                  </div>
                   <Link
-                    href="/playground"
+                    href="/cloud"
                     onClick={() => setEcosystemOpen(false)}
                     className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-emerald-300 hover:text-white transition-colors"
                   >
-                    <span>Playground Simulator</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40">LIVE</span>
+                    <span>Cloud Fleet Console</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40">3 Free</span>
                   </Link>
                   <Link
-                    href="/integrations"
+                    href="/about"
                     onClick={() => setEcosystemOpen(false)}
                     className="block px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-200 hover:text-white transition-colors"
                   >
-                    IDE &amp; Framework Integrations
-                  </Link>
-                  <Link
-                    href="/advisories"
-                    onClick={() => setEcosystemOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-red-300 hover:text-white transition-colors"
-                  >
-                    <span>Security Advisories (CVEs)</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 border border-red-500/40">GHSA</span>
+                    About RitualDev Studio
                   </Link>
                   <Link
                     href="/audit"
@@ -446,7 +407,18 @@ export default function Navbar() {
                     <span>2h Security Audit Sprint</span>
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">$199</span>
                   </Link>
+                  <Link
+                    href="/donate"
+                    onClick={() => setEcosystemOpen(false)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-rose-950/30 text-sm text-rose-300 hover:text-rose-200 transition-colors"
+                  >
+                    <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
+                    <span>Sponsor &amp; Donate</span>
+                  </Link>
                   <div className="border-t border-slate-800 my-1" />
+                  <div className="px-3 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-brand-cyan font-bold">
+                    Open Source Ecosystem
+                  </div>
                   <a
                     href="https://devshelf.ritualdev.in"
                     target="_blank"
@@ -457,14 +429,16 @@ export default function Navbar() {
                     <span>DevShelf Directory</span>
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30">650+ ↗</span>
                   </a>
-                  <Link
-                    href="/ctxguard"
+                  <a
+                    href="https://mcp.ritualdev.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setEcosystemOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-cyan-300 hover:text-white transition-colors"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-200 hover:text-white transition-colors"
                   >
-                    <span>ctxguard Context Gateway</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/40">Rust/Go</span>
-                  </Link>
+                    <span>MCPShelf Registry</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">MCP ↗</span>
+                  </a>
                   <a
                     href="https://poly.ritualdev.in"
                     target="_blank"
@@ -472,39 +446,39 @@ export default function Navbar() {
                     onClick={() => setEcosystemOpen(false)}
                     className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-sky-300 hover:text-white transition-colors"
                   >
-                    <span>Poly Package Orchestrator</span>
+                    <span>Poly Orchestrator</span>
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-500/40">60 Eco ↗</span>
                   </a>
-                  <Link
-                    href="/mcp-starter-kit"
+                  <a
+                    href="https://devpulse.ritualdev.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setEcosystemOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-purple-300 hover:text-white transition-colors"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-indigo-300 hover:text-white transition-colors"
                   >
-                    <span>MCP Monetize Kit</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-500/40">$49</span>
+                    <span>DevPulse Telemetry HQ</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 border border-indigo-500/40">OSS ↗</span>
+                  </a>
+                  <Link
+                    href="/mockforge"
+                    onClick={() => setEcosystemOpen(false)}
+                    className="block px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-300 hover:text-white transition-colors"
+                  >
+                    MockForge AI (Synthetic DB)
                   </Link>
                   <Link
-                    href="/partners"
+                    href="/fineprint"
                     onClick={() => setEcosystemOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-sky-300 hover:text-white transition-colors"
+                    className="block px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-300 hover:text-white transition-colors"
                   >
-                    <span>Partner Placements</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-500/40">Sponsor</span>
+                    FinePrint AI (Contract Audit)
                   </Link>
                   <Link
                     href="/projects"
                     onClick={() => setEcosystemOpen(false)}
                     className="block px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-200 hover:text-white transition-colors"
                   >
-                    Active Repositories &amp; Projects
-                  </Link>
-                  <Link
-                    href="/donate"
-                    onClick={() => setEcosystemOpen(false)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-rose-950/30 text-sm text-rose-300 hover:text-rose-200 transition-colors"
-                  >
-                    <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
-                    <span>Sponsor Open Source</span>
+                    All Open Source Repositories
                   </Link>
                 </div>
               )}
@@ -513,14 +487,6 @@ export default function Navbar() {
 
           {/* Right Action Buttons */}
           <div className="hidden sm:flex items-center gap-2.5">
-            <Link
-              href="/donate"
-              className="px-3 py-1.5 text-xs font-mono font-bold rounded-lg bg-gradient-to-r from-rose-600/90 to-pink-600/90 hover:from-rose-500 hover:to-pink-500 text-white flex items-center gap-1.5 transition-all shadow-[0_0_14px_rgba(244,63,94,0.3)] border border-rose-400/40"
-            >
-              <Heart className="w-3.5 h-3.5 fill-white" />
-              <span>Donate</span>
-            </Link>
-
             <Link
               href="https://marketplace.visualstudio.com/items?itemName=ritualdev.agentshield-defense"
               target="_blank"
@@ -542,15 +508,8 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile Menu Button + Quick Donate */}
+          {/* Mobile Menu Button */}
           <div className="flex items-center gap-2 md:hidden">
-            <Link
-              href="/donate"
-              className="px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center gap-1 sm:hidden"
-            >
-              <Heart className="w-3 h-3 fill-white" />
-              <span>Donate</span>
-            </Link>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"

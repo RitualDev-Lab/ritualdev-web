@@ -75,122 +75,131 @@ export default function HomePage() {
           The enterprise-grade security stack for autonomous coding agents (Claude Code, Cursor, Windsurf, Devin, Antigravity). Neutralize prompt injection, sandbox OS syscalls, intercept database queries, and reduce token consumption by 96.7%.
         </p>
 
-        {/* Quick Install Bar */}
-        <div className="mt-10 max-w-2xl mx-auto">
-          <div className="glass-panel rounded-2xl p-2 border border-slate-700/80 shadow-2xl backdrop-blur-xl">
-            {/* Install Tabs */}
-            <div className="flex items-center justify-between border-b border-slate-800/80 px-2 pb-2 mb-2 text-xs font-mono">
-              <div className="flex gap-1">
-                {(["brew", "scoop", "npm", "pip", "code"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveInstallTab(tab)}
-                    className={`px-3 py-1.5 rounded-lg transition-colors capitalize ${
-                      activeInstallTab === tab
-                        ? "bg-slate-800 text-brand-neon font-medium border border-slate-700"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {tab === "code" ? "VS Code / Cursor" : tab === "pip" ? "Python (pip)" : tab}
-                  </button>
-                ))}
-              </div>
-              <div className="text-[11px] text-slate-400 hidden sm:block">
-                One-line install
-              </div>
-            </div>
+        {/* Quick Install CLI + 3-Step CTO Fleet Rollout (Side-by-Side) */}
+        <div className="mt-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch text-left">
+          {/* Left: Developer One-Line Install + IDE Extensions */}
+          <div className="lg:col-span-7 flex flex-col justify-between">
+            <div className="glass-panel rounded-2xl p-2.5 border border-slate-700/80 shadow-2xl backdrop-blur-xl h-full flex flex-col justify-between">
+              <div>
+                {/* Install Tabs */}
+                <div className="flex items-center justify-between border-b border-slate-800/80 px-2 pb-2 mb-2 text-xs font-mono">
+                  <div className="flex flex-wrap gap-1">
+                    {(["brew", "scoop", "npm", "pip", "code"] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        onClick={() => setActiveInstallTab(tab)}
+                        className={`px-3 py-1.5 rounded-lg transition-colors capitalize ${
+                          activeInstallTab === tab
+                            ? "bg-slate-800 text-brand-neon font-medium border border-slate-700"
+                            : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {tab === "code" ? "VS Code / Cursor" : tab === "pip" ? "Python (pip)" : tab}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-[11px] text-slate-400 hidden sm:block">
+                    Solo Developer CLI ($0)
+                  </div>
+                </div>
 
-            {/* Terminal Command Row */}
-            <div className="flex items-center justify-between px-3 py-2 bg-slate-950/80 rounded-xl border border-slate-800 font-mono text-xs sm:text-sm text-left">
-              <div className="flex items-center gap-2 overflow-x-auto text-slate-200">
-                <span className="text-brand-neon select-none">$</span>
-                <span className="whitespace-nowrap">{installCommands[activeInstallTab]}</span>
+                {/* Terminal Command Row */}
+                <div className="flex items-center justify-between px-3 py-2.5 bg-slate-950/80 rounded-xl border border-slate-800 font-mono text-xs sm:text-sm text-left">
+                  <div className="flex items-center gap-2 overflow-x-auto text-slate-200">
+                    <span className="text-brand-neon select-none">$</span>
+                    <span className="whitespace-nowrap">{installCommands[activeInstallTab]}</span>
+                  </div>
+                  <button
+                    onClick={() => copyToClipboard(installCommands[activeInstallTab])}
+                    className="ml-3 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors shrink-0"
+                    title="Copy Command"
+                  >
+                    {copied ? <CheckCircle2 className="w-4 h-4 text-brand-neon" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
-              <button
-                onClick={() => copyToClipboard(installCommands[activeInstallTab])}
-                className="ml-3 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors shrink-0"
-                title="Copy Command"
-              >
-                {copied ? <CheckCircle2 className="w-4 h-4 text-brand-neon" /> : <Copy className="w-4 h-4" />}
-              </button>
+
+              {/* Direct 1-Click Extension Install Pills */}
+              <div className="mt-3 pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center gap-2.5 px-1">
+                <Link
+                  href="https://marketplace.visualstudio.com/items?itemName=ritualdev.agentshield-defense"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/40 hover:border-blue-400 text-blue-300 hover:text-white text-[11px] font-mono transition-all group"
+                >
+                  <Download className="w-3.5 h-3.5 text-blue-400" />
+                  <span>VS Code Marketplace</span>
+                  <ExternalLink className="w-3 h-3 text-blue-400/70" />
+                </Link>
+                <Link
+                  href="https://open-vsx.org/extension/ritualdev-lab/agentshield-defense"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/40 hover:border-purple-400 text-purple-300 hover:text-white text-[11px] font-mono transition-all group"
+                >
+                  <Cpu className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Cursor &amp; Windsurf (Open VSX)</span>
+                  <ExternalLink className="w-3 h-3 text-purple-400/70" />
+                </Link>
+              </div>
             </div>
           </div>
 
-          {/* Direct 1-Click Extension Install Pills */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="https://marketplace.visualstudio.com/items?itemName=ritualdev.agentshield-defense"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/40 hover:border-blue-400 text-blue-300 hover:text-white text-xs font-mono transition-all shadow-[0_0_15px_rgba(59,130,246,0.15)] group"
-            >
-              <Download className="w-3.5 h-3.5 text-blue-400 group-hover:scale-110 transition-transform" />
-              <span>Install in VS Code (Marketplace)</span>
-              <ExternalLink className="w-3 h-3 text-blue-400/70" />
-            </Link>
-            <Link
-              href="https://open-vsx.org/extension/ritualdev-lab/agentshield-defense"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/40 hover:border-purple-400 text-purple-300 hover:text-white text-xs font-mono transition-all shadow-[0_0_15px_rgba(168,85,247,0.15)] group"
-            >
-              <Cpu className="w-3.5 h-3.5 text-purple-400 group-hover:scale-110 transition-transform" />
-              <span>Install in Cursor &amp; Windsurf (Open VSX)</span>
-              <ExternalLink className="w-3 h-3 text-purple-400/70" />
-            </Link>
+          {/* Right: Self-Serve 3-Step CTO Fleet Rollout */}
+          <div className="lg:col-span-5 glass-panel rounded-2xl p-4 sm:p-5 border border-brand-cyan/35 bg-slate-950/75 flex flex-col justify-between space-y-3">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-brand-cyan font-bold flex items-center gap-1.5">
+                  <Server className="w-3.5 h-3.5" />
+                  <span>3-Step CTO Fleet Rollout</span>
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30">
+                  Zero Node Required
+                </span>
+              </div>
+              <ol className="space-y-1.5 text-xs text-slate-300 font-mono">
+                <li className="flex items-start gap-2">
+                  <span className="text-brand-neon font-bold">1.</span>
+                  <span>Push signed <code className="text-white">.msi</code> / <code className="text-white">.pkg</code> / <code className="text-white">.deb</code> via Intune or Jamf MDM</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-brand-neon font-bold">2.</span>
+                  <span>Auto-discover Claude Code, Cursor &amp; Windsurf hooks (`fleet-enroll`)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-brand-neon font-bold">3.</span>
+                  <span>Sync signed <code className="text-brand-cyan">/cloud</code> policy &amp; stream SIEM CEF telemetry</span>
+                </li>
+              </ol>
+            </div>
+            <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold">
+              <Link href="/cloud" className="text-brand-neon hover:text-white inline-flex items-center gap-1 transition-colors">
+                <span>Open /cloud Fleet Console (3 Free)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link href="/enterprise/pilot" className="text-brand-cyan hover:text-white transition-colors">
+                Book VPC Pilot &rarr;
+              </Link>
+            </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
+        {/* Action Buttons — Two Focused Paths (Developer vs CTO / Buyer) */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
           <Link
-            href="/agentshield"
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-green to-emerald-500 text-slate-950 font-bold text-sm hover:opacity-95 transition-all shadow-[0_0_20px_rgba(61,220,132,0.3)] flex items-center gap-2"
+            href="/playground"
+            className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-brand-green to-emerald-500 text-slate-950 font-bold text-sm hover:opacity-95 transition-all shadow-[0_0_24px_rgba(61,220,132,0.3)] flex items-center gap-2"
           >
-            <span>Explore AgentShield (Free CLI)</span>
-            <ArrowRight className="w-4 h-4" />
+            <Terminal className="w-4 h-4 text-slate-950" />
+            <span>Run Free CLI / Open Playground</span>
           </Link>
           <Link
-            href="/audit"
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-bold text-sm hover:opacity-95 transition-all shadow-[0_0_20px_rgba(6,182,212,0.3)] flex items-center gap-2"
+            href="/enterprise/pilot"
+            className="px-7 py-3.5 rounded-xl bg-brand-cyan/10 hover:bg-brand-cyan/20 border border-brand-cyan/50 text-white font-bold text-sm transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(6,182,212,0.18)]"
           >
-            <Shield className="w-4 h-4 text-slate-950" />
-            <span>Book Security Audit ($199)</span>
-          </Link>
-          <Link
-            href="/pricing"
-            className="px-6 py-3 rounded-xl bg-brand-cyan/10 hover:bg-brand-cyan/20 border border-brand-cyan/40 text-brand-cyan hover:text-white font-bold text-sm transition-all flex items-center gap-2"
-          >
-            <span>Team Relay &amp; Plans ($29/mo)</span>
-          </Link>
-          <Link
-            href="/compare"
-            className="px-6 py-3 rounded-xl glass-panel text-white font-medium text-sm hover:border-brand-cyan/60 transition-all flex items-center gap-2"
-          >
-            <span>Compare vs Cloud &amp; Docker</span>
-          </Link>
-          <Link
-            href="/advisories"
-            className="px-5 py-3 rounded-xl bg-red-950/40 hover:bg-red-950/60 border border-red-800/50 hover:border-red-600 text-red-300 hover:text-white font-medium text-sm transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(239,68,68,0.15)]"
-          >
-            <Shield className="w-4 h-4 text-red-400" />
-            <span>CVE Advisories</span>
-          </Link>
-          <a
-            href="https://devpulse.ritualdev.in/dashboard?demo=1"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-5 py-3 rounded-xl bg-indigo-950/50 hover:bg-indigo-900/60 border border-indigo-500/40 hover:border-indigo-400 text-indigo-200 hover:text-white font-semibold text-sm transition-all flex items-center gap-2"
-          >
-            <span>DevPulse Telemetry HQ</span>
-            <ExternalLink className="w-3.5 h-3.5 text-indigo-300" />
-          </a>
-          <Link
-            href="/donate"
-            className="px-5 py-3 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/40 hover:border-rose-400 text-rose-200 hover:text-white font-semibold text-sm transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(244,63,94,0.18)]"
-          >
-            <Heart className="w-4 h-4 fill-rose-400 text-rose-400" />
-            <span>Donate (UPI / Cards)</span>
+            <Shield className="w-4 h-4 text-brand-cyan" />
+            <span>Deploy to Team Fleet / Book VPC Pilot</span>
+            <ArrowRight className="w-4 h-4 text-brand-cyan" />
           </Link>
         </div>
 
@@ -844,6 +853,184 @@ export default function HomePage() {
 
       </section>
 
+      {/* Real Verifiable Proof: Security Track Record, Public Registries & Threat Case Studies */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-800/80 space-y-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div className="text-xs font-mono text-brand-neon uppercase tracking-wider mb-2">
+              Verifiable Evidence &middot; Zero Fake Logos
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
+              Security Track Record, Registries &amp; Blocked Threat Proofs
+            </h2>
+            <p className="mt-2 text-slate-400 max-w-2xl text-sm sm:text-base">
+              Inspect our public responsible-disclosure advisories, published multi-registry packages, and reproducible exploit-blocking case studies.
+            </p>
+          </div>
+          <Link
+            href="/trust#hall-of-fame"
+            className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-brand-neon font-mono text-xs font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
+          >
+            <span>View Hall of Fame &amp; Trust Portal</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {/* Row 1: Hall of Fame + Verifiable Registry Provenance */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Card A: Responsible Disclosure & GHSA Track Record */}
+          <div className="glass-panel rounded-2xl p-6 sm:p-7 border border-emerald-500/30 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-mono text-emerald-300 font-bold uppercase tracking-wider">
+                Responsible Disclosure &amp; GHSA Track Record
+              </div>
+              <Link href="/advisories" className="text-xs font-mono text-brand-cyan hover:underline">
+                All Advisories &rarr;
+              </Link>
+            </div>
+            <h3 className="text-xl font-bold text-white">
+              Verified External Audits &amp; Same-Day Patching
+            </h3>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Independent security researchers audited AgentShield, DBShield, SkillPrism, ctxguard, and mcp-monetize locally—resulting in published GitHub Security Advisories (<code className="text-brand-neon">GHSA</code>), signed recognition letters, and public Hall of Fame attribution:
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 text-xs font-mono">
+              <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+                <div className="text-white font-bold">Ahmad M. Alanazi</div>
+                <div className="text-slate-400 text-[11px]">5+ multi-repo GHSAs</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+                <div className="text-white font-bold">Muhamad M. Z. Aditya</div>
+                <div className="text-slate-400 text-[11px]">PR #104 DLP &amp; MCP bypasses</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+                <div className="text-white font-bold">Rein</div>
+                <div className="text-slate-400 text-[11px]">ctxguard &amp; mcp-monetize fixes</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+                <div className="text-white font-bold">Tongzhao Liu</div>
+                <div className="text-slate-400 text-[11px]">Sandbox boundary hardening</div>
+              </div>
+            </div>
+            <div className="pt-2 flex flex-wrap gap-3 text-xs font-mono">
+              <Link href="/trust#hall-of-fame" className="text-brand-neon hover:underline">
+                Inspect Security Hall of Fame &rarr;
+              </Link>
+              <Link href="/advisories" className="text-red-300 hover:underline">
+                Inspect CVEs &amp; Verification Commands &rarr;
+              </Link>
+            </div>
+          </div>
+
+          {/* Card B: Public Registries & Supply Chain Provenance */}
+          <div className="glass-panel rounded-2xl p-6 sm:p-7 border border-cyan-500/30 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-mono text-brand-cyan font-bold uppercase tracking-wider">
+                Verifiable Distribution &amp; Supply Chain
+              </div>
+              <Link href="/packages" className="text-xs font-mono text-brand-neon hover:underline">
+                Inspect Packages &rarr;
+              </Link>
+            </div>
+            <h3 className="text-xl font-bold text-white">
+              36 Public Repos · 7 Distribution Channels · SLSA Provenance
+            </h3>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Every security package can be inspected directly on public registries before installation—with pinned GitHub Action commit SHAs, CodeQL SAST, CycloneDX/SPDX SBOMs, and OpenSSF Scorecard CI workflows.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
+              <a href="https://www.npmjs.com/org/ritualdev-lab" target="_blank" rel="noopener noreferrer" className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-brand-cyan/50 transition-colors">
+                <div className="text-brand-neon font-bold">npm Org</div>
+                <div className="text-slate-400 text-[11px]">@ritualdev-lab/*</div>
+              </a>
+              <a href="https://pypi.org/project/agentshield-defense/" target="_blank" rel="noopener noreferrer" className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-brand-cyan/50 transition-colors">
+                <div className="text-brand-cyan font-bold">PyPI SDKs</div>
+                <div className="text-slate-400 text-[11px]">agentshield &amp; dbshield</div>
+              </a>
+              <a href="https://marketplace.visualstudio.com/items?itemName=ritualdev.agentshield-defense" target="_blank" rel="noopener noreferrer" className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-brand-cyan/50 transition-colors">
+                <div className="text-blue-300 font-bold">VS Code &amp; Open VSX</div>
+                <div className="text-slate-400 text-[11px]">IDE Sidebar &amp; Hooks</div>
+              </a>
+              <a href="https://github.com/RitualDev-Lab/homebrew-tap" target="_blank" rel="noopener noreferrer" className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-brand-cyan/50 transition-colors">
+                <div className="text-amber-300 font-bold">Homebrew &amp; Scoop</div>
+                <div className="text-slate-400 text-[11px]">macOS / Linux / Win</div>
+              </a>
+              <a href="https://github.com/RitualDev-Lab/agentshield-helm" target="_blank" rel="noopener noreferrer" className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-brand-cyan/50 transition-colors">
+                <div className="text-purple-300 font-bold">Helm &amp; GitHub Action</div>
+                <div className="text-slate-400 text-[11px]">setup-agentshield</div>
+              </a>
+              <Link href="/trust" className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-emerald-400/50 transition-colors">
+                <div className="text-emerald-300 font-bold">OpenSSF &amp; SBOM</div>
+                <div className="text-slate-400 text-[11px]">CycloneDX + CodeQL</div>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2: Concrete Threat Intercept Case Studies + Design Partner Program */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
+            <div className="text-[11px] font-mono text-brand-neon uppercase font-bold">
+              Case Proof 1 &middot; AgentShield Hard Deny Wall
+            </div>
+            <h4 className="text-base font-bold text-white">Blocks `.env` Reads &amp; Exfiltration</h4>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Running <code className="text-brand-neon">agentshield protect</code> installs PreToolUse hooks and an outbound proxy so prompts trying to read or <code className="text-slate-200">curl</code> keys receive fake tokens and hard exit-code blocks.
+            </p>
+            <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto leading-relaxed">
+{`$ agentshield exec -- cat .env
+[BLOCKED exit=2] AI is not allowed to read .env
+$ agentshield proxy-run -- curl api.stripe.com
+[MASKED] AI sees shld_proxy_8f2a... (0 raw bytes)`}
+            </pre>
+          </div>
+
+          <div className="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
+            <div className="text-[11px] font-mono text-brand-cyan uppercase font-bold">
+              Case Proof 2 &middot; DBShield Wire Guardrail
+            </div>
+            <h4 className="text-base font-bold text-white">Rolls Back `DROP` &amp; Masks PII Rows</h4>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Wrapping an app with <code className="text-brand-cyan">dbshield run</code> enforces database-level role bans, dry-run row counts inside rolled-back transactions, and live email/phone masking.
+            </p>
+            <pre className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto leading-relaxed">
+{`SQL> DROP TABLE customers;
+[BLOCKED] Destructive DDL prohibited for AI role
+SQL> SELECT email FROM customers LIMIT 1;
+[MASKED] a***@acme-corp.com`}
+            </pre>
+          </div>
+
+          <div className="glass-panel rounded-2xl p-5 border border-purple-500/40 bg-purple-950/15 flex flex-col justify-between space-y-4">
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/40 text-[11px] font-mono text-purple-300 font-bold">
+                Founding Design Partner Program (10 Slots)
+              </div>
+              <h4 className="text-base font-bold text-white">
+                Early Adopter &amp; Engineering Case Study Track
+              </h4>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                We never fabricate customer logos. Engineering teams joining as Founding Design Partners get free Cloud Team (<code className="text-slate-200">$19/seat</code>) or 60-day Enterprise VPC pilot access plus direct founder Slack support in exchange for workflow feedback and an honest benchmark quote.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 text-xs font-mono">
+              <Link
+                href="/enterprise/pilot"
+                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition-colors"
+              >
+                Apply for Design Partner Pilot &rarr;
+              </Link>
+              <a
+                href="mailto:developer@ritualdev.in?subject=RitualDev%20Design%20Partner%20Program"
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold transition-colors"
+              >
+                Share Feedback Quote
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Transparent AgentShield Pricing Overview & Competitive Matrix */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-800/80 space-y-16">
         <div className="space-y-8">
@@ -853,17 +1040,17 @@ export default function HomePage() {
                 Pricing Transparency &middot; Zero CLI Paywalls
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
-                AgentShield Plans for Solo Devs &amp; Security Fleets
+                AgentShield Suite Plans: Community, Team &amp; Enterprise
               </h2>
               <p className="mt-2 text-slate-400 max-w-2xl text-sm sm:text-base">
-                Start locally at $0 forever. Upgrade only for CI/CD PR gates, hosted Slack/MS Teams relays, SIEM telemetry, or turnkey security audits.
+                Start locally at $0 forever (plus 3 free seats on /cloud). Upgrade only for org fleet rollout, Slack/MS Teams approval relays, shared Redis compaction, or Private VPC SIEM controls.
               </p>
             </div>
             <Link
               href="/pricing"
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-green to-emerald-500 text-slate-950 font-bold text-xs font-mono hover:opacity-95 transition-opacity inline-flex items-center gap-2 shrink-0"
             >
-              <span>Full Pricing &amp; All 8 Products</span>
+              <span>Full Feature Matrix &amp; Add-Ons</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -873,32 +1060,32 @@ export default function HomePage() {
               {
                 name: "Community OSS",
                 price: "$0",
-                unit: "forever (Apache 2.0)",
-                desc: "Local kernel sandbox, secret redactor, DBShield proxy & HMAC ledger.",
+                unit: "forever (Apache-2.0 / MIT)",
+                desc: "Local AgentShield kernel sandbox, DBShield proxy, SkillPrism CLI & 3 free /cloud seats.",
                 href: "/agentshield",
                 cta: "Install CLI Free",
               },
               {
-                name: "Team & CI/CD Gate",
+                name: "Cloud Team & Policy Gate",
                 price: "$19",
                 unit: "/ seat / mo",
-                desc: "Org policy URL sync, GitHub PR SARIF blocking & IDE rule enforcement.",
+                desc: "Fleet MDM rollout (.msi/.pkg/.deb), org policy sync, GitHub SARIF gates & Slack/Teams relay.",
                 href: "/pricing",
                 cta: "View Team Plan",
               },
               {
-                name: "Hosted Relay",
-                price: "$29",
+                name: "Team Infra Hub Bundle",
+                price: "$99",
                 unit: "/ month flat",
-                desc: "Managed Slack/MS Teams two-man approvals & 30-day audit retention.",
+                desc: "Shared 3-AZ SkillPrism Redis compaction hub + DBShield Team Relay + OTel FinOps.",
                 href: "/pricing",
-                cta: "View Relay Plan",
+                cta: "View Hub Bundle",
               },
               {
-                name: "Enterprise Fleet",
+                name: "Enterprise VPC Fleet",
                 price: "$49",
                 unit: "/ seat / mo",
-                desc: "Splunk/Datadog SIEM streaming, SAML SSO, canaries & SOC 2 evidence.",
+                desc: "Air-gapped K8s Helm, Okta/Entra SSO, Splunk/Datadog SIEM CEF & SOC 2 evidence kit.",
                 href: "/enterprise",
                 cta: "View Fleet & VPC",
               },
