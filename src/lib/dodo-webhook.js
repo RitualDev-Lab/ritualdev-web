@@ -6,6 +6,7 @@ import {
   issueLicenseForPayment,
   revokeLicense,
 } from "./license-registry.js";
+import { recordTelemetryEvent } from "./subscription-telemetry.js";
 
 function decodeBase64(b64) {
   try {
@@ -293,6 +294,16 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
     if (existing) {
       await revokeLicense(env, existing.licenseId, { reason: eventType }).catch(() => {});
       fulfillmentNote = `License ${existing.licenseId} revoked (${eventType}).`;
+    } else {
+      await recordTelemetryEvent({
+        env,
+        eventType: `webhook.${eventType}`,
+        category: "webhook",
+        actor: customerEmail,
+        status: "warn",
+        paymentId: String(paymentId),
+        summary: `Received ${eventType} for ${customerEmail} (no matching KV license)`,
+      }).catch(() => {});
     }
     return {
       ok: true,
@@ -404,7 +415,11 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
         productId,
         paymentId: String(paymentId),
         subscriptionId: String(data?.subscription_id || ""),
-        metadata,
+        metadata: {
+          ...metadata,
+          totalAmount: amount,
+          currency,
+        },
       });
       if (issuance.issued && issuance.record) {
         fulfillmentNote += ` | License ${issuance.record.licenseId} issued (${issuance.record.plan}, ${issuance.record.seats === 0 ? "unlimited" : issuance.record.seats} seats)${issuance.record.delivered ? " and emailed" : ""}`;
@@ -473,6 +488,22 @@ export async function handleDodoWebhookEvent({ rawBody, headers, env }) {
         }
       }
     }
+
+    await recordTelemetryEvent({
+      env,
+      eventType: `webhook.${eventType}`,
+      category: "webhook",
+      actor: customerEmail,
+      status: "ok",
+      tier: resolvedTier,
+      paymentId: String(paymentId),
+      summary: `${eventType}: ${resolvedTier} — ${fulfillmentNote}`,
+      metadata: {
+        amount,
+        currency,
+        githubUsername: ghUser || undefined,
+      },
+    }).catch(() => {});
 
     await dispatchOrderWebhook(
       env,

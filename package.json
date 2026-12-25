@@ -17,6 +17,7 @@
     "deploy": "next build && node scripts/generate-sitemap.js && npx wrangler pages deploy out --project-name ritualdev"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.89.0",
     "next": "^16.5.1",
     "react": "^19.0.0",

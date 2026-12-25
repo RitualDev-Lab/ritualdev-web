@@ -393,6 +393,22 @@ export default function Navbar() {
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40">3 Free</span>
                   </Link>
                   <Link
+                    href="/portal/"
+                    onClick={() => setEcosystemOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-brand-neon hover:text-white transition-colors"
+                  >
+                    <span>My Subscriptions &amp; Keys</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-brand-green/15 border border-brand-green/40">Login</span>
+                  </Link>
+                  <Link
+                    href="/ceo/"
+                    onClick={() => setEcosystemOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-300 hover:text-white transition-colors"
+                  >
+                    <span>CEO Telemetry Console</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700">Founder</span>
+                  </Link>
+                  <Link
                     href="/about"
                     onClick={() => setEcosystemOpen(false)}
                     className="block px-3 py-2 rounded-xl hover:bg-slate-800/80 text-sm text-slate-200 hover:text-white transition-colors"
@@ -640,6 +656,20 @@ export default function Navbar() {
               className="block px-3 py-2 text-sm text-emerald-300 font-bold hover:text-white rounded-lg hover:bg-slate-800"
             >
               Cloud Console (AgentShield + DBShield)
+            </Link>
+            <Link
+              href="/portal/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm text-brand-neon font-bold hover:text-white rounded-lg hover:bg-slate-800"
+            >
+              My Subscriptions &amp; Keys (/portal)
+            </Link>
+            <Link
+              href="/ceo/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 text-sm text-slate-300 font-semibold hover:text-white rounded-lg hover:bg-slate-800"
+            >
+              CEO Telemetry Console (/ceo)
             </Link>
             <Link
               href="/pricing"

@@ -5,6 +5,7 @@ import {
 } from "../../../src/lib/cf-webhook.js";
 import { getDeviceSessionByUserCode, approveDeviceSession } from "../../../src/lib/device-store.js";
 import { mintLicenseJwt, resolveTierFeatures } from "../../../src/lib/license-engine.js";
+import { recordTelemetryEvent } from "../../../src/lib/subscription-telemetry.js";
 
 export async function onRequestOptions() {
   return corsPreflightResponse();
@@ -66,6 +67,18 @@ export async function onRequestPost(context) {
   if (!approval.ok) {
     return jsonResponse({ error: approval.error }, 400);
   }
+
+  await recordTelemetryEvent({
+    env: context.env || {},
+    eventType: "device.approved",
+    category: "device",
+    actor: email,
+    status: "ok",
+    tier,
+    country: context.request.cf?.country || "",
+    summary: `Device flow approved for ${email} (${tier}, org=${orgDomain})`,
+    metadata: { userCode: session.userCode, orgDomain },
+  }).catch(() => {});
 
   return jsonResponse({
     ok: true,

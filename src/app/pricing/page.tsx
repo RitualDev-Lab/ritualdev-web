@@ -24,6 +24,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { buildCloudOrPrivateCheckoutUrl, buildTeamProductCheckoutUrl } from "@/lib/checkout-urls.js";
+import { trackTelemetryBeacon } from "@/lib/supabase-browser";
 
 type StandaloneCardItem = {
   tier: string;
@@ -336,6 +337,12 @@ export default function PricingPage() {
 
     setCheckoutNotice(null);
     setBypassValidationTier(null);
+    trackTelemetryBeacon("checkout.initiated", {
+      tier: item.tier,
+      email: cleanEmail,
+      githubUsername: cleanGh,
+      summary: `Checkout opened for ${item.name} (${item.price} ${item.unit})`,
+    });
     openExternalCheckout(
       buildTeamProductCheckoutUrl({
         tier: item.tier,
