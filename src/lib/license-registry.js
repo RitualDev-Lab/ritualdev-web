@@ -23,6 +23,7 @@
 
 import crypto from "node:crypto";
 import { mintLicenseJwt } from "./license-engine.js";
+import { indexSubscriptionRecord, recordTelemetryEvent } from "./subscription-telemetry.js";
 
 export const LICENSE_KV_PREFIX = "license:";
 export const LICENSE_BY_PAYMENT_PREFIX = "pay:";
@@ -257,6 +258,13 @@ export async function issueLicenseForPayment({
     licenseJwt = null;
   }
 
+  const githubUsername = String(
+    metadata?.github_username || metadata?.githubHandle || metadata?.github || ""
+  )
+    .trim()
+    .replace(/^@/, "")
+    .toLowerCase();
+
   const record = {
     licenseId,
     kind: "agentshield",
@@ -264,10 +272,13 @@ export async function issueLicenseForPayment({
     seats,
     orgId: claims.orgId,
     customerEmail: String(customerEmail || "").toLowerCase(),
+    githubUsername,
     paymentId: String(paymentId),
     subscriptionId: String(subscriptionId || ""),
     tier: String(tier || resolved.plan),
     productId: String(productId || ""),
+    amountUsd: metadata?.amountUsd,
+    currency: metadata?.currency || "USD",
     status: "active",
     issuedAt: now,
     expiresAt: claims.expiresAt,
@@ -291,6 +302,36 @@ export async function issueLicenseForPayment({
       record.delivered = true;
     }
   }
+
+  await indexSubscriptionRecord({
+    record,
+    env,
+    store: kv,
+    extra: {
+      githubUsername,
+      amount: metadata?.totalAmount ?? metadata?.amountUsd,
+      currency: metadata?.currency,
+    },
+  }).catch(() => {});
+
+  await recordTelemetryEvent({
+    env,
+    store: kv,
+    eventType: delivered ? "license.issued_and_emailed" : "license.issued",
+    category: "license",
+    actor: record.customerEmail || githubUsername || "checkout",
+    status: "ok",
+    tier: record.tier,
+    paymentId: record.paymentId,
+    summary: `Issued ${record.plan} license (${record.seats === 0 ? "unlimited" : record.seats} seats) to ${record.customerEmail || githubUsername || "customer"}`,
+    metadata: {
+      licenseId: record.licenseId,
+      orgId: record.orgId,
+      delivered,
+      hasAgentShieldKey: Boolean(record.agentShieldKey),
+      hasDbShieldKey: Boolean(record.dbshieldKey),
+    },
+  }).catch(() => {});
 
   return { issued: true, record };
 }
@@ -326,6 +367,19 @@ export async function revokeLicense(env, licenseId, { store, reason = "" } = {})
   const updated = { ...record, status: "revoked", revokedAt: Date.now(), revokeReason: reason };
   await kv.put(`${LICENSE_KV_PREFIX}${licenseId}`, JSON.stringify(updated));
   await kv.put(`${LICENSE_REVOKED_PREFIX}${licenseId}`, "1");
+  await indexSubscriptionRecord({ record: updated, env, store: kv }).catch(() => {});
+  await recordTelemetryEvent({
+    env,
+    store: kv,
+    eventType: "license.revoked",
+    category: "license",
+    actor: updated.customerEmail || "system",
+    status: "warn",
+    tier: updated.tier,
+    paymentId: updated.paymentId,
+    summary: `Revoked ${updated.licenseId} (${reason || "subscription cancelled/expired"})`,
+    metadata: { licenseId: updated.licenseId, reason },
+  }).catch(() => {});
   return { revoked: true, record: updated };
 }
 
