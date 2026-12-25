@@ -63,5 +63,9 @@ test("Audit Remediation Phase 2: Brand Focus, Pricing Unification, Version Sync 
     assert.ok(pricing.includes("ctxguard_team_29"));
     assert.ok(pricing.includes("ritual_pro_15"));
     assert.ok(pricing.includes("Direct Pay"));
+    assert.ok(pricing.includes("What You Get ("));
+    assert.ok(pricing.includes("How to Use / Install"));
+    assert.ok(pricing.includes("7-day refund"));
+    assert.ok(pricing.includes('href="/portal"'));
   });
 });
