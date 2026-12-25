@@ -86,7 +86,7 @@ const OBJECTIONS = [
   {
     question: "What is free forever vs. what requires a paid Team or Enterprise license?",
     answer:
-      "The core CLI runtime, kernel sandbox wrappers, local regex redactor, DBShield proxy engine, and HMAC-SHA256 local ledger are open-source and $0 forever. Paid plans ($19/seat Team CI/CD Gate, $29/mo Hosted Relay, $49/seat Enterprise Fleet, and $199 Private Compliance Pack) fund org-wide policy sync, PR SARIF blocking, Slack/Teams approval webhooks, Splunk/Datadog CEF streaming, SAML SSO, and SOC 2/ISO 27001 evidence kits.",
+      "The core CLI runtime, kernel sandbox wrappers, local regex redactor, DBShield proxy engine, and HMAC-SHA256 local ledger are open-source and $0 forever (plus 3 free seats on /cloud). Paid plans ($19/seat/mo Cloud Team & Policy Gate, $99/mo Team Infra Hub, $49/seat/mo Enterprise VPC Fleet, and optional add-ons) fund org-wide MDM policy sync, PR SARIF blocking, Slack/Teams approval webhooks, Splunk/Datadog CEF streaming, SAML SSO, and SOC 2/ISO 27001 evidence kits.",
   },
   {
     question: "How quickly can an engineering team roll out AgentShield?",

@@ -41,14 +41,22 @@ export default function PricingPage() {
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon text-xs font-mono">
           <CreditCard className="w-3.5 h-3.5" />
-          <span>Dodo Payments Merchant of Record &middot; Instant Ed25519 License Keys</span>
+          <span>AgentShield Core Defense Suite &middot; AgentShield + DBShield + SkillPrism</span>
         </div>
         <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white">
-          Simple, Transparent <span className="text-brand-neon">Agent Defense Pricing</span>
+          Clear <span className="text-brand-neon">AgentShield &amp; Suite Pricing</span>
         </h1>
         <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-          Start free forever with our Apache-2.0 open-source local CLIs. Upgrade only when your engineering team needs hosted Slack/Teams approval relays, shared Redis token compaction, or air-gapped Private VPC deployment.
+          Start free forever at <strong>$0</strong> with our Apache-2.0 / MIT local CLIs (plus 3 free seats on <Link href="/cloud" className="text-brand-cyan underline">/cloud</Link>). Upgrade only for managed team relays &amp; MDM fleet policies (<strong>$19/seat/mo</strong>) or air-gapped Private VPC compliance (<strong>$49/seat/mo</strong>). Separate kits &amp; audits live at the bottom under Add-Ons.
         </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs font-mono">
+          <a href="#core-matrix" className="px-3.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-brand-neon text-slate-200 transition-colors">
+            Compare Tiers (&darr;)
+          </a>
+          <a href="#addons-services" className="px-3.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-purple-400 text-slate-300 transition-colors">
+            MCP Kits &amp; Audits (Add-Ons &darr;)
+          </a>
+        </div>
       </div>
 
       {/* Optional Pre-fill Checkout Metadata */}
@@ -309,6 +317,83 @@ export default function PricingPage() {
         </div>
       </section>
 
+      {/* Unmistakable 3-Column Feature Comparison Matrix */}
+      <section id="core-matrix" className="glass-panel rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <div className="text-xs font-mono text-brand-neon uppercase tracking-wider font-bold">
+              AgentShield + DBShield + SkillPrism Feature Breakdown
+            </div>
+            <h2 className="text-2xl font-extrabold text-white mt-1">
+              Side-by-Side Core Suite Comparison
+            </h2>
+          </div>
+          <span className="text-xs font-mono text-slate-400">
+            Zero telemetry in OSS &middot; Air-gapped mode supported across all plans
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-slate-800 text-slate-300 font-mono">
+                <th className="py-3 pr-4 font-bold text-slate-200">Capability</th>
+                <th className="py-3 px-4 font-bold text-slate-200">Community OSS ($0)</th>
+                <th className="py-3 px-4 font-bold text-brand-neon">Cloud Team ($19/seat/mo)</th>
+                <th className="py-3 pl-4 font-bold text-purple-300">Enterprise VPC ($49/seat/mo)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/80 text-slate-300">
+              {[
+                [
+                  "AgentShield Runtime & Sandbox",
+                  "Landlock / bwrap / Seatbelt / AppContainer + <1ms secret redactor",
+                  "Included + org deny/allow rulesets",
+                  "Included + custom canary tripwires",
+                ],
+                [
+                  "Hard Deny Wall & Egress Proxy",
+                  "PreToolUse file/bash hooks + shld_proxy_ fake-token proxy",
+                  "Org-wide allowlist policy sync",
+                  "Strict network egress & break-glass audit",
+                ],
+                [
+                  "DBShield SQL Firewall",
+                  "Local proxy, DDL/DELETE bans, dry-run rollback & PII masking",
+                  "Managed Slack & MS Teams 2-man approval relay",
+                  "VPC relay + multi-approver RBAC enforcement",
+                ],
+                [
+                  "SkillPrism Token Compaction",
+                  "Local BM25 CLI, IDE wrapper & live $ savings receipts",
+                  "Shared team stats (or add $99/mo Redis Hub)",
+                  "Dedicated air-gapped 3-AZ Redis VPC cluster",
+                ],
+                [
+                  "MDM Fleet Rollout & /cloud",
+                  "Local fleet-enroll + up to 3 seats / 500 events on /cloud",
+                  "Unlimited seats + signed policy sync + .msi/.pkg/.deb",
+                  "Intune/Jamf MDM enrollment + 4-role RBAC",
+                ],
+                [
+                  "CI/CD, SSO, SIEM & Compliance",
+                  "Local HMAC-SHA256 ledger & CLI SARIF export",
+                  "GitHub/GitLab SARIF PR gates + 30-day cloud retention",
+                  "Okta/Entra SSO, Splunk/Datadog CEF, Helm, SOC 2 & <1h SLA",
+                ],
+              ].map(([cap, oss, team, ent]) => (
+                <tr key={cap} className="hover:bg-slate-900/40 transition-colors">
+                  <td className="py-3.5 pr-4 font-semibold text-white whitespace-nowrap">{cap}</td>
+                  <td className="py-3.5 px-4 text-slate-300">{oss}</td>
+                  <td className="py-3.5 px-4 text-emerald-200">{team}</td>
+                  <td className="py-3.5 pl-4 text-purple-200">{ent}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {/* Direct Pay — No Account Required Fulfillment Explainer */}
       <section className="glass-panel rounded-3xl p-6 sm:p-8 border border-emerald-500/30 bg-slate-950/70 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
@@ -359,18 +444,18 @@ export default function PricingPage() {
         </div>
       </section>
 
-      {/* Complete Per-Product & Tier Pricing Catalog */}
-      <section id="all-products" className="space-y-8">
+      {/* Secondary Zone: Optional Add-Ons, Standalone Tools & Services */}
+      <section id="addons-services" className="space-y-8 pt-6 border-t-2 border-slate-800/90">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
-            <div className="text-xs font-mono text-brand-cyan uppercase tracking-wider font-bold">
-              Full Product Matrix &amp; Direct Checkouts
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-[11px] font-mono text-purple-300 uppercase tracking-wider font-bold mb-2">
+              Optional Add-Ons &amp; Services (Separate From Core AgentShield)
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
-              Every Product, Tier &amp; Add-On Across RitualDev
+              Standalone Tools, Starter Kits &amp; Engineering Services
             </h2>
-            <p className="text-sm text-slate-400 mt-1">
-              Every local CLI and SDK is free open source ($0). Paid tiers unlock managed team relays, CI/CD gates, remote caches, private Core repos, or DFY engineering.
+            <p className="text-sm text-slate-400 mt-1 max-w-3xl">
+              None of these add-ons are required to use AgentShield, DBShield, or SkillPrism. Pick individual add-ons, MCP developer kits, private Core repos, or fixed-scope security audits below.
             </p>
           </div>
         </div>
@@ -551,15 +636,15 @@ export default function PricingPage() {
           ))}
         </div>
 
-        {/* Row C: MCP Packs & Turnkey DFY Deposits */}
+        {/* Row C: Optional Developer Starter Kits, Partner Placements & Turnkey Services */}
         <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2 text-xs font-mono text-purple-300 font-bold uppercase">
                 <Package className="w-4 h-4" />
-                <span>MCP Starter Kits, Connector Packs &amp; Turnkey Builds</span>
+                <span>Add-On Developer Kits &amp; Done-For-You Builds (Separate From AgentShield)</span>
               </div>
-              <h3 className="text-xl font-bold text-white mt-1">Direct One-Time Kits &amp; 50% Turnkey Build Deposits</h3>
+              <h3 className="text-xl font-bold text-white mt-1">MCP Monetize Kits ($39–$99) &amp; Turnkey MCP Builds</h3>
             </div>
             <Link href="/mcp-builder" className="text-xs font-mono text-brand-cyan hover:text-white font-bold">
               View Full MCP Builder Specs &rarr;

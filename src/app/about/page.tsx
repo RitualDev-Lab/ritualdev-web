@@ -11,6 +11,10 @@ import {
   GitBranch,
   Terminal,
   Mail,
+  Building,
+  Clock,
+  ShieldCheck,
+  MapPin,
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -133,31 +137,133 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Founders & Leadership */}
+      {/* Founders & Engineering Leadership */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-bold text-white">Founders &amp; Engineering Leadership</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div className="glass-panel rounded-2xl p-6 border border-slate-800 space-y-3">
-            <div>
-              <h3 className="font-bold text-lg text-white">Divyanshu Jethi</h3>
-              <div className="text-xs font-mono text-brand-neon mt-1">
-                Co-Founder &amp; Principal Systems Engineer
+        <div>
+          <div className="text-xs font-mono text-brand-neon uppercase tracking-wider mb-1">
+            Leadership &amp; Engineering Ownership
+          </div>
+          <h2 className="text-2xl font-bold text-white">Founders &amp; Core Maintainers</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
+            <div className="flex items-center gap-4">
+              <img
+                src="https://avatars.githubusercontent.com/u/67845323?v=4"
+                alt="Divyanshu Jethi"
+                width={64}
+                height={64}
+                className="w-16 h-16 rounded-2xl border border-brand-green/40 object-cover bg-slate-900 shrink-0"
+              />
+              <div>
+                <h3 className="font-bold text-lg text-white">Divyanshu Jethi</h3>
+                <div className="text-xs font-mono text-brand-neon mt-0.5">
+                  Co-Founder &amp; Principal Systems Engineer
+                </div>
+                <div className="text-[11px] font-mono text-slate-400 mt-1 flex items-center gap-1.5">
+                  <MapPin className="w-3 h-3 text-slate-400" />
+                  <span>India &middot; Kernel &amp; Wire-Proxy Architecture</span>
+                </div>
               </div>
             </div>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Leads low-level systems architecture across AgentShield Linux Landlock / Bubblewrap / macOS Seatbelt / Windows AppContainer isolation, DBShield Postgres/MySQL wire-protocol proxies, and CI/CD security tooling.
+              Leads low-level systems architecture across AgentShield Linux Landlock / Bubblewrap / macOS Seatbelt / Windows AppContainer isolation, DBShield Postgres/MySQL wire-protocol proxies, SkillPrism context compaction, and CI/CD security tooling.
             </p>
+            <div className="pt-2 border-t border-slate-800/80 flex flex-wrap gap-3 text-xs font-mono">
+              <a
+                href="https://github.com/divyanshujethi"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              >
+                <GitBranch className="w-3.5 h-3.5 text-brand-neon" />
+                <span>GitHub (@divyanshujethi)</span>
+                <ExternalLink className="w-3 h-3 text-slate-400" />
+              </a>
+              <a
+                href="https://gravatar.com/ritualdev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-brand-cyan hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>Verified Gravatar</span>
+                <ExternalLink className="w-3 h-3 text-slate-400" />
+              </a>
+            </div>
           </div>
 
-          <div className="glass-panel rounded-2xl p-6 border border-slate-800 space-y-3">
-            <div>
-              <h3 className="font-bold text-lg text-white">Sakshi Sharma</h3>
-              <div className="text-xs font-mono text-brand-cyan mt-1">
-                Co-Founder &amp; Product Architect
+          <div className="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/25 to-purple-500/25 border border-brand-cyan/40 flex items-center justify-center font-mono text-xl font-black text-brand-cyan shrink-0">
+                SS
+              </div>
+              <div>
+                <h3 className="font-bold text-lg text-white">Sakshi Sharma</h3>
+                <div className="text-xs font-mono text-brand-cyan mt-0.5">
+                  Co-Founder &amp; Product Architect
+                </div>
+                <div className="text-[11px] font-mono text-slate-400 mt-1 flex items-center gap-1.5">
+                  <MapPin className="w-3 h-3 text-slate-400" />
+                  <span>India &middot; Product Design &amp; Governance</span>
+                </div>
               </div>
             </div>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Leads product design, developer UX across IDE extensions and the DevShelf open-source ecosystem, statutory compliance documentation, and offline-first privacy Android products.
+              Leads product design, developer UX across IDE extensions and the DevShelf open-source ecosystem, DPDP/GDPR statutory compliance documentation, and offline-first developer tooling workflows.
+            </p>
+            <div className="pt-2 border-t border-slate-800/80 flex flex-wrap gap-3 text-xs font-mono">
+              <a
+                href="https://github.com/RitualDev-Lab"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              >
+                <GitBranch className="w-3.5 h-3.5 text-brand-cyan" />
+                <span>GitHub (RitualDev-Lab)</span>
+                <ExternalLink className="w-3 h-3 text-slate-400" />
+              </a>
+              <a
+                href="mailto:developer@ritualdev.in"
+                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-brand-cyan" />
+                <span>developer@ritualdev.in</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Studio Entity, Location & SLA Commitments */}
+      <section className="glass-panel rounded-2xl p-6 sm:p-8 border border-slate-800 space-y-5">
+        <div className="flex items-center gap-2 text-xs font-mono text-brand-cyan uppercase tracking-wider font-bold">
+          <Building className="w-4 h-4" />
+          <span>Operating Studio, Jurisdiction &amp; Support SLAs</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
+          <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+            <div className="text-xs font-mono text-brand-neon font-bold uppercase">Entity &amp; Operating Base</div>
+            <p className="text-slate-300 leading-relaxed text-xs sm:text-sm">
+              <strong>RitualDev Studio</strong> (<code className="text-slate-200">RitualDev-Lab</code>), operating from <strong>India</strong>. Compliant with India DPDP Act 2023 and GDPR Article 32 controls. Commercial billing &amp; VAT/GST run through Dodo Payments (Merchant of Record).
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+            <div className="text-xs font-mono text-red-300 font-bold uppercase flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Security Triage SLA (4h)</span>
+            </div>
+            <p className="text-slate-300 leading-relaxed text-xs sm:text-sm">
+              Vulnerability reports to <code className="text-brand-neon">security@ritualdev.in</code> receive <strong>4-hour initial triage</strong> under Safe Harbor protection, public GHSA credit, and Hall of Fame recognition (<Link href="/trust#hall-of-fame" className="text-brand-cyan underline">/trust</Link>).
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+            <div className="text-xs font-mono text-purple-300 font-bold uppercase flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" />
+              <span>Team &amp; Enterprise SLA</span>
+            </div>
+            <p className="text-slate-300 leading-relaxed text-xs sm:text-sm">
+              Cloud Team (<code className="text-slate-200">$19/seat/mo</code>) includes a <strong>&lt;4h P2 business-day SLA</strong>; Enterprise VPC (<code className="text-slate-200">$49/seat/mo</code>) includes a contractual <strong>24/7 &lt;1h P1 response SLA</strong> (<Link href="/sla/" className="text-brand-cyan underline">/sla</Link>).
             </p>
           </div>
         </div>

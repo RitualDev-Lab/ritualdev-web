@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Shield, ArrowRight, Server, FileCheck, Lock } from "lucide-react";
 import AgentShieldComparison from "@/components/AgentShieldComparison";
+import { SECURITY_COMPARISONS } from "@/lib/security-comparisons";
 
 export const metadata: Metadata = {
   title: "AgentShield vs. Cloud Sandboxes (E2B / Modal), Docker & AI Firewalls | RitualDev",
@@ -46,7 +47,7 @@ export default function ComparePage() {
         name: "When should an engineering team upgrade from AgentShield OSS ($0) to paid plans?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "The local CLI runtime is open-source and free forever. Teams upgrade to Team CI/CD Gate ($19/seat/mo), Hosted Relay ($29/mo), or Enterprise Fleet ($49/seat/mo) when they need centralized organization policy URLs, PR SARIF blocking, Slack or MS Teams human approval relays, Splunk/Datadog CEF streaming, SAML SSO, and SOC 2 evidence kits.",
+          text: "The local CLI runtime is open-source and free forever (with 3 free seats on /cloud). Teams upgrade to Cloud Team & Policy Gate ($19/seat/mo), Team Infra Hub ($99/mo), or Enterprise VPC Fleet ($49/seat/mo) when they need centralized organization policy sync, MDM enrollment, PR SARIF blocking, Slack or MS Teams human approval relays, Splunk/Datadog CEF streaming, SAML SSO, and SOC 2 evidence kits.",
         },
       },
     ],
@@ -115,6 +116,56 @@ export default function ComparePage() {
       {/* Main Comparison Matrix + Objections */}
       <section id="objections">
         <AgentShieldComparison />
+      </section>
+
+      {/* Dedicated 1v1 Buyer Battlecards */}
+      <section id="battlecards" className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div className="text-xs font-mono text-brand-cyan uppercase tracking-wider font-bold">
+              Head-to-Head Security Evaluations
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              1-on-1 Comparisons: Gitleaks, Docker, SaaS Guardrails &amp; Postgres Roles
+            </h2>
+            <p className="text-sm text-slate-400 mt-1 max-w-3xl">
+              Direct side-by-side breakdown of runtime OS &amp; database enforcement versus static scanners, containers, external prompt APIs, and raw SQL grants.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {SECURITY_COMPARISONS.map((cmp) => (
+            <div
+              key={cmp.slug}
+              className="glass-panel rounded-2xl p-6 border border-slate-800 hover:border-brand-neon/40 transition-colors flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-2.5">
+                <div className="text-[11px] font-mono text-brand-neon uppercase font-bold">
+                  {cmp.ritualProduct} Deep Dive
+                </div>
+                <h3 className="text-xl font-bold text-white">{cmp.title}</h3>
+                <p className="text-xs font-mono text-brand-cyan">{cmp.tagline}</p>
+                <p className="text-sm text-slate-300 leading-relaxed">{cmp.summary}</p>
+              </div>
+              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                <Link
+                  href={`/compare/${cmp.slug}/`}
+                  className="text-xs font-mono font-bold text-brand-neon hover:text-white inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <span>View Side-by-Side Table</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link
+                  href="/enterprise/pilot/"
+                  className="text-xs font-mono text-slate-400 hover:text-brand-cyan transition-colors"
+                >
+                  Book VPC Pilot &rarr;
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Decision Playbook */}
