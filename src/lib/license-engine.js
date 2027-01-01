@@ -13,7 +13,7 @@ import crypto from "node:crypto";
  * Embedded in all client CLIs, SDKs, and IDE extensions for 100% offline license verification.
  */
 export const RITUAL_ROOT_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAsYVYWmM+W1msRJnloeW3payWeSujxmbCpNeXdwH9XFs=
+MCowBQYDK2VwAyEA1ercpqI1GT5H0Clf8JX+yPpwEzi1kqlYvFxbcO4JTAo=
 -----END PUBLIC KEY-----`;
 
 /**
@@ -23,7 +23,7 @@ export const RITUAL_ROOT_PUBLIC_KEY_JWK = {
   kty: "OKP",
   crv: "Ed25519",
   kid: "ritualdev-license-v1",
-  x: "sYVYWmM-W1msRJnloeW3payWeSujxmbCpNeXdwH9XFs",
+  x: "1ercpqI1GT5H0Clf8JX-yPpwEzi1kqlYvFxbcO4JTAo",
   use: "sig",
 };
 
