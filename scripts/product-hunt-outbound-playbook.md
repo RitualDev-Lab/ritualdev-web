@@ -33,11 +33,13 @@ Founders and solo developers preparing to launch on **Product Hunt**, **Hacker N
 
 ## 💥 Strategy A: The "Free Teaser" Method (Highest Conversion Rate ~40%)
 
-Before sending a cold message, spend **30 seconds** running a DAST check on their public landing page or API:
+Before sending a cold message, spend **15 seconds** checking their public app or repo cleanly:
 
 ```bash
-cd D:\Git_Projects\web-sec-auditor
-pnpm run scan-url https://their-app.com
+# Run locally with npx (zero global install needed)
+npx -y @ritualdev-lab/web-sec-auditor https://their-app.com
+# Or test secret/env hygiene on an open-source repo:
+npx -y @ritualdev-lab/agentshield scan .
 ```
 
 Pick **1 real, non-destructive finding** (e.g. Missing `Content-Security-Policy`, Permissive CORS wildcard `*`, or missing `X-Frame-Options` allowing iframe clickjacking).

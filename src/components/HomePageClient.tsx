@@ -30,17 +30,27 @@ import {
 import AgentShieldComparison from "@/components/AgentShieldComparison";
 
 export default function HomePage() {
-  const [activeInstallTab, setActiveInstallTab] = useState<"brew" | "scoop" | "npm" | "pip" | "code">("brew");
+  const [activeInstallTab, setActiveInstallTab] = useState<"bench" | "scan" | "brew" | "npm" | "pip" | "code">("bench");
   const [copied, setCopied] = useState(false);
-  const [activeSimTab, setActiveSimTab] = useState<"agentshield" | "dbshield" | "skillprism">("agentshield");
+  const [activeSimTab, setActiveSimTab] = useState<"agentshield" | "dbshield" | "skillprism" | "ctxguard">("agentshield");
   const [devTeamSize, setDevTeamSize] = useState<number>(25);
 
   const installCommands = {
+    bench: "npx -y @ritualdev-lab/ctxguard bench --sample",
+    scan: "npx -y @ritualdev-lab/agentshield scan .",
     brew: "brew tap ritualdev-lab/tap && brew install agentshield dbshield",
-    scoop: "scoop bucket add ritual && scoop install agentshield",
     npm: "npm install -g @ritualdev-lab/agentshield @ritualdev-lab/dbshield @ritualdev-lab/skillprism @ritualdev-lab/mcp-builder-kit",
     pip: "pip install agentshield-defense",
     code: "code --install-extension ritualdev.agentshield-defense"
+  };
+
+  const installLabels: Record<keyof typeof installCommands, string> = {
+    bench: "10s Token Proof (ctxguard)",
+    scan: "10s Secret Scan",
+    brew: "brew",
+    npm: "npm",
+    pip: "Python (pip)",
+    code: "VS Code / Cursor",
   };
 
   const copyToClipboard = (text: string) => {
@@ -84,22 +94,22 @@ export default function HomePage() {
                 {/* Install Tabs */}
                 <div className="flex items-center justify-between border-b border-slate-800/80 px-2 pb-2 mb-2 text-xs font-mono">
                   <div className="flex flex-wrap gap-1">
-                    {(["brew", "scoop", "npm", "pip", "code"] as const).map((tab) => (
+                    {(["bench", "scan", "brew", "npm", "pip", "code"] as const).map((tab) => (
                       <button
                         key={tab}
                         onClick={() => setActiveInstallTab(tab)}
-                        className={`px-3 py-1.5 rounded-lg transition-colors capitalize ${
+                        className={`px-2.5 py-1.5 rounded-lg transition-colors ${
                           activeInstallTab === tab
                             ? "bg-slate-800 text-brand-neon font-medium border border-slate-700"
                             : "text-slate-400 hover:text-white"
                         }`}
                       >
-                        {tab === "code" ? "VS Code / Cursor" : tab === "pip" ? "Python (pip)" : tab}
+                        {installLabels[tab]}
                       </button>
                     ))}
                   </div>
                   <div className="text-[11px] text-slate-400 hidden sm:block">
-                    Solo Developer CLI ($0)
+                    Solo CLI $0 &middot; Team $19/seat
                   </div>
                 </div>
 
@@ -116,6 +126,25 @@ export default function HomePage() {
                   >
                     {copied ? <CheckCircle2 className="w-4 h-4 text-brand-neon" /> : <Copy className="w-4 h-4" />}
                   </button>
+                </div>
+
+                {/* 10-Second Instant Proof Preview */}
+                <div className="mt-2 px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80 font-mono text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {activeInstallTab === "bench" ? (
+                      <>
+                        <strong className="text-brand-neon">Sample Bench Output:</strong> 48,200 &rarr; 9,100 tokens (<strong className="text-emerald-300">-81.1% bloat</strong> &middot; AST skeleton + KV cache aligned)
+                      </>
+                    ) : activeInstallTab === "scan" ? (
+                      <>
+                        <strong className="text-brand-neon">Local Scan:</strong> Audits <code className="text-cyan-300">.env</code>, keys, hooks &amp; IDE rules in &lt;20&mu;s with 0 network egress
+                      </>
+                    ) : (
+                      <>
+                        <strong className="text-brand-cyan">Free Solo ($0):</strong> Full local protection &middot; Upgrade only for <Link href="/pricing/#addons-services" className="text-brand-neon underline">Team CI PR Gates ($19/seat/mo)</Link>
+                      </>
+                    )}
+                  </span>
                 </div>
               </div>
 
@@ -245,7 +274,7 @@ export default function HomePage() {
             </div>
 
             {/* Sim Tabs */}
-            <div className="flex p-1 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono">
+            <div className="flex flex-wrap p-1 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono">
               <button
                 onClick={() => setActiveSimTab("agentshield")}
                 className={`px-3 py-1.5 rounded-lg transition-colors ${
@@ -257,6 +286,16 @@ export default function HomePage() {
                 1. Secret Defense
               </button>
               <button
+                onClick={() => setActiveSimTab("ctxguard")}
+                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                  activeSimTab === "ctxguard"
+                    ? "bg-slate-800 text-brand-neon border border-slate-700 font-semibold"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                2. ctxguard AST Bench
+              </button>
+              <button
                 onClick={() => setActiveSimTab("dbshield")}
                 className={`px-3 py-1.5 rounded-lg transition-colors ${
                   activeSimTab === "dbshield"
@@ -264,7 +303,7 @@ export default function HomePage() {
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                2. DB Guardrail
+                3. DB Guardrail
               </button>
               <button
                 onClick={() => setActiveSimTab("skillprism")}
@@ -274,7 +313,7 @@ export default function HomePage() {
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                3. Token Compactor
+                4. Token Compactor
               </button>
             </div>
           </div>
@@ -347,6 +386,36 @@ export default function HomePage() {
                       [Reject ❌]
                     </span>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {activeSimTab === "ctxguard" && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-2">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-brand-neon"></span>
+                    <span>COMMAND: npx -y @ritualdev-lab/ctxguard bench --sample</span>
+                  </span>
+                  <span className="text-brand-neon font-semibold">SAMPLE SAVINGS: -81.1% TOKENS</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-3 rounded-xl bg-rose-950/20 border border-rose-800/40">
+                    <div className="text-rose-400 font-bold mb-1">Raw Uncompacted Turn</div>
+                    <div className="text-2xl font-bold text-white">48,200 <span className="text-xs font-normal text-slate-400">tokens (~$0.42 / turn)</span></div>
+                    <div className="text-xs text-slate-400 mt-1">Verbose test suites, full file re-reads, and unsorted tool prefixes bust KV cache.</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-emerald-950/20 border border-brand-green/40">
+                    <div className="text-brand-neon font-bold mb-1">ctxguard AST + Cache Proxy</div>
+                    <div className="text-2xl font-bold text-brand-neon">9,100 <span className="text-xs font-normal text-slate-400">tokens (~$0.08 / turn)</span></div>
+                    <div className="text-xs text-slate-400 mt-1">Rust Tree-sitter AST skeletons + SHA-256 unchanged stubs + ephemeral cache breakpoints.</div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+                  <span>Solo MIT CLI &amp; Go proxy are $0 forever.</span>
+                  <Link href="/ctxguard" className="text-brand-cyan hover:text-white font-bold">
+                    Inspect ctxguard + Team Gateway ($29/mo) &rarr;
+                  </Link>
                 </div>
               </div>
             )}
