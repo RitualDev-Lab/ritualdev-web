@@ -29,6 +29,8 @@ test("Audit Remediation Phase 2: Brand Focus, Pricing Unification, Version Sync 
     assert.strictEqual(home.includes("All-in-One Calculator Plus"), false);
     assert.ok(home.includes("/benchmarks"), "Homepage must link to 500-vector benchmarks");
     assert.ok(home.includes("/mcp-security"), "Homepage must link to Top 100 MCP Security Report");
+    assert.ok(home.includes("ctxguard bench --sample"), "Homepage hero must include 10s ctxguard proof wedge");
+    assert.ok(home.includes("agentshield scan ."), "Homepage hero must include 10s AgentShield scan wedge");
   });
 
   await t.test("DevShelf route cleanly redirects /devshelf/ to https://devshelf.ritualdev.in/", () => {
