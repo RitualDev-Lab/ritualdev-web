@@ -480,6 +480,38 @@ export default async function CompetitorComparisonPage({
         </div>
       </div>
 
+      {/* Viral README Badge + 10-Second CLI Wedge */}
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-brand-green/35 bg-emerald-950/10 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-mono uppercase tracking-wider text-brand-neon font-bold">
+              Switching from {comp.name}? Protect AI Coding Agents &amp; Badges in 10s
+            </div>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Run <code className="text-brand-cyan">npx -y @ritualdev-lab/ctxguard bench --sample</code> to cut LLM prompt bloat or{" "}
+              <code className="text-brand-neon">npx -y @ritualdev-lab/agentshield scan .</code> to block leaked secrets locally ($0).
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/badge/secured.svg"
+            alt="Secured by AgentShield"
+            className="h-7 w-auto shrink-0"
+          />
+        </div>
+        <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300 select-all overflow-x-auto">
+          {`[![Secured by AgentShield](https://ritualdev.in/badge/secured.svg)](https://ritualdev.in/agentshield/)`}
+        </div>
+        <div className="flex flex-wrap gap-3 text-xs font-mono font-bold">
+          <Link href="/benchmarks/" className="text-brand-cyan hover:text-white">
+            500-Vector Security Benchmarks &rarr;
+          </Link>
+          <Link href="/pricing/" className="text-brand-neon hover:text-white">
+            Compare $0 Solo vs $19/seat Team &rarr;
+          </Link>
+        </div>
+      </div>
+
       {/* Frequently Asked Questions */}
       <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6">
         <h2 className="text-xl font-bold text-white flex items-center gap-2">
