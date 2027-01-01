@@ -1438,6 +1438,80 @@ Security Operations Desk (security@ritualdev.in)
               </a>
             </div>
           </article>
+
+          {/* Card 5: kta1kri */}
+          <article className="group relative rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-emerald-400/60 transition-all duration-200 p-6 flex flex-col justify-between gap-5 shadow-lg shadow-slate-950/60 md:col-span-2">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-cyan-500/20 border border-emerald-400/40 flex items-center justify-center font-mono font-bold text-brand-neon text-sm shrink-0">
+                    KT
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white leading-snug">
+                      kta1kri
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 font-mono text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-brand-green/10 border border-brand-green/30 text-brand-neon font-bold">
+                        Coordinated Disclosure
+                      </span>
+                      <span className="text-slate-400">2027-01-01</span>
+                    </div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-400/30 text-rose-300 font-mono text-[10px] font-bold shrink-0">
+                  <Heart className="w-3 h-3" />
+                  <span>Thank You!</span>
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-xs sm:text-[13px] leading-relaxed">
+                Responsibly reported a locked organization policy bypass in <code className="text-brand-cyan font-mono">@ritualdev-lab/agentshield@0.3.2</code> where <code className="text-brand-cyan font-mono">hook pre-tool</code> and <code className="text-brand-cyan font-mono">hook check</code> skipped <code className="text-brand-cyan font-mono">fetchRemotePolicy()</code> due to <code className="text-brand-cyan font-mono">&quot;hook&quot;</code> being listed in <code className="text-brand-cyan font-mono">LOCAL_ONLY_COMMANDS</code>. Fixed in <code className="text-brand-neon font-mono">v0.3.3</code> with end-to-end regression tests.
+              </p>
+
+              <div className="flex flex-wrap gap-2 font-mono text-[11px]">
+                <a
+                  href="https://github.com/RitualDev-Lab/AgentShield/security/advisories/GHSA-75jm-mhg4-pm4x"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <ShieldCheck className="w-3 h-3 text-brand-cyan" />
+                  <span>GHSA-75jm-mhg4-pm4x</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+                <a
+                  href="https://github.com/RitualDev-Lab/AgentShield/pull/180"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <GitPullRequest className="w-3 h-3 text-brand-neon" />
+                  <span>AgentShield PR #180 (v0.3.3)</span>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-900/70 border border-slate-800 text-slate-300">
+                  Locked Org Policy Enforcement
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+              <span className="text-emerald-300/90 inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Appreciated for crisp reproduction &amp; patch guidance</span>
+              </span>
+              <a
+                href="https://github.com/kta1kri"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-brand-cyan hover:underline inline-flex items-center gap-1"
+              >
+                <span>GitHub: @kta1kri</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </article>
         </div>
 
         {/* Bottom Gratitude & Safe Harbor Invitation */}
@@ -1448,7 +1522,7 @@ Security Operations Desk (security@ritualdev.in)
               <span>A Personal Thank You from RitualDev Lab</span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
-              To Ahmad, Muhamad, Rein, and Tongzhao—your care makes defensive tooling trustworthy for real engineering teams. Spot a vulnerability? Reach us anytime via GitHub Private Vulnerability Reporting or <code className="text-brand-neon font-mono">security@ritualdev.in</code> with Safe Harbor protection, advisory credit, and signed recognition letters.
+              To Ahmad, Muhamad, Rein, Tongzhao, and kta1kri—your care makes defensive tooling trustworthy for real engineering teams. Spot a vulnerability? Reach us anytime via GitHub Private Vulnerability Reporting or <code className="text-brand-neon font-mono">security@ritualdev.in</code> with Safe Harbor protection, advisory credit, and signed recognition letters.
             </p>
           </div>
           <a
